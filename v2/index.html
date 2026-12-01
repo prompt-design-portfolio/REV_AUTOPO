@@ -100,8 +100,8 @@ aside{scroll-margin-top:70px;position:sticky;top:66px;display:grid;gap:16px;max-
 .pricecard .s b{font:700 20px/1 var(--display);color:var(--accent)}
 .pccopy{position:absolute;top:14px;right:14px}
 .pc+.pc{margin-top:12px}
-.pricecard.fin{background:var(--surface);padding:18px 20px}
-.pricecard.fin .a{font-size:34px}
+.pricecard.fin{padding:20px}
+.pricecard.fin .a{font-size:40px}
 dl.brk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
 dl.brk dt{color:var(--muted)} dl.brk dd{margin:0;text-align:right;font-weight:500}
 dl.brk .tot{color:var(--ink);font-weight:600}
@@ -196,6 +196,10 @@ table.sum td.d{min-width:260px}
         <div class="sub" id="priceSub"></div>
         <div id="tiers"></div>
         <dl class="brk" id="brk"></dl>
+      </section>
+      <section class="panel card" aria-labelledby="hFin">
+        <h2 id="hFin">Financing</h2>
+        <div id="fin"></div>
       </section>
       <section class="panel card" aria-labelledby="hPO">
         <h2 id="hPO">PO line item notes</h2>
@@ -723,9 +727,9 @@ function renderSummary(){
   $('tiers').innerHTML='<div class="pc"><button type="button" class="pricecard" data-next aria-label="Job price">'+
     '<span class="l">'+esc(t.label)+'</span><span class="a">'+usd(t.amount)+'</span><span class="e">Expires '+esc(dateIn(t.days))+'</span>'+
     (last&&r.save?'<span class="s">'+esc(r.save.label)+' <b>'+usd(r.save.amount)+'</b>'+(r.save.note?' '+esc(r.save.note):'')+'</span>':'')+
-    '</button><button type="button" class="btn small pccopy" data-copy="'+esc(usd(t.amount))+'">Copy</button></div>'+
-    /* Financing follows whichever job price is showing */
-    '<div class="pc"><div class="pricecard fin"><span class="l">Financing</span><span class="a">'+usd(t.amount*FINANCE)+'</span></div>'+
+    '</button><button type="button" class="btn small pccopy" data-copy="'+esc(usd(t.amount))+'">Copy</button></div>';
+  /* The Financing card is a separate card that follows whichever job price is showing */
+  $('fin').innerHTML='<div class="pc"><div class="pricecard fin"><span class="l">Financing price</span><span class="a">'+usd(t.amount*FINANCE)+'</span></div>'+
     '<button type="button" class="btn small pccopy" data-copy="'+esc(usd(t.amount*FINANCE))+'">Copy</button></div>';
   var brk='';
   if(S.list.tax>0)brk+='<dt>Materials sales tax ('+pct(S.list.tax)+')</dt><dd>'+usd(r.tax)+'</dd><dt>Materials with tax</dt><dd>'+usd(r.matWithTax)+'</dd>';
