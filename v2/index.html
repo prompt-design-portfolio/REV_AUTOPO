@@ -91,8 +91,14 @@ aside{scroll-margin-top:70px;position:sticky;top:66px;display:grid;gap:16px;max-
 .tier .e{font-size:13px;color:var(--muted)}
 .tier .btn{grid-row:1 / span 3;grid-column:2}
 .tier.min .a{color:var(--accent)}
-.stage{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
-.stage:empty{display:none}
+.pc{position:relative;margin-top:4px}
+.pricecard{display:grid;gap:6px;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--accent-soft);color:var(--ink);padding:22px 20px 20px;margin:0;cursor:default;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.pricecard .l{font:600 14px/1.25 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding-right:76px}
+.pricecard .a{font:700 46px/1.05 var(--display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.pricecard .e{font-size:14px;color:var(--muted)}
+.pricecard .s{font-size:16px;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
+.pricecard .s b{font:700 20px/1 var(--display);color:var(--accent)}
+.pccopy{position:absolute;top:14px;right:14px}
 dl.brk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
 dl.brk dt{color:var(--muted)} dl.brk dd{margin:0;text-align:right;font-weight:500}
 dl.brk .tot{color:var(--ink);font-weight:600}
@@ -706,18 +712,15 @@ function renderItems(){
 function renderSummary(){
   var r=RevLib.price(S.list,S.qty),mat=r.lines.filter(function(l){return !l.labor;}),lab=r.lines.filter(function(l){return l.labor;});
   renderCats(r);
-  /* Prices are revealed one stage at a time: retail first, then the promotional price, then today's offer */
-  var shown=Math.max(1,Math.min(S.stage,r.tiers.length));
-  $('priceSub').textContent=r.lines.length?'Price '+shown+' of '+r.tiers.length+'. Copy a price to paste it into your dashboard.':'Enter quantities to price the job.';
-  $('tiers').innerHTML=r.tiers.slice(0,shown).map(function(t,i){
-    return '<div class="tier'+(t.mult===1?' min':'')+'"><div class="l">'+esc(t.label)+'</div><div class="a">'+usd(t.amount)+'</div>'+
-      '<div class="e">Expires '+esc(dateIn(t.days))+'</div>'+
-      '<button type="button" class="btn small" data-copy="'+esc(usd(t.amount))+'">Copy</button></div>';
-  }).join('')+'<div class="stage">'+
-    (shown<r.tiers.length?'<button type="button" class="btn primary" data-stage="'+(shown+1)+'">Show next price</button>':'')+
-    (shown>1?'<button type="button" class="btn" data-stage="1">Back to first price</button>':'')+'</div>';
+  /* One price card at a time. Tapping the card moves to the next price and, after the last, back to the first.
+     Nothing on screen says there is another price. */
+  var shown=Math.max(1,Math.min(S.stage,r.tiers.length)),t=r.tiers[shown-1],last=shown>=r.tiers.length;
+  $('priceSub').textContent=r.lines.length?'':'Enter quantities to price the job.';$('priceSub').hidden=!!r.lines.length;
+  $('tiers').innerHTML='<div class="pc"><button type="button" class="pricecard" data-next aria-label="Job price">'+
+    '<span class="l">'+esc(t.label)+'</span><span class="a">'+usd(t.amount)+'</span><span class="e">Expires '+esc(dateIn(t.days))+'</span>'+
+    (last&&r.save?'<span class="s">'+esc(r.save.label)+' <b>'+usd(r.save.amount)+'</b>'+(r.save.note?' '+esc(r.save.note):'')+'</span>':'')+
+    '</button><button type="button" class="btn small pccopy" data-copy="'+esc(usd(t.amount))+'">Copy</button></div>';
   var brk='';
-  if(r.save&&shown>=r.tiers.length)brk+='<dt class="tot">'+esc(r.save.label)+'</dt><dd class="sv">'+usd(r.save.amount)+(r.save.note?'<small>'+esc(r.save.note)+'</small>':'')+'</dd>';
   if(S.list.tax>0)brk+='<dt>Materials sales tax ('+pct(S.list.tax)+')</dt><dd>'+usd(r.tax)+'</dd><dt>Materials with tax</dt><dd>'+usd(r.matWithTax)+'</dd>';
   $('brk').innerHTML=brk;$('brk').hidden=!brk;
   $('poSub').textContent=mat.length?mat.length+(mat.length===1?' item':' items'):'No items selected';
@@ -732,7 +735,7 @@ function renderSummary(){
   if(lab.length)html+='<div class="lab">Labor on this job: '+lab.map(function(l){return esc(qfmt(l.qty)+' × '+l.desc.split('(')[0].trim());}).join(', ')+'</div>';
   $('po').innerHTML=html;
   $('barTotal').textContent=usd(r.tiers[shown-1].amount);
-  $('barCount').textContent=r.lines.length+(r.lines.length===1?' line':' lines')+' · price '+shown+' of '+r.tiers.length;
+  $('barCount').textContent=r.lines.length+(r.lines.length===1?' line':' lines');
   return r;
 }
 function renderAll(){renderInfo();renderItems();renderSummary();}
@@ -794,7 +797,8 @@ $('btnNotes').addEventListener('click',function(){
   var l=poLines();copy(l.map(function(x){return qfmt(x.qty)+' x '+x.desc;}).join('\n'),'Copied '+l.length+(l.length===1?' line':' lines'));
 });
 $('summary').addEventListener('click',function(e){
-  var st=e.target.closest('[data-stage]');if(st){S.stage=Number(st.getAttribute('data-stage'))||1;renderSummary();return;}
+  var c0=e.target.closest('[data-copy]');
+  if(!c0&&e.target.closest('[data-next]')){S.stage=S.stage>=S.list.tiers.length?1:S.stage+1;renderSummary();return;}
   var c=e.target.closest('[data-copy]');if(c){copy(c.getAttribute('data-copy'),'Copied '+c.getAttribute('data-copy'));return;}
   var x=e.target.closest('[data-remove]');if(x){var k=x.getAttribute('data-remove');setQty(k,0,rowFor(k));return;}
   var j=e.target.closest('[data-jump]');if(j){
