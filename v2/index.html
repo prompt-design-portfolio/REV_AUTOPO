@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REV Job Pricer v2</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: catalog on the left to tap quantities, price + PO notes pinned on the right; one column with a bottom total bar on small screens. */
+:root{
+  --bg:#f1f4f5; --surface:#ffffff; --ink:#15242b; --muted:#566871; --line:#d5dde1;
+  --accent:#0e6976; --accent-ink:#ffffff; --accent-soft:#e0f0f2; --warn:#8f4f00; --warn-soft:#fdf1dc; --bad:#a8321f;
+  --display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e161a; --surface:#172329; --ink:#e7eff2; --muted:#96a8b0; --line:#2b3b43;
+    --accent:#56bccb; --accent-ink:#04262b; --accent-soft:#17363c; --warn:#f0b860; --warn-soft:#3a2c12; --bad:#f08a78;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e161a; --surface:#172329; --ink:#e7eff2; --muted:#96a8b0; --line:#2b3b43;
+  --accent:#56bccb; --accent-ink:#04262b; --accent-soft:#17363c; --warn:#f0b860; --warn-soft:#3a2c12; --bad:#f08a78;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.15}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px}
+
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:16px 0 12px}
+.top h1{font-size:28px;font-weight:700;letter-spacing:.01em}
+.ver{font-size:14px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:6px;padding:1px 7px;vertical-align:middle;letter-spacing:.04em}
+.top .list{color:var(--muted);font-size:14px;margin-top:2px}
+.top .list b{color:var(--ink);font-weight:500}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-weight:500}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+.cust{display:flex;gap:12px;flex-wrap:wrap;padding-bottom:12px}
+.cust label{display:grid;gap:4px;font-size:13px;color:var(--muted);flex:1 1 180px;max-width:300px}
+.cust input{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 12px;font-size:16px;color:var(--ink)}
+.cust input.miss{border-color:var(--bad)}
+.cats{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+.cats .row{display:flex;gap:8px;overflow-x:auto;padding:2px 16px;scrollbar-width:thin;max-width:1320px;margin:0 auto}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--surface);font-weight:500;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .n{background:var(--accent);color:var(--accent-ink);border-radius:10px;min-width:20px;height:20px;padding:0 6px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start;padding:16px 0 40px}
+.find{display:flex;gap:8px;margin-bottom:12px}
+.find input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.sec{font:600 15px/1.2 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:14px 14px 6px}
+.sec .from{color:var(--accent)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.item.on{background:var(--accent-soft)}
+#items.ph .item{grid-template-columns:60px minmax(0,1fr) auto}
+.th{width:60px;height:60px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:2px;display:block;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:contain;display:block}
+.th.none{border-style:dashed;background:transparent}
+.big{display:block;max-width:100%;max-height:60vh;margin:0 auto;background:#fff;border-radius:8px}
+.item .d{font-size:15px;overflow-wrap:anywhere}
+.item .p{color:var(--muted);font-size:15px;text-align:right;white-space:nowrap}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:22px;line-height:1;font-weight:500}
+.step input{width:54px;height:44px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:600}
+.item.on .step input{border-color:var(--accent)}
+.empty{padding:22px 14px;color:var(--muted)}
+
+aside{scroll-margin-top:70px;position:sticky;top:66px;display:grid;gap:16px;max-height:calc(100vh - 80px);overflow:auto;padding-bottom:4px}
+.card{padding:16px}
+.card h2{font-size:20px;font-weight:700}
+.card .sub{color:var(--muted);font-size:14px;margin:2px 0 12px}
+.tier{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.tier .l{font:600 13px/1.25 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tier .a{font:700 28px/1.1 var(--display)}
+.tier .e{font-size:13px;color:var(--muted)}
+.tier .btn{grid-row:1 / span 3;grid-column:2}
+.tier.min .a{color:var(--accent)}
+dl.brk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+dl.brk dt{color:var(--muted)} dl.brk dd{margin:0;text-align:right;font-weight:500}
+dl.brk .tot{color:var(--ink);font-weight:600}
+dl.brk .sv{font:700 20px/1.1 var(--display);color:var(--accent)}
+dl.brk .sv small{font:500 13px/1 var(--body);color:var(--muted);margin-left:6px}
+.hy{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.hy input{width:96px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-align:right;padding:0 8px}
+.hint{font-size:13px;color:var(--muted);grid-column:1 / -1;margin-top:-4px}
+.pohead{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.line .src{font:600 12px/1.2 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.line .jump{all:unset;cursor:pointer;font-size:14px;overflow-wrap:anywhere;display:block}
+.line .jump:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.line .m{font-size:13px;color:var(--muted)}
+.line .x{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);grid-row:1 / span 3;grid-column:2;align-self:center;font-size:18px;line-height:1}
+.lab{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+
+.bar{display:none}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:500;z-index:30;max-width:calc(100% - 32px);text-align:center}
+.veil{position:fixed;inset:0;background:rgba(8,16,20,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border-radius:12px;max-width:520px;width:100%;padding:20px;max-height:100%;overflow:auto;display:grid;gap:12px}
+.modal h2{font-size:22px}
+.modal p{margin:0}
+.modal ul{margin:0;padding-left:20px}
+.modal textarea{width:100%;height:220px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px}
+.modal .actions{justify-content:flex-end}
+.err{color:var(--bad)}
+.modal.wide{max-width:1120px}
+.modal label.f{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.modal label.f input{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;font-size:16px;color:var(--ink)}
+.who{display:flex;gap:6px 24px;flex-wrap:wrap;font-size:15px}
+.who b{font-weight:600}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table.sum{border-collapse:collapse;width:100%;font-size:14px}
+table.sum th,table.sum td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.sum th{font:600 12px/1.2 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--bg);white-space:nowrap}
+table.sum td.n,table.sum th.n{text-align:right;white-space:nowrap}
+table.sum td.t{color:var(--accent);font:600 12px/1.3 var(--display);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+table.sum tr.g td{font-weight:600;border-bottom:0;background:var(--accent-soft)}
+table.sum td.d{min-width:260px}
+[hidden]{display:none !important}
+
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr);padding-bottom:96px}
+  aside{position:static;max-height:none;overflow:visible}
+  .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px;gap:12px;align-items:center;justify-content:space-between}
+  .bar .t{font:700 22px/1.1 var(--display)}
+  .bar .c{font-size:13px;color:var(--muted)}
+}
+@media (max-width:520px){
+  #items.ph .item{grid-template-columns:60px minmax(0,1fr)}
+  #items.ph .item .step{grid-column:1 / -1;justify-content:flex-end}
+  .top h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>REV Job Pricer <span class="ver">v2</span></h1>
+      <div class="list" id="listInfo"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnSummary" type="button">PO Summary</button>
+      <button class="btn" id="btnUpload" type="button">Update price list</button>
+      <button class="btn" id="btnClear" type="button">Clear job</button>
+      <input type="file" id="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+    </div>
+  </header>
+  <div class="cust">
+    <label for="custId">Customer ID number<input id="custId" type="text" inputmode="numeric" autocomplete="off" placeholder="800000000"></label>
+    <label for="custName">Customer name<input id="custName" type="text" autocomplete="off" placeholder="Last name"></label>
+    <label for="custQuote">Quote number<input id="custQuote" type="text" inputmode="numeric" autocomplete="off" placeholder="20450000"></label>
+  </div>
+</div>
+
+<nav class="cats" aria-label="Product categories"><div class="row" id="cats"></div></nav>
+
+<div class="wrap">
+  <div class="layout">
+    <main>
+      <div class="find">
+        <input id="search" type="search" placeholder="Search every category by model number or description" autocomplete="off" aria-label="Search products">
+      </div>
+      <div class="panel" id="items"></div>
+    </main>
+
+    <aside id="summary">
+      <section class="panel card" aria-labelledby="hPrice">
+        <h2 id="hPrice">Job price</h2>
+        <div class="sub" id="priceSub"></div>
+        <div id="tiers"></div>
+        <dl class="brk" id="brk"></dl>
+      </section>
+      <section class="panel card" aria-labelledby="hPO">
+        <h2 id="hPO">PO line item notes</h2>
+        <div class="sub" id="poSub"></div>
+        <div class="pohead">
+          <button class="btn primary" id="btnNotes" type="button">Copy notes</button>
+          <button class="btn" id="btnPdf" type="button">Download PO / Invoice</button>
+          <button class="btn" id="btnLink" type="button">Copy job link</button>
+        </div>
+        <div id="po"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="bar">
+  <div><div class="t" id="barTotal"></div><div class="c" id="barCount"></div></div>
+  <button class="btn primary" id="btnJump" type="button">Price and PO</button>
+</div>
+
+<div class="veil" id="veil" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="modal"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>/* ===== Workbook reader + pricing math (no dependencies) ===== */
+var RevLib = (function () {
+  'use strict';
+
+  /* ---------- inflate (raw DEFLATE), used when the browser has no DecompressionStream ---------- */
+  function inflateRaw(src, outSize) {
+    var out = new Uint8Array(outSize || src.length * 8), op = 0;
+    var ip = 0, bitBuf = 0, bitCnt = 0;
+    function need(n) { if (op + n > out.length) { var b = new Uint8Array(Math.max(out.length * 2, op + n)); b.set(out); out = b; } }
+    function bits(n) {
+      var v = bitBuf;
+      while (bitCnt < n) {
+        if (ip >= src.length) throw new Error('Unexpected end of compressed data');
+        v |= src[ip++] << bitCnt; bitCnt += 8;
+      }
+      bitBuf = v >>> n; bitCnt -= n;
+      return v & ((1 << n) - 1);
+    }
+    function construct(lengths, off, n) {
+      var count = new Uint16Array(16), symbol = new Uint16Array(n), offs = new Uint16Array(16), i;
+      for (i = 0; i < n; i++) count[lengths[off + i]]++;
+      count[0] = 0;
+      for (i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+      for (i = 0; i < n; i++) if (lengths[off + i]) symbol[offs[lengths[off + i]]++] = i;
+      return { count: count, symbol: symbol };
+    }
+    function decode(h) {
+      var code = 0, first = 0, index = 0;
+      for (var len = 1; len <= 15; len++) {
+        code |= bits(1);
+        var c = h.count[len];
+        if (code - c < first) return h.symbol[index + (code - first)];
+        index += c; first += c; first <<= 1; code <<= 1;
+      }
+      throw new Error('Bad compressed data');
+    }
+    var LBASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+    var LEXT = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+    var DBASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+    var DEXT = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+    var ORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+    var fixedL = null, fixedD = null;
+    function codes(lh, dh) {
+      for (;;) {
+        var sym = decode(lh);
+        if (sym < 256) { need(1); out[op++] = sym; }
+        else if (sym === 256) return;
+        else {
+          sym -= 257;
+          if (sym >= 29) throw new Error('Bad compressed data');
+          var len = LBASE[sym] + bits(LEXT[sym]);
+          var ds = decode(dh);
+          if (ds >= 30) throw new Error('Bad compressed data');
+          var dist = DBASE[ds] + bits(DEXT[ds]);
+          if (dist > op) throw new Error('Bad compressed data');
+          need(len);
+          for (var k = 0; k < len; k++, op++) out[op] = out[op - dist];
+        }
+      }
+    }
+    var last;
+    do {
+      last = bits(1);
+      var type = bits(2);
+      if (type === 0) {
+        bitBuf = 0; bitCnt = 0;
+        var len = src[ip] | (src[ip + 1] << 8); ip += 4;
+        need(len); out.set(src.subarray(ip, ip + len), op); op += len; ip += len;
+      } else if (type === 1) {
+        if (!fixedL) {
+          var l = new Uint8Array(288 + 30), i;
+          for (i = 0; i < 144; i++) l[i] = 8;
+          for (; i < 256; i++) l[i] = 9;
+          for (; i < 280; i++) l[i] = 7;
+          for (; i < 288; i++) l[i] = 8;
+          for (i = 0; i < 30; i++) l[288 + i] = 5;
+          fixedL = construct(l, 0, 288); fixedD = construct(l, 288, 30);
+        }
+        codes(fixedL, fixedD);
+      } else if (type === 2) {
+        var nlen = bits(5) + 257, ndist = bits(5) + 1, ncode = bits(4) + 4;
+        var lengths = new Uint8Array(320), idx;
+        for (idx = 0; idx < ncode; idx++) lengths[ORDER[idx]] = bits(3);
+        var ch = construct(lengths, 0, 19);
+        lengths = new Uint8Array(320); idx = 0;
+        while (idx < nlen + ndist) {
+          var s = decode(ch), rep, val = 0;
+          if (s < 16) { lengths[idx++] = s; continue; }
+          if (s === 16) { if (!idx) throw new Error('Bad compressed data'); val = lengths[idx - 1]; rep = 3 + bits(2); }
+          else if (s === 17) rep = 3 + bits(3);
+          else rep = 11 + bits(7);
+          if (idx + rep > nlen + ndist) throw new Error('Bad compressed data');
+          while (rep--) lengths[idx++] = val;
+        }
+        codes(construct(lengths, 0, nlen), construct(lengths, nlen, ndist));
+      } else throw new Error('Bad compressed data');
+    } while (!last);
+    return out.subarray(0, op);
+  }
+
+  /* ---------- zip ---------- */
+  function readZip(buf) {
+    var u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    var eocd = -1;
+    for (var i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('NOT_XLSX');
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), files = {};
+    var td = new TextDecoder('utf-8');
+    for (var k = 0; k < n; k++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('NOT_XLSX');
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), usize = dv.getUint32(p + 24, true);
+      var nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+      var lho = dv.getUint32(p + 42, true);
+      var name = td.decode(u8.subarray(p + 46, p + 46 + nl));
+      files[name] = { method: method, csize: csize, usize: usize, lho: lho };
+      p += 46 + nl + el + cl;
+    }
+    async function text(name) {
+      var f = files[name];
+      if (!f) return null;
+      var o = f.lho, start = o + 30 + dv.getUint16(o + 26, true) + dv.getUint16(o + 28, true);
+      var raw = u8.subarray(start, start + f.csize), data;
+      if (f.method === 0) data = raw;
+      else if (f.method === 8) {
+        data = null;
+        if (typeof DecompressionStream === 'function' && !readZip.forceJs) {
+          try {
+            var stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            data = new Uint8Array(await new Response(stream).arrayBuffer());
+          } catch (e) { data = null; }
+        }
+        if (!data) data = inflateRaw(raw, f.usize);
+      } else throw new Error('NOT_XLSX');
+      return td.decode(data);
+    }
+    return { files: files, text: text };
+  }
+
+  /* ---------- xml helpers ---------- */
+  function unesc(s) {
+    if (s.indexOf('&') >= 0) {
+      s = s.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, function (m, e) {
+        if (e === 'amp') return '&'; if (e === 'lt') return '<'; if (e === 'gt') return '>';
+        if (e === 'quot') return '"'; if (e === 'apos') return "'";
+        return String.fromCodePoint(e.charAt(1) === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+      });
+    }
+    if (s.indexOf('_x') >= 0) s = s.replace(/_x([0-9A-Fa-f]{4})_/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+    return s;
+  }
+  function attr(tag, name) {
+    var m = new RegExp('(?:^|\\s)' + name + '="([^"]*)"').exec(tag);
+    return m ? unesc(m[1]) : null;
+  }
+  function allT(xml) {
+    var out = '', re = /<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g, m;
+    while ((m = re.exec(xml))) out += m[1] ? unesc(m[1]) : '';
+    return out;
+  }
+  function sharedStrings(xml) {
+    var list = [];
+    if (!xml) return list;
+    var re = /<si\b[^>]*?(?:\/>|>([\s\S]*?)<\/si>)/g, m;
+    while ((m = re.exec(xml))) list.push(m[1] ? allT(m[1].replace(/<rPh\b[\s\S]*?<\/rPh>/g, '')) : '');
+    return list;
+  }
+  function sheetCells(xml, sst) {
+    var cells = {}, maxRow = 0;
+    var a = xml.indexOf('<sheetData'), b = xml.indexOf('</sheetData>');
+    if (a < 0 || b < 0) return { cells: cells, maxRow: 0 };
+    var body = xml.slice(a, b), re = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, m;
+    while ((m = re.exec(body))) {
+      var ref = attr(m[1], 'r'), inner = m[2];
+      if (!ref || !inner) continue;
+      var t = attr(m[1], 't'), cell = {};
+      var fm = /<f\b[^>]*?(?:\/>|>([\s\S]*?)<\/f>)/.exec(inner);
+      if (fm && fm[1]) cell.f = unesc(fm[1]);
+      var vm = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(inner);
+      if (t === 'inlineStr') cell.v = allT(inner);
+      else if (vm) {
+        var raw = unesc(vm[1]);
+        if (t === 's') cell.v = sst[parseInt(raw, 10)] || '';
+        else if (t === 'str' || t === 'e') cell.v = raw;
+        else if (t === 'b') cell.v = raw === '1';
+        else { var num = Number(raw); cell.v = isNaN(num) ? raw : num; }
+      }
+      if (cell.v === undefined && cell.f === undefined) continue;
+      cells[ref] = cell;
+      var row = parseInt(ref.replace(/^[A-Z]+/, ''), 10);
+      if (row > maxRow) maxRow = row;
+    }
+    return { cells: cells, maxRow: maxRow };
+  }
+  function str(c) { return c && typeof c.v === 'string' ? c.v : ''; }
+  function num(c) {
+    if (!c || c.v === undefined || c.v === '' || c.v === true || c.v === false) return null;
+    if (typeof c.v === 'number') return c.v;
+    var s = String(c.v).replace(/[$,\s]/g, '');
+    if (s === '' || isNaN(Number(s))) return null;
+    return Number(s);
+  }
+  function mult(c) {            /* the trailing multiplier in a formula like  D28*N  */
+    if (!c || !c.f) return null;
+    var m = /\*\s*(\d+(?:\.\d+)?)\s*$/.exec(c.f);
+    return m ? Number(m[1]) : null;
+  }
+
+  var DEFAULTS = {
+    markup: null,
+    tiers: [
+      { label: 'Every Day Low Price valid for 1 year', mult: 2.11, days: 365 },
+      { label: '30 day promotional price offer', mult: 1.55, days: 30 },
+      { label: "Today's initial visit price offer", mult: 1, days: 0 }
+    ]
+  };
+
+  /* ---------- workbook -> price list ---------- */
+  async function parseWorkbook(buf, fileName) {
+    var zip = readZip(buf);
+    var wb = await zip.text('xl/workbook.xml'), rels = await zip.text('xl/_rels/workbook.xml.rels');
+    if (!wb || !rels) throw new Error('NOT_XLSX');
+    var sst = sharedStrings(await zip.text('xl/sharedStrings.xml'));
+    var relMap = {}, m, re = /<Relationship\b([^>]*?)\/?>/g;
+    while ((m = re.exec(rels))) relMap[attr(m[1], 'Id')] = attr(m[1], 'Target');
+    var sheets = [], addendum = null;
+    re = /<sheet\b([^>]*?)\/?>/g;
+    var sheetsXml = wb.slice(wb.indexOf('<sheets'), wb.indexOf('</sheets>'));
+    while ((m = re.exec(sheetsXml))) {
+      var name = attr(m[1], 'name'), target = relMap[attr(m[1], 'r:id')];
+      if (!name || !target) continue;
+      var path = target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target;
+      var xml = await zip.text(path);
+      if (!xml) continue;
+      var sc = sheetCells(xml, sst), c = sc.cells;
+      if (/addendum/i.test(name)) { addendum = c; continue; }
+      /* A priced tab has "Price" or "Cost" heading column B on row 1 */
+      if (!/^\s*(price|cost)\b/i.test(str(c.B1))) continue;
+      var labor = /labou?r/i.test(name) || /^\s*cost\b/i.test(str(c.B1));
+      /* New layout: A description, B price, C market price (=B*N), D qty, E cost, F sell (=E*N).
+         Labor: A, B price, C qty, D cost, E sell.  Old layout: B price, C qty, D total, 'sub cost' row with markup in G. */
+      var hasMkt = /market/i.test(str(c.C1));
+      var sellCol = hasMkt ? 'F' : (/sell/i.test(str(c.E1)) ? 'E' : null);
+      var sheet = { name: name.trim(), labor: labor, markup: null, mkt: 1, rows: [] };
+      var mkts = {};
+      for (var r = 2; r <= sc.maxRow; r++) {
+        if (/sub\s*cost/i.test(str(c['C' + r]))) { sheet.markup = mult(c['G' + r]); break; }
+        var desc = str(c['A' + r]).replace(/\s+/g, ' ').trim();
+        if (!desc) continue;
+        var price = num(c['B' + r]);
+        if (price === null) { sheet.rows.push([desc]); continue; }
+        var row = [desc, price];
+        if (hasMkt) {
+          var cm = c['C' + r], m1 = mult(cm);
+          if (m1 === null) { var cv = num(cm); m1 = cv !== null && price ? cv / price : 1; }
+          row.push(m1); mkts[m1] = (mkts[m1] || 0) + 1;
+        }
+        if (sellCol && !sheet.markup) sheet.markup = mult(c[sellCol + r]);
+        sheet.rows.push(row);
+      }
+      if (hasMkt) {            /* keep the common market multiplier on the sheet, exceptions on the row */
+        var best = Object.keys(mkts).sort(function (a, b) { return mkts[b] - mkts[a]; })[0];
+        sheet.mkt = best === undefined ? 1 : Number(best);
+        sheet.rows.forEach(function (x) { if (x.length === 3 && x[2] === sheet.mkt) x.pop(); });
+      }
+      if (sheet.rows.some(function (x) { return x.length >= 2; })) sheets.push(sheet);
+    }
+    if (!sheets.length) throw new Error('NO_PRICES');
+    var list = { file: fileName || 'workbook.xlsx', at: Date.now(), markup: DEFAULTS.markup, tax: 0, save: null,
+                 tiers: JSON.parse(JSON.stringify(DEFAULTS.tiers)), sheets: sheets };
+    var seen = sheets.map(function (s) { return s.markup; }).filter(function (x) { return x; });
+    if (seen.length) list.markup = seen[0];
+    sheets.forEach(function (s) { if (!s.markup) s.markup = list.markup; });
+    if (sheets.some(function (s) { return !(s.markup > 0); })) throw new Error('NO_PRICES');
+    if (addendum) {
+      var col = addendum.C1 && addendum.C1.f ? 'C' : 'I';     /* new layout keeps the offer formulas in C, the old one in I */
+      var tx = mult(addendum.H7); if (col === 'I' && tx !== null && tx < 1) list.tax = tx;
+      var ks = [num(addendum.K1), num(addendum.K2), num(addendum.K3)];
+      var known = ks.filter(function (x) { return x !== null; }), base = known.length ? Math.min.apply(null, known) : null;
+      for (var i = 0; i < 3; i++) {
+        var lab = str(addendum['B' + (i + 1)]).replace(/\s+/g, ' ').replace(/\s*:\s*$/, '').trim(), f = addendum[col + (i + 1)];
+        if (!lab || !f || !f.f) continue;
+        var mu = mult(f), days;
+        if (col === 'I' && ks[i] !== null && base !== null) days = Math.round(ks[i] - base);
+        else days = /year/i.test(lab) ? 365 : (/\b30\b/.test(lab) ? 30 : 0);
+        list.tiers[i] = { label: lab, mult: mu === null ? 1 : mu, days: days };
+      }
+      var sv = addendum.C4 && addendum.C4.f ? /^\s*C([1-3])\s*-\s*C([1-3])\s*$/.exec(addendum.C4.f) : null;
+      if (col === 'C' && sv) list.save = { label: str(addendum.B4).replace(/\s*:\s*$/, '').trim() || 'You save', note: str(addendum.D4).trim(), a: Number(sv[1]) - 1, b: Number(sv[2]) - 1 };
+    }
+    return list;
+  }
+
+  /* ---------- keys, counts, diff ---------- */
+  function eachItem(list, fn) {
+    list.sheets.forEach(function (s, si) {
+      var dup = {}, section = '';
+      s.rows.forEach(function (row, ri) {
+        if (row.length === 1) { section = row[0]; return; }
+        var n = dup[row[0]] = (dup[row[0]] || 0) + 1;
+        /* A rep-facing (public) sheet has no markup: its rows hold the finished unit sell price only */
+        var pub = !(s.markup > 0), unit = pub ? null : (s.labor ? row[1] : row[1] * (row.length > 2 ? row[2] : (s.mkt || 1)));
+        fn({ key: s.name + '␟' + row[0] + (n > 1 ? '␟' + n : ''), sheet: s, si: si, ri: ri, desc: row[0], price: pub ? null : row[1], unit: unit,
+             unitSell: pub ? row[1] : unit * s.markup, section: section });
+      });
+    });
+  }
+  function countItems(list) { var n = 0; eachItem(list, function () { n++; }); return n; }
+  function diff(oldList, newList) {
+    var old = {}, d = { changed: 0, added: 0, removed: 0, same: 0 };
+    eachItem(oldList, function (it) { old[it.key] = it.unitSell; });
+    eachItem(newList, function (it) {
+      if (!(it.key in old)) d.added++;
+      else { if (Math.abs(old[it.key] - it.unitSell) > 1e-6) d.changed++; else d.same++; delete old[it.key]; }
+    });
+    d.removed = Object.keys(old).length;
+    return d;
+  }
+
+  /* ---------- the workbook's math ---------- */
+  /* Same order of operations as the workbook: market price = price * multiplier, cost = qty * market price,
+     sell = cost * markup per line, sheets summed, labor added, then the offer multipliers. */
+  function price(list, qty) {
+    var lines = [], matCost = 0, matSell = 0, labCost = 0, labSell = 0, per = {};
+    list.sheets.forEach(function (s) { per[s.name] = { n: 0, cost: 0, sell: 0 }; });
+    eachItem(list, function (it) {
+      var q = qty[it.key];
+      if (!(q > 0)) return;
+      var pub = !(it.sheet.markup > 0), cost = pub ? 0 : q * it.unit, sell = pub ? q * it.unitSell : cost * it.sheet.markup, p = per[it.sheet.name];
+      p.n++; p.cost += cost; p.sell += sell;
+      lines.push({ key: it.key, sheet: it.sheet.name, labor: it.sheet.labor, desc: it.desc, price: it.price, unit: it.unit, qty: q, cost: cost, sell: sell });
+    });
+    var total = 0;
+    list.sheets.forEach(function (s) {
+      var p = per[s.name]; total += p.sell;
+      if (s.labor) { labCost += p.cost; labSell += p.sell; } else { matCost += p.cost; matSell += p.sell; }
+    });
+    var tiers = list.tiers.map(function (t) { return { label: t.label, mult: t.mult, days: t.days, amount: total * t.mult }; });
+    var save = list.save && tiers[list.save.a] && tiers[list.save.b] ? { label: list.save.label, note: list.save.note, amount: tiers[list.save.a].amount - tiers[list.save.b].amount } : null;
+    return { lines: lines, perSheet: per, matCost: matCost, matSell: matSell, labCost: labCost, labSell: labSell,
+             minSell: total, tax: matSell * (list.tax || 0), matWithTax: matSell * (1 + (list.tax || 0)), tiers: tiers, save: save };
+  }
+
+  /* ---------- password protection for the cost columns ----------
+     The public list keeps descriptions and finished unit sell prices. Price, market multiplier and markup are
+     encrypted with AES-GCM under a key derived from the password (PBKDF2, SHA-256), so they cannot be read without it. */
+  var ITER = 310000;
+  function b64(buf) { var u = new Uint8Array(buf), t = ''; for (var i = 0; i < u.length; i++) t += String.fromCharCode(u[i]); return btoa(t); }
+  function unb64(t) { var b = atob(t), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function subtle() { var c = (typeof crypto !== 'undefined' && crypto.subtle) ? crypto : null; if (!c) throw new Error('NO_CRYPTO'); return c; }
+  async function deriveKey(pw, salt, iter) {
+    var c = subtle(), base = await c.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return c.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function toPublic(full, pw) {
+    var c = subtle(), secret = { sheets: [] }, pub = { v: 2, file: full.file, at: full.at, tax: full.tax || 0, tiers: full.tiers, save: full.save || null, sheets: [] };
+    full.sheets.forEach(function (s) {
+      var rows = [], hid = [];
+      s.rows.forEach(function (row) {
+        if (row.length === 1) { rows.push([row[0]]); hid.push(0); return; }
+        var unit = s.labor ? row[1] : row[1] * (row.length > 2 ? row[2] : (s.mkt || 1));
+        rows.push([row[0], unit * s.markup]); hid.push(row.length > 2 ? [row[1], row[2]] : [row[1]]);
+      });
+      pub.sheets.push({ name: s.name, labor: !!s.labor, rows: rows });
+      secret.sheets.push({ markup: s.markup, mkt: s.mkt || 1, rows: hid });
+    });
+    var salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new Uint8Array(12));
+    var ct = await c.subtle.encrypt({ name: 'AES-GCM', iv: iv }, await deriveKey(pw, salt, ITER), new TextEncoder().encode(JSON.stringify(secret)));
+    pub.enc = { iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+    return pub;
+  }
+  async function unlock(pub, pw) {
+    if (!pub.enc) throw new Error('NO_SECRET');
+    var c = subtle(), plain;
+    try { plain = await c.subtle.decrypt({ name: 'AES-GCM', iv: unb64(pub.enc.iv) }, await deriveKey(pw, unb64(pub.enc.salt), pub.enc.iter), unb64(pub.enc.ct)); }
+    catch (e) { throw new Error('BAD_PASSWORD'); }
+    var secret = JSON.parse(new TextDecoder('utf-8').decode(plain));
+    if (!secret.sheets || secret.sheets.length !== pub.sheets.length) throw new Error('NO_SECRET');
+    var full = { v: 2, file: pub.file, at: pub.at, tax: pub.tax || 0, tiers: pub.tiers, save: pub.save || null, sheets: [] };
+    pub.sheets.forEach(function (s, i) {
+      var h = secret.sheets[i];
+      if (h.rows.length !== s.rows.length) throw new Error('NO_SECRET');
+      full.sheets.push({ name: s.name, labor: !!s.labor, markup: h.markup, mkt: h.mkt, rows: s.rows.map(function (row, k) { return row.length === 1 ? [row[0]] : [row[0]].concat(h.rows[k]); }) });
+    });
+    return full;
+  }
+
+  return { toPublic: toPublic, unlock: unlock, parseWorkbook: parseWorkbook, readZip: readZip, eachItem: eachItem, countItems: countItems, diff: diff, price: price };
+})();
+</script>
+<script>
+(function(){
+'use strict';
+var BUILTIN = {"v":2,"file":"PO_for_REV_HOME_SKUs_and_TC_Sell.xlsx","at":1796160325949,"tax":0,"tiers":[{"label":"Every Day Low Price valid for 1 year","mult":2.11,"days":365},{"label":"30 day promotional price offer","mult":1.55,"days":30},{"label":"Today's initial visit price offer","mult":1,"days":0}],"save":{"label":"You save","note":"today only!","a":1,"b":2},"sheets":[{"name":"Acrylic Walls","labor":false,"rows":[["SIGNATURE SERIES WALLS"],["REV SIGNATURE SERIES MB-ABB-JWT120-6598 ACRYLIC WHITE BACK WALL 98\"x65\"",815.9592000000001],["REV SIGNATURE SERIES MB-ABB-JWT120-4098HB ACRYLIC WHITE SIDE WALL 98\"x40\". COMES WITH 1 1/2\" BEND",447.97760000000005],["REV SIGNATURE SERIES MB-ABB-TUN120-65985 ACRYLIC TUNDRA BACK WALL 98\"X65\"",1007.9496000000001],["REV SIGNATURE SERIES MB-ABB-TUB120-40985HB ACRYLIC TUNDRA SIDE WALL 98\"x40\". COMES WITH 1 1/2\" BEND.",591.9704],["REV SIGNATURE SERIES MB-ABB-CAL120-65985 ACRYLIC CALCUTTA BACK WALL 98\"X65\"",1007.9496000000001],["REV SIGNATURE SERIES MB-ABB-CAL120-40985HB ACRYLIC CALCUTTA SIDE WALL 98\"x40\". COMES WITH 1 1/2\" BEND.",591.9704],["REV SIGNATURE SERIES MB-ABB-CON120-65985 ACRYLIC CONCRETE BACK WALL 98\"X65\"",1007.9496000000001],["REV SIGNATURE SERIES MB-ABB-CON120-40985HB ACRYLIC CONCRETE SIDE WALL 98\"x40\". COMES WITH 1 1/2\" BEND.",591.9704],["REV SIGNATURE SERIES MB-ABB-TRA120-65985 ACRYLIC TRAVERTINE BACK WALL 98\"X65\"",1007.9496000000001],["REV SIGNATURE SERIES MB-ABB-TRA40985HB ACRYLIC TRAVERTINE SIDE WALL 98\"x40\". COMES WITH 1 1/2\" BEND.",591.9704],["BLACK ETCHED WALLS"],["REV SIGNATURE SERIES MB-BA-WP61E-3X6-FWT-BLK WHITE 3\"X6\" SUBWAY TILE ETCHED BLACK GROUT BACK WALL PANEL 61\"X98\"X.125\"",1151.782408],["REV SIGNATURE SERIES MB-BA-WP-40E-3X6-FWT-BLK WHITE 3\"X6\" SUBWAY TILE ETCHED BLACK GROUT SIDE WALL PANEL 40\"X98\"X.125\". COMES WITH 1 1/2\" BEND",623.9688000000001],["REV SIGNATURE SERIES MB-BA-WP61E-11X20-FWT-BLK WHITE 11\"X20\" TILE ETCHED BLACK GROUT BACK WALL PANEL 61\"X98\"X.125\"",1151.782408],["REV SIGNATURE SERIES MB-BA-WP40E-11X20-FWT-BLK WHITE 11\"X20\" TILE ETCHED BLACK GROUT SIDE WALL PANEL 42\"X98\"X.125\". COMES WITH 1 1/2\" BEND.",623.9688000000001],["GRAY ETCHED WALLS"],["REV SIGNATURE SERIES MB-BA-WP61E-3X6-FWT-GRA WHITE 3\"X6\" SUBWAY TILE ETCHED GRAY GROUT BACK WALL PANEL 61\"X98\"X.125\"",1151.782408],["REV SIGNATURE SERIES MB-BA-WP40E-3X6-FWT-GRA WHITE 3\"X6\" SUBWAY TILE ETCHED GRAY GROUT SIDE WALL PANEL 40\"X98\"X.125\". COMES WITH 1 1/2\" BEND.",623.9688000000001],["REV SIGNATURE SERIES MB-BA-WP61E-11X20-FWT-GRA WHITE 11\"X20\" TILE ETCHED GRAY GROUT BACK WALL PANEL 61\"X98\"X.125\"",1151.782408],["REV SIGNATURE SERIES MB-BA-WP40E-11X20-FWT-GRA WHITE 11\"X20\" TILE ETCHED GRAY GROUT SIDE WALL PANEL 40\"X98\"X.125\". COMES WITH 1 1/2\" BEND.",623.9688000000001],["WHITE ETCHED WALLS"],["REV SIGNATURE SERIES MB-BA-WP61E-3X6-FWT-WHT WHITE 3\"X6\" SUBWAY TILE ETCHED WHITE GROUT BACK WALL PANEL 61\"X98\"X.125\"",1151.782408],["REV SIGNATURE SERIES MB-BA-WP40E-3X6-FWT-WHT WHITE 3\"X6\" SUBWAY TILE ETCHED WHITE GROUT SIDE WALL PANEL 40\"X98\"X.125\". COMES WITH 1 1/2\" BEND",623.9688000000001],["REV SIGNATURE SERIES MB-BA-WP61E-11X20-FWT-WHT WHITE 11\"X20\" SUBWAY TILE ETCHED WHITE GROUT BACK WALL PANEL 61\"X98\"X.125\"",1151.782408],["REV SIGNATURE SERIES MB-BA-WP40E-11X20-FWT-WHT WHITE 11\"X20\" SUBWAY TILE ETCHED WHITE GROUT SIDE WALL PANEL 40\"X98\"X.125\". COMES WITH 1 1/2\" BEND",623.9688000000001],["ACRYLIC CONSUMABLES"],["CORNER REINFORCEMENT 8'",13.599320000000002],["ADHESIVE MS-1000 20 OZ SAUSAGE TUBE (20 PER CASE)(SAUSAGE CAULKING GUN REQUIRED FOR APPLICATION)",24.606769600000007],["3500-02 TRANS BEIGE SILICONE",32.222388800000004],["3500-39 TRANS GRAY SILICONE",32.222388800000004],["3500-01 WHITE SILICONE",15.327233600000003],["3500-00 CLEAR SILICONE",15.327233600000003],["3500-03 TRANS WHITE SILICONE",32.222388800000004],["4500-09 BLACK SILICONE",32.222388800000004]]},{"name":"Acrylic Accessories","labor":false,"rows":[["REV SIGNATURE SERIES ACRYLIC CORNER SHELVES"],["AST-W REV ACRYLIC WHITE SINGLE TIER SHELF (Requires shelf and Bracket)",73.436328],["AST-TUN REV SIGNATURE SERIES ACRYLIC TUNDRA SINGLE TIER SHELF (Requires shelf and Bracket)",89.43552800000002],["AST-CAL REV SIGNATURE SERIES ACRYLIC CALCUTTA SINGLE TIER SHELF (Requires shelf and Bracket)",89.43552800000002],["AST-CON REV SIGNATURE SERIES ACRYLIC CONCRETE SINGLE TIER SHELF (Requires shelf and Bracket)",89.43552800000002],["AST-TRA REV SIGNATURE SERIES ACRYLIC TRAVERTINE SINGLE TIER SHELF (Requires shelf and Bracket)",89.43552800000002],["REV SIGNATURE SERIES ACRYLIC SEAM TRIMS"],["SMT-W WHITE REV ACRYLIC SEAM TRIM",111.60081968000003],["SMT-TUN TUNDRA REV SIGNATURE SERIES ACRYLIC SEAM TRIM",153.59232000000003],["SMT-CAL CALCUTTA REV SIGNATURE SERIES ACRYLIC SEAM TRIM",153.59232000000003],["SMT-CON CONCRETE REV SIGNATURE SERIES ACRYLIC SEAM TRIM",153.59232000000003],["SMT-TRA TRAVERTINE REV SIGNATURE SERIES ACRYLIC SEAM TRIM",153.59232000000003],["REV SIGNATURE SERIES ACRYLIC OUTSIDE CORNER TRIMS"],["OCT-W WHITE REV ACRYLIC OUTSIDE CORNER TRIM",131.29263504000002],["OCT-TUN TUNDRA REV SIGNATURE SERIES ACRYLIC OUTSIDE CORNER TRIM",173.28413536000005],["OCT-CAL CALCUTTA REV SIGNATURE SERIES ACRYLIC OUTSIDE CORNER TRIM",173.28413536000005],["OCT-CON CONCRETE REV SIGNATURE SERIES ACRYLIC OUTSIDE CORNER TRIM",173.28413536000005],["OCT-TRA TRAVERTINE REV SIGNATURE SERIES ACRYLIC OUTSIDE CORNER TRIM",173.28413536000005],["REV SIGNATURE SERIES ACRYLIC WINDOW KITS"],["WK-W WHITE REV ACRYLIC WINDOW KIT",499.97500000000014],["WK-TUN TUNDRA REV SIGNATURE SERIES ACRYLIC WINDOW KIT",659.9670000000001],["WK-CAL CALCUTTA REV SIGNATURE SERIES ACRYLIC WINDOW KIT",659.9670000000001],["WK-CON CONCRETE REV SIGNATURE SERIES ACRYLIC WINDOW KIT",659.9670000000001],["WK-TRA TRAVERTINE REV SIGNATURE SERIES ACRYLIC WINDOW KIT",659.9670000000001],["REV SIGNATURE SERIES ACRYLIC RIGHT HAND SEATS"],["BRK-R REV SIGNATURE SERIES ACRYLIC RIGHT HAND SEAT BRACKET",423.97880000000004],["CAP-RH-W REV SIGNATURE SERIES ACRYLIC WHITE RIGHT HAND SEAT CAP",521.9739000000001],["CAP-RH-TUN REV SIGNATURE SERIES ACRYLIC TUNDRA RIGHT HAND SEAT CAP",617.5691200000001],["CAP-RH-CAL REV SIGNATURE SERIES ACRYLIC CALCUTTA RIGHT HAND SEAT CAP",617.5691200000001],["CAP-RH-CON REV SIGNATURE SERIES ACRYLIC CONCRETE RIGHT HAND SEAT CAP",617.5691200000001],["CAP-RH-TRA REV SIGNATURE SERIES ACRYLIC TRAVERTINE RIGHT HAND SEAT CAP",617.5691200000001],["REV SIGNATURE SERIES ACRYLIC LEFT HAND SEATS"],["BRK-L REV SIGNATURE SERIES ACRYLIC LEFT HAND SEAT BRACKET",423.97880000000004],["CAP-LH-W REV SIGNATURE SERIES ACRYLIC WHITE LEFT HAND SEAT CAP",521.9739000000001],["CAP-LH-TUN REV SIGNATURE SERIES ACRYLIC TUNDRA LEFT HAND SEAT CAP",617.5691200000001],["CAP-LH-CAL REV SIGNATURE SERIES ACRYLIC CALCUTTA LEFT HAND SEAT CAP",617.5691200000001],["CAP-LH-CON REV SIGNATURE SERIES ACRYLIC CONCRETE LEFT HAND SEAT CAP",617.5691200000001],["CAP-LH-TRA REV SIGNATURE SERIES ACRYLIC TRAVERTINE LEFT HAND SEAT CAP",617.5691200000001],["INSIDE CORNER TRIMS"],["ICT-W WHITE REV SIGNATURE SERIES ACRYLIC INSIDE CORNER TRIM",131.29263504000002],["ICT-TUN TUNDRA REV SIGNATURE SERIES ACRYLIC INSIDE CORNER TRIM",173.28413536000005],["ICT-CAL CALCUTTA REV SIGNATURE SERIES ACRYLIC INSIDE CORNER TRIM",173.28413536000005],["ICT-CON CONCRETE REV SIGNATURE SERIES ACRYLIC INSIDE CORNER TRIM",173.28413536000005],["ICT-TRAVERTINE REV SIGNATURE SERIES ACRYLIC INSIDE CORNER TRIM",173.28413536000005],["ICT-CAL CALCUTTA REV SIGNATURE SERIES ACRYLIC INSIDE CORNER TRIM",173.28413536000005]]},{"name":"Accessories","labor":false,"rows":[["COMPOSITE SEAT SILVER FRAME"],["CP4-SEAT-WS 4 PIECE WHITE COMPOSITE SEAT SILVER FRAME",771.3900000000001],["CP4-SEAT-PS 4 PIECE PUTTY COMPOSITE SEAT SILVER FRAME",771.3900000000001],["CP4-SEAT-AGS 4 PIECE ANCHOR GRAY COMPOSITE SEAT SILVER FRAME",771.3900000000001],["CP4-SEAT-HS 4 PIECE HARBORWOOD COMPOSITE SEAT SILVER FRAME",771.3900000000001],["CP4-SEAT-BS 4 PIECE BLACK COMPOSITE SEAT SILVER FRAME",771.3900000000001],["COMPOSITE SEAT MATTE BLACK FRAME"],["CP4-SEAT-WMB 4 PIECE WHITE COMPOSITE SEAT MATTE BLACK FRAME",771.3900000000001],["CP4-SEAT-PMB 4 PIECE PUTTY COMPOSITE SEAT MATTE BLACK FRAME",771.3900000000001],["CP4-SEAT-AGMB 4 PIECE ANCHOR GRAY COMPOSITE SEAT MATTE BLACK FRAME",771.3900000000001],["CP4-SEAT-HMB 4 PIECE HABORWOOD COMPOSITE SEAT MATTE BLACK FRAME",771.3900000000001],["CP4-SEAT-BMB 4 PIECE BLACK COMPOSITE SEAT MATTE BLACK FRAME",771.3900000000001],["COMPOSITE SEAT WHITE FRAME"],["CP4-SEAT-WW 4 PIECE WHITE COMPOSITE SEAT WHITE FRAME",771.3900000000001],["CP4-SEAT-PW 4 PIECE PUTTY COMPOSITE SEAT WHITE FRAME",771.3900000000001],["CP4-SEAT-AGW 4 PIECE ANCHOR GRAY COMPOSITE SEAT WHITE FRAME",771.3900000000001],["CP4-SEAT-HW 4 PIECE HARBORWOOD COMPOSITE SEAT WHITE FRAME",771.3900000000001],["CP4-SEAT-BW 4 PIECE BLACK COMPOSITE SEAT WHITE FRAME",771.3900000000001],["FOOT PEDESTAL"],["SFR-C CHROME FOOT PEDESTAL",74.81557332000001],["SFR-BN BRUSHED NICKEL FOOT PEDESTAL",80.08262424000002],["SFR-MB MATTE BLACK FOOT PEDESTAL",83.40577236000001],["12\" SIGNATURE GRAB BARS"],["S12-BN 12\" SIGNATURE GRAB BAR BRUSHED NICKEL",202.76757540000006],["S12-C 12\" SIGNATURE GRAB BAR CHROME",180.72742032000002],["S12-MB 12\" SIGNATURE GRAB BAR MATTE BLACK",224.80773048000006],["18\" SIGNATURE GRAB BARS"],["S18-BN 18\" SIGNATURE GRAB BAR BRUSHED NICKEL",215.98920000000004],["S18-C 18\" SIGNATURE GRAB BAR CHROME",185.13360000000006],["S18-MB 18\" SIGNATURE GRAB BAR MATTE BLACK",233.62317540000006],["24\" SIGNATURE GRAB BARS"],["S24-BN 24\" SIGNATURE GRAB BAR BRUSHED NICKEL",229.21391016000004],["S24-C 24\" SIGNATURE GRAB BAR CHROME",207.17375508000003],["S24-MB 24\" SIGNATURE GRAB BAR MATTE BLACK",246.84480000000002],["12 X 12 NICHE"],["REV S-1212-MB 12X12 MATTE BLACK 304 STAINLESS STEEL WATERPROOF NICHE",320.89824000000004],["REV S-1212-SS 12X12 304 STAINLESS STEEL WATERPROOF NICHE",320.89824000000004],["REV S-1212-W 12X12 WHITE 304 STAINLESS STEEL WATERPROOF NICHE",320.89824000000004],["12 X 24 SINGLE NICHE"],["REV S-1224-MB 12X24 MATTE BLACK 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",378.4963885200001],["REV S-1224-SS 12X24 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY NICHE-12X24OPEN-SS",378.4963885200001],["REV S-1224-W 12X24 WHITE 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",378.4963885200001],["12 X 24 DOUBLE NICHE"],["REV D-1224-MB 12X24 MATTE BLACK 304 STAINLESS STEEL WATERPROOF DOUBLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",411.41005704],["REV D-1224-SS 12X24 STAINLESS STEEL 304 STAINLESS STEEL WATERPROOF DOUBLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",411.41005704],["REV D-1224-W 12X24 WHITE 304 STAINLESS STEEL WATERPROOF DOUBLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",411.41005704],["12 X 36 SINGLE NICHE"],["REV S-1236-MB 12X36 MATTE BLACK 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",436.0945370400001],["REV S-1236-SS 12X36 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",436.0945370400001],["REV S-1236-W 12X36 WHITE 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",436.0945370400001],["12 X 42 SINGLE NICHE"],["REV S-1242-MB 12X42 MATTE BLACK 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",464.89206852],["REV S-1242-SS 12X42 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",464.89206852],["REV S-1242-W 12X42 WHITE 304 STAINLESS STEEL WATERPROOF SINGLE NICHE INSTALLS VERTICALLY OR HORIZONTALLY",464.89206852],["METAL CORNER SHELVES"],["BA-C CHROME CORNER SHELF",54.734748840000016],["BA-BN BRUSHED NICKEL CORNER SHELF",60.004885320000014],["BA-MB MATTE BLACK CORNER SHELF",63.32803344000001],["CHROME GRAB BARS 12, 16 AND 24 DECORATIVE STYLE"],["BA-MR8712D3GCH 12\" CHROME GRAB BAR",53.03151972000001],["BA-MLR8716D3GCH 16\" CHROME GRAB BAR",65.37375972000001],["BA-MLR8724D3GCH 24\" CHROME GRAB BAR",70.76423304000001],["BN GRAB BARS 12, 16, AND 24 DECORATIVE STYLE"],["BA-MR8712D3GBN 12\" BRUSHED NICKEL GRAB BAR",50.35633920000001],["BA-MR8716D3GBN 16\" BRUSHED NICKEL GRAB BAR",62.535044520000014],["BA-MR8724D3GBN 24\" BRUSHED NICKEL GRAB BAR",70.14712104000002],["MB GRAB BARS 12, 16 ANJD 24 DECORATIVE STYLE"],["BA-MR8712D3GMB 12\" MATTE BLACK GRAB BAR",58.42199304000001],["BA-MR8716D3GMB 16\" MATTE BLACK GRAB BAR",70.76423304000001],["BA-MR8724D3GMB 24\" MATTE BLACK GRAB BAR",80.22456000000001],["CHROME GRAB BARS 12, 16 AND 24 T STYLE"],["BA-MYG0712CH 12\" CHROME GRAB BAR",58.338682920000004],["BA-MYG0716CH 16\" CHROME GRAB BAR",71.91514692],["BA-MYG0724CH 24\" CHROME GRAB BAR",77.83942212000001],["BN GRAB BARS 12, 16 AND 24 T STYLE"],["BA-MYG0712BN 12\" BRUSHED NICKEL GRAB BAR",55.376545320000005],["BA-MYG0716BN 16\" BRUSHED NICKEL GRAB BAR",68.78947464000001],["BA-MYG0724BN 24\" BRUSHED NICKEL GRAB BAR",77.18219784],["MB GRAB BARS 12, 16 AND 24 T STYLE"],["BA-MYG0712MB 12\" MATTE BLACK GRAB BAR",64.26295812000001],["BA-MYG0716MB 16\" MATTE BLACK GRAB BAR",77.83942212000001],["BA-MYG0724MB 24\" MATTE BLACK GRAB BAR",88.24701600000002],["DRAIN COVERS"],["BA-JD4005BN SNAP-IN STRAINER BRUSHED NICKEL",17.112515760000004],["BA-JD4005C SNAP-IN STRAINER CHROME",17.448841800000004],["BA-JD4005MB SNAP-IN STRAINER MATTE BLACK",30.352653720000003]]},{"name":"Moen","labor":false,"rows":[["SHOWER/TUB SHOWER VALVE"],["MOEN 2326PF POSI-TEMP(R) 1/2\" PEX CONNECTION INCLUDES PRESSURE BALANCING AND STOPS",260.42126400000006],["MOEN 2360PF POSI-TEMP(R) 1/2\" PEX CONNECTION INCLUDES PRESSURE BALANCING WITH TUB SPOUT STUBOUT ELL",290.58261300000004],["ALIGN SHOWER TRIM"],["MOEN T2192 ALIGN POSI-TEMP SHOWER CHROME",309.98461428],["MOEN T2192BN ALIGN POSI TEMP BRUSHED NICKEL",485.1672832800001],["MOEN T2192BL SHOWER TRIM POSI-TEMP MATTE BLACK 2.5GPM HAF",485.1672832800001],["GYLDE SHOWER TRIM"],["MOEN T2742 GLYDE SHOWER TRIM KIT FOR POSI TEMP CHROME",151.65527400000002],["MOEN T2742BN GLYDE SHOWER FCT TRIM BRUSHED NICKEL",326.37510900000007],["MOEN T2742BL MATTE BLACK POSI-TEMP SHOWER TRIM ONLY",358.85062800000003],["DARTMOOR SHOWER TRIM"],["MOEN T2282EP DARTMOOR CHROME POSI TEMP SHOWER ONLY TRIM CHROME",236.04534000000004],["MOEN T2282EPBN BRUSHED NICKEL POSI-TEMP(R) SHOWER ONLY",406.9853640000001],["MOEN T2282EPBL MATTE BLACK POSI-TEMP(R) SHOWER ONLY",438.766632],["ALIGN TUB/SHOWER TRIM"],["MOEN T2193 ALIGN TUB SHOWER TRIM CHROME",394.56598500000007],["MOEN T2193BN ALIGN TUB SHOWER TRIM BRUSHED NICKEL",610.555185],["MOEN T2193BL ALIGN TUB SHOWER TRIM MATTE BLACK",610.555185],["GLYDE TUB/SHOWER TRIM"],["MOEN T2743 GLYDE TUB/SHOWER TRIM CHROME",220.65765228000004],["MOEN T2743BN GLYDE TUB/SHOWER TRIM BRUSHED NICKEL",430.4757322800001],["MOEN T2743BL GLYDE IN MATT BLACK TUB/SHOWER TRIM",473.59643328000004],["DARTMOOR TUB/SHOWER TRIM"],["MOEN T2283EP CHROME POSI-TEMP(R) TUB/SHOWER",303.6191040000001],["MOEN T2283EPBN DARTMOOR T/S POSITEMP TRIM BRUSHED NICKEL",508.7718172800001],["MOEN T2283EPBL MATTE BLACK DARTMOOR POSI-TEMP TUB/SHOWER",551.003877],["ENGAGE ECO PERFORMANCE MAGNETIC HANDHELD"],["MOEN 3662EP CHROME ECO-PERFORMANCE MAGNETIX HANDSHOWER",388.86387012000006],["MOEN 3662EPBN BRUSHED NICKEL ECO-PERFORMANCE MAGNETIX HANDSHOWER",527.22038052],["MOEN 3662EPBL MATTE BLACK MAGNETIX HAND HELD SHOWER KIT WITH HOSE AND HOLDER (IN PLACE OF SHOWER HEAD)",642.9504794400001],["MOEN MAGNETIX VERSO COMBINATION SHOWER WITH INFINISTE 7\" SPRAY HEAD"],["MOEN 220C5EP 1.75GPM HNDSHR",471.14649864],["MOEN 220C5EPBN 1.75GPM HNDSHR",612.5453712000001],["MOEN 220C5BL 2.5GPM HNDSHR",559.27009224],["REMOTE DOCK FOR HANDHELD"],["MOEN 186117 MAGNETIX CRADLE CHROME",49.76699724000001],["MOEN 186117BN MAGNETIX HANDHELD DOCK BRUSHED NICKEL",76.30281324],["MOEN 186117BL MATTE BLACK MAGNETIX DOCK",80.40352248],["SHOWER RODS"],["CSI 2-100-5SS COMMERCIAL 1\" X 5' .035 STAINLESS STEEL ROD STAINLESS",62.81891604000001],["CSI 63-F COMMERCIAL CHROME EXPOSED FLANGE CHROME (2 FLANGES)",9.654717240000002],["CSI 52-5-BN BRUSHED NICKEL FINISH STAINLESS STEEL SHOWER ROD WITH BRUSHED NICKEL ADJUSTABLE FLANGES",84.14939232],["BARCLAY 310-SN HEAVY ROUND DIE CAST FIXED FLANGE SATIN NICKEL",23.203411200000005],["BARCLAY 310-SN HEAVY ROUND DIE CAST FIXED FLANGE SATIN NICKEL",23.203411200000005],["8018-60-MB MATTE BLACK STRAIGHT ROD 60\" WITH FLANGES ( requires rod and brackets )",281.26113624000004],["8018-72-MB MATTE BLACK STRAIGHT ROD 72\" WITH FLANGES ( requires rod and bracket )",293.84096436000004],["CSI CSR2165CH 5' CURVED SHOWER ROD WITH PIVOTING FLANGES CHROME",105.83470799999999],["CSI CSR2165BN 5' CURVED SHOWER ROD WITH PIVOTING FLANGES BRUSHED NICKEL",113.32953324000002],["CSI CSR2167BL MATTE BLACK 5' CURVED SHOWER ROD",149.52006648000003],["ALIGN GRAB BARS"],["CSI YG0412CH CHROME 12\" DESIGNER GRAB BAR",176.90749704000004],["CSI YG0412BN BRUSHED NICKEL 12\" DESIGNER GRAB BAR",221.74994052000005],["CSI YG0412BL 12IN GRAB BAR",189.24973704000004],["CSI YG0418CH ALIGN CHROME 18\" GRAB BAR",189.24973704000004],["CSI YG0418BN BRUSHED NICKEL 18\" GRAB BAR",237.38447304000005],["CSI YG0418BL 18IN GRAB BAR",199.53390852000004],["CSI YG0424CH CHROME 24\" DESIGNER GRAB BAR",198.29968452000003],["CSI YG0424BN BRUSHED NICKEL 24\" DESIGNER GRAB BAR",247.87537704000005],["CSI YG0424BL 24\" ALIGN GRAB BAR",209.81808],["CSI YG0436CH CHROME 36\" DESIGNER GRAB BAR",224.38192320000002],["CSI YG0436BN BRUSHED NICKEL 36\" DESIGNER GRAB BAR",280.78596000000005],["CSI YG0436BL ALIGN 36\" GRAB BAR",283.4611405200001],["ISO GRAB BARS"],["CSI YG0712CH ISO CHROME 12\" GRAB BAR",147.48976800000003],["CSI YG0718CH ISO 18\" GRAB BAR POLISHED CHROME",155.55542184000004],["CSI YG0724CH ISO CHROME 24\" ISO GRAB BAR",163.53468],["CSI YG0712BN BRUSHED NICKEL 12\" ISO GRAB BAR",172.9147824],["CSI YG0718BN BRUSHED NICKEL 18\" ISO GRAB BAR",181.76108292],["CSI YG0724BN BRUSHED NICKEL 24\" ISO GRAB BAR",191.30472000000003],["CSI YG0712BL ISO 12\" MATTE BLACK GRAB BAR",185.30022024000004],["CSI YG0718BL ISO 18\" MATTE BLACK GRAB BAR",195.62450400000003],["CSI YG0724BL ISO MATTE BLACK 24\" GRAB BAR",205.74514080000003]]},{"name":"Monteray Walls","labor":false,"rows":[["60X36X96 MONTERAY WALLS"],["SAMUEL MUELLER SMMWK603696-21V MONTEREY VELVET WHITE SHOWER WALL KIT INCLUDES TWO 36 INCH SIDE WALLS ONE 60 INCH BACK WALL AND TWO INSIDE CORNER MOLDINGS 60\"W X 36\"D X 96\"H TRIMMABLE",4938.571459080001],["SAMUEL MUELLER SMMWK603696-21 WHITE/TILE SHOWER WALLS 3PC KIT (INCLUDES 2 END WALLS 1 BACK WALL 2 INSIDE CORNER TRIM MOLDING PIECES 60\"X36\"X96\"",4938.571459080001],["SAMUEL MUELLER SMMWK603696-47V MONTEREY VELVET CARRARA SHOWER WALL KIT INCLUDES TWO 36 INCH SIDE WALLS ONE 60 INCH BACK WALL AND TWO INSIDE CORNER MOLDINGS 60\"W X 36\"D X 96\"H TRIMMABLE",5924.247429960002],["SAMUEL MUELLER SMMWK603696-47 CARRARA TILED SHOWER WALLS KIT (INCLUDES 2 END WALLS 1 BACK WALL 2 INSIDE CORNER TRIM MOLDING PIECES) 60\" X 36\" X 96\"",5924.247429960002],["SAMUEL MUELLER SMMWK603696-48V MONTEREY VELVET BUTTERSCOTCH SHOWER WALL KIT INCLUDES TWO 36 INCH SIDE WALLS ONE 60 INCH BACK WALL AND TWO INSIDE CORNER MOLDINGS 60\"W X 36\"D X 96\"H TRIMMABLE",5924.247429960002],["SAMUEL MUELLER SMMWK603696-48 MONTEREY BUTTERSCOTCH TILE PATTERN WALL KIT FITS UP TO 60X36X96 HIGH (INCLUDES 2 END WALLS 1 BACK WALL 2 INSIDE CORNER TRIM MOLDING PIECES",5924.247429960002],["SAMUEL MUELLER SMMWK603696-50V MONTEREY VELVET MOONSTONE SHOWER WALL KIT INCLUDES TWO 36 INCH SIDE WALLS ONE 60 INCH BACK WALL AND TWO INSIDE CORNER MOLDINGS 60\"W X 36\"D X 96\"H TRIMMABLE",5924.247429960002],["SAMUEL MUELLER SMMWK603696-50 MONTEREY SUBWAY TILED MOONSTONE SHOWER WALL KIT INCLUDES TWO 36 INCH SIDE WALLS ONE 60 INCH BACK WALL AND TWO INSIDE CORNER MOLDINGS 60\"W X 36\"D X 96\"H TRIMMABLE",5924.247429960002],["STORAGE POD"],["SAMUEL MUELLER SMSSP1414-47 SOLID SURFACE RECESSED STORAGE POD CARRARA VELVET 14\"X14\"",437.1837397200001],["SAMUEL MUELLER SMSSP1414-48 SOLID SURFACE STORAGE POD BUTTERSCOTCH 14\"X14\"X3-3/4\"",437.1837397200001],["SAMUEL MUELLER SMSSP1414-21 SOLID SURFACE STORAGE POD WHITE 14\"X14\"",236.66553756000002],["SAMUEL MUELLER SMSSP1414-50 MOONSTONE SOLID SURFACE STORAGE POD 14X14X3.75",451.29400560000005],["SHELVES"],["SAMUEL MUELLER SMCS88PR-47 PAIR OF 8\" CORNER SHELVES IN CARRARA",486.2534004000001],["SAMUEL MUELLER SMCS88PR-48 8\" PAIR CORNER SHELVES SOLID SURFACE MONTEREY BUTTERSCOTCH 48",486.2534004000001],["SAMUEL MUELLER SMCS88PR-01 8\" CORNER SHELF PAIR WHITE SMCS88PR-21",486.2534004000001],["SAMUEL MUELLER SMCS88PR-50 MOONSTONE CORNER SHELVES (PAIR)",486.2534004000001],["SILICONE"],["LENTUS * 4045032 DOWSIL HVAC/R AND PLUMBING CLEAR 100% SILICONE SEALANT 10.3 OZ",16.122051],["SAMUEL MUELLER 502WH-C24 T200-01 WHITE SILICONE ADHESIVE",33.78996756],["SAMUEL MUELLER 502CAM-C24 CAMEO/ALMOND SILICONE ADHESIVE",33.78996756],["SAMUEL MUELLER 502GRY-C24 T200-39 100% SILICONE ADHESIVE GREY 1 10OZ TUBE",33.78996756],["MONTERAY CONSUMABLES"],["CORNER REINFORCEMENT 8'",13.11363],["ADHESIVE MS-1000 20 OZ SAUSAGE TUBE (20 PER CASE)(SAUSAGE CAULKING GUN REQUIRED FOR APPLICATION)",23.727956400000004]]},{"name":"Shower Bases","labor":false,"rows":[["32\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV CDSB-32X32-W-0660 ACRYLIC SHOWER BASE 32 X 32 WHITE WITH CENTER DRAIN",942.8872532800001],["34\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV CDSB-34X32-W-0660 ACRYLIC SHOWER BASE 34 X 32 WHITE WITH CENTER DRAIN",989.8193065600002],["REV CDSB-34X34-W-0660 ACRYLIC SHOWER BASE 34 X 34 WHITE WITH CENTER DRAIN",1036.7481600000003],["36\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV CDSB-36X34-W-0660 ACRYLIC SHOWER BASE 36 X 34 WHITE WITH CENTER DRAIN",1083.68021328],["REV CDSB-36X36-W-0660 ACRYLIC SHOWER BASE 36 X 36 WHITE WITH CENTER DRAIN",1134.87765328],["42\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV CDSB-42X32-W-0660 ACRYLIC SHOWER BASE 42 X 32 WHITE WITH CENTER DRAIN",1169.0103465600002],["REV CDSB-42X34-W-0660 ACRYLIC SHOWER BASE 42 X 34 WHITE WITH CENTER DRAIN",1228.7385600000002],["REV CDSB-42X36-W-0660 ACRYLIC SHOWER BASE 42 X 36 WHITE WITH CENTER DRAIN",1715.1142400000003],["REV CDSB-42X42-W-0660 ACRYLIC SHOWER BASE 42 X 42 WHITE WITH CENTER DRAIN",1680.9847465600003],["48\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV CDSB-48X32-W-0660 ACRYLIC SHOWER BASE 48 X 32 WHITE WITH CENTER DRAIN",1305.53472],["REV CDSB-48X34-W-0660 ACRYLIC SHOWER BASE 48 X 34 WHITE WITH CENTER DRAIN",1373.8001065600004],["REV CDSB-48X36-W-0660 ACRYLIC SHOWER BASE 48 X 36 WHITE WITH CENTER DRAIN",1442.0622932800002],["REV CDSB-48X48-W-0660 ACRYLIC SHOWER BASE 48 X 48 WHITE WITH CENTER DRAIN",2064.9655465600003],["54\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV CDSB-54X36-W-0660 ACRYLIC SHOWER BASE 54 X 36 WHITE WITH CENTER DRAIN",1595.6546132800004],["REV CDSB-54X42-W-0660 ACRYLIC SHOWER BASE 54 X 42 WHITE WITH CENTER DRAIN",2039.3668265600002],["REV CDSB-54X48-W-0660 ACRYLIC SHOWER BASE 54 X 48 WHITE WITH CENTER DRAIN",2269.75530656],["REV CDSB-54X54-W-0660 ACRYLIC SHOWER BASE 54 X 54 WHITE WITH CENTER DRAIN",2500.1437865600005],["60\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV LHSB-60X30-W-0660 ACRYLIC SHOWER BASE 60 X 30 WHITE WITH LEFT HAND DRAIN",1493.2597332800003],["REV RHSB-60X30-W-0660 ACRYLIC SHOWER BASE 60 X 30 WHITE WITH RIGHT HAND DRAIN",1493.2597332800003],["REV LHSB-60X32-W-0660 ACRYLIC SHOWER BASE 60 X 32 WHITE WITH LEFT HAND DRAIN",1578.5898665600002],["REV RHSB-60X32-W-0660 ACRYLIC SHOWER BASE 60 X 32 WHITE WITH RIGHT HAND DRAIN",1578.5898665600002],["REV LHSB-60X34-W-0660 ACRYLIC SHOWER BASE 60 X 34 WHITE WITH LEFT HAND DRAIN",1663.9168000000004],["REV RHSB-60X34-W-0660 ACRYLIC SHOWER BASE 60 X 34 WHITE WITH RIGHT HAND DRAIN",1663.9168000000004],["REV CDSB-60X34-W-0660 ACRYLIC SHOWER BASE 60 X 34 WHITE WITH CENTER DRAIN",1663.9168000000004],["REV LHSB-60X36-W-0660 ACRYLIC SHOWER BASE 60 X 36 WHITE WITH LEFT HAND DRAIN",1749.2469332800003],["REV RHSB-60X36-W-0660 ACRYLIC SHOWER BASE 60 X 36 WHITE WITH RIGHT HAND DRAIN",1749.2469332800003],["REV CDSB-60X36-W-0660 ACRYLIC SHOWER BASE 60 X 36 WHITE WITH CENTER DRAIN",1749.2469332800003],["REV LHSB-60X42-W-0660 ACRYLIC SHOWER BASE 60 X 42 WHITE WITH LEFT HAND DRAIN",2218.55786656],["REV RHSB-60X42-W-0660 ACRYLIC SHOWER BASE 60 X 42 WHITE WITH RIGHT HAND DRAIN",2218.55786656],["REV CDSB-60X42-W-0660 ACRYLIC SHOWER BASE 60 X 42 WHITE WITH CENTER DRAIN",2218.55786656],["REV CDSB-60X48-W-0660 ACRYLIC SHOWER BASE 60 X 48 WITH CENTER DRAIN",2986.5194665600006],["REV RHSB-60X48-W-0660 ACRYLIC SHOWER BASE 60 X 48 WITH RIGHT HAND DRAIN",2986.5194665600006],["REV LHSB-60X48-W-0660 ACRYLIC SHOWER BASE 60 X 48 WITH LEFT HAND DRAIN",2986.5194665600006],["72\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV LHSB-72X32-W-0660 ACRYLIC SHOWER BASE 72 X 32 WHITE WITH LEFT HAND DRAIN",2474.54506656],["REV RHSB-72X32-W-0660 ACRYLIC SHOWER BASE 72 X 32 WHITE WITH RIGHT HAND DRAIN",2474.54506656],["REV CDSB-72X32-W-0660 ACRYLIC SHOWER BASE 72 X 32 WHITE WITH CENTER DRAIN",2474.54506656],["REV CDSB-72X42-W-0660 ACRYLIC SHOWER BASE 72 X 42 WHITE WITH CENTER DRAIN",2576.9399465600004],["REV CDSB-72X48-W-0660 ACRYLIC SHOWER BASE 72 X 48 WHITE WITH CENTER DRAIN",2884.1245865600004],["76\" WIDE - WHITE (CENTER, RIGHT AND LEFT SAME PRICE)"],["REV CDSB-76X36-W-0660 ACRYLIC SHOWER BASE 76 X 36 WHITE WITH CENTER DRAIN",2269.75530656],["30 X 60 WHITE CUP BASE"],["PS-3060L-W 60X30 ACRYLIC SHOWER CUPPED BASE WITH LEFT HAND DRAIN",745.19153856],["PS-3060R-W 60X30 ACRYLIC SHOWER CUPPED BASE WITH RIGHT HAND DRAIN",745.1627400000002],["32 X 60 WHITE CUP BASE"],["PS-3260L-W 60X32 ACRYLIC SHOWER CUPPED BASE WITH LEFT HAND DRAIN",777.5611200000001],["PS-3260R-W 60X32 ACRYLIC SHOWER CUPPED BASE WITH RIGHT HAND DRAIN",777.5611200000001]]},{"name":"Tubs","labor":false,"rows":[["60X32 RIGHT AND LEFT"],["STERLING 71121110-0 ENSEMBLE LH WHITE TUB ONLY 7122LTW RI 60X32X18",1025.2351356800002],["STERLING 71121120-0 ENSEMBLE RH WHITE TUB ONLY 7122RTW 60X32X18",1026.3902779200002],["OASIS BA-R-51R RH WHITE TUB ONLY 60 X 32 X 17-1/4",1255.9979969600004],["OASIS BA-R-51L LH WHITE TUB ONLY 60 X 32 X 17-1/4",1255.9979969600004],["MAAX 106883-000-002-100 JAXI 60X32 ACRYlX ALCOVE LEFT HAND DRAIN TUB WHITE",1782.1124899200004],["MAAX 106883-000-002-101 JAXI 60X32 ACRYlX ALCOVE RIGHT HAND DRAIN TUB WHITE",1782.1124899200004],["60X30 RIGHT AND LEFT"],["STERLING 71171110-0 WHITE 30\" ENSEMBLE MEDLEY LEFT HAND TUB",805.42532672],["STERLING 71171120-0 WHITE 30\" ENSEMBLE MEDLEY RIGHT HAND TUB",810.1514904000001],["OASIS BA-R-41R WHITE TUB ONLY RH DRAIN 60\"x30\"x17-1/4\"",697.5651200000001],["OASIS BA-R-41L WHITE TUB ONLY LH DRAIN 60\"x30\"x17-1/4\"",773.7213120000001],["MAAX 106882-000-002-101 JAXI 6030 RIGHT HAND SOAKING TUB WHITE 60\"LX31-1/2W\"X17-1/2\"D",1487.6280148800001],["MAAX 106882-000-002-100 JAXI 6030 LEFT HAND SOAKING TUB WHITE 60\"LX31-1/2W\"X17-1/2\"D",1487.605616],["MADISON ACRYLIC STOCKED TUBS 15\" HIGH"],["REV RHTUB-60X30X15-W-0660 WHITE ACRYLIC TUB WITH RIGHT HAND DRAIN AND SPRAY FOAM",1493.2597332800003],["REV LHTUB-60X30X15-W-0660 WHITE ACRYLIC TUB WITH LEFT HAND DRAIN AND SPRAY FOAM",1493.2597332800003],["REV RHTUB-60X32X15-W-0660 WHITE ACRYLIC TUB WITH RIGHT HAND DRAIN AND SPRAY FOAM",1493.2597332800003],["REV LHTUB-60X32X15-W-0660 WHITE ACRYLIC TUB WITH LEFT HAND DRAIN AND SPRAY FOAM",1493.2597332800003],["MADISON ACRYLIC STOCKED TUBS 17\" HIGH"],["REV RHTUB-60X30X17-W-0660 WHITE ACRYLIC TUB WITH RIGHT HAND DRAIN AND SPRAY FOAM",1535.9232000000002],["REV LHTUB-60X30X17-W-0660 WHITE ACRYLIC TUB WITH LEFT HAND DRAIN AND SPRAY FOAM",1535.9232000000002],["REV RHTUB-60X32X17-W-0660 WHITE ACRYLIC TUB WITH RIGHT HAND DRAIN AND SPRAY FOAM",1535.9232000000002],["REV LHTUB-60X32X17-W-0660 WHITE ACRYLIC TUB WITH LEFT HAND DRAIN AND SPRAY FOAM",1535.9232000000002],["MADISON ACRYLIC STOCKED TUBS 19\" HIGH"],["REV RHTUB-AR-60X36X19-W-0660 WHITE ACRYLIC TUB WITH RIGHT HAND DRAIN SPRAY FOAM AND ARM REST",1877.2405332800006],["REV LHTUB-AR-60X36X19-W-0660 WHITE ACRYLIC TUB WITH LEFT HAND DRAIN SPRAY FOAM AND ARM RESTWE",1877.2405332800006]]},{"name":"Drains and Waste Overflows","labor":false,"rows":[["SHOWER DRAIN"],["SIOUX CHIEF 825-2P SHOWER DRAIN 2\" PVC STANDARD",16.393580280000002],["PASCO 7980 BRASS NC SHOWER DRAIN SS STR 2\" NO CAULK",66.48147576000001],["*SHOWER DRAIN WITH 1-1/2\" SIDE OUTLET *Non-Stock Item-Freight Chrgs Apply",130.36491],["SHOWER DRAIN WITH 2\" SIDE OUTLET *Non-Stock Item-Freight Chrgs Apply",141.42355704000002],["SIOUX CHIEF 825-2PFS SHOWER DRAIN PVC 2\" OFFSET",35.641303560000004],["WASTE OVERFLOW"],["WATCO 924 CP PUSH PULL WASTE AND OVERFLOW FLEX TUBING CHROME PLATED",151.67687292],["WATCO 924 BN PUSH PULL WASTE AND OVERFLOW TUBING BRUSHED NICKEL",205.4828682],["WATCO 924 WI PUSH PULL WASTE AND OVERFLOW TUBING MATTE BLACK PLATED",206.44556292000004]]},{"name":"Trimslate Bases","labor":false,"rows":[["WHITE CENTER DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZSE4836C-31 WHITE CENTER DRAIN 47.2\"X35.5\"X17.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1463.5489903200003],["SAMUEL MUELLER SMFZS5140C-31 WHITE CENTER DRAIN 51.2\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1736.40197556],["SAMUEL MUELLER SMFZS6032C-31 WHITE CENTER DRAIN 59.1\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZSE6036C-31 WHITE CENTER DRAIN 59.1\"X35.5\"X17.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZS6040C-31 WHITE CENTER DRAIN 59.1\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2104.3025510400007],["SAMUEL MUELLER SMFZSE6042C-31 WHITE CENTER DRAIN 59.1\"X41.5\"X20.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2144.7727560000003],["SAMUEL MUELLER SMFZS6048C-31 WHITE CENTER DRAIN 59.1\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2454.0230070000007],["SAMUEL MUELLER SMFZS6332C-31 WHITE CENTER DRAIN 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZS6336C-31 WHITE CENTER DRAIN 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS6340C-31 WHITE CENTER DRAIN 63\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2229.6472549200003],["SAMUEL MUELLER SMFZS6642C-31 WHITE CENTER DRAIN 64.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2359.0186146],["SAMUEL MUELLER SMFZS6648C-31 WHITE CENTER DRAIN 64.9\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2698.6122626400006],["SAMUEL MUELLER SMFZS6736C-31 WHITE CENTER DRAIN 67\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2134.64286252],["SAMUEL MUELLER SMFZS7236C-31 WHITE CENTER DRAIN 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["SAMUEL MUELLER SMFZS7242C-31 WHITE CENTER DRAIN 70.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2575.3009428000005],["SAMUEL MUELLER SMFZSE7248C-31 WHITE CENTER DRAIN 70.9\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2943.19843272],["SAMUEL MUELLER SMFZS7940C-31 WHITE CENTER DRAIN 78.7\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2478.2631663600005],["WHITE END DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZSE6032-31 WHITE TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZSR6036-31 WHITE TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZSR6332-31 WHITE END DRAIN (LH/RH) 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZSR6336-31 WHITE TUB REPLACEMENT END DRAIN (LH/RH) 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS7236-31 WHITE END DRAIN (LH/RH) 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["CAMEO CENTER DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZSE4836C-32 CAMEO CENTER DRAIN 47.2\"X35.5\"X17.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1463.5489903200003],["SAMUEL MUELLER SMFZS5140C-32 CAMEO CENTER DRAIN 51.2\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1736.40197556],["SAMUEL MUELLER SMFZS6032C-32 CAMEO CENTER DRAIN 59.1\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZSE6036C-32 CAMEO CENTER DRAIN 59.1\"X35.5\"X17.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZS6040C-32 CAMEO CENTER DRAIN 59.1\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2104.3025510400007],["SAMUEL MUELLER SMFZSE6042C-32 CAMEO CENTER DRAIN 59.1\"X41.5\"X20.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2144.7727560000003],["SAMUEL MUELLER SMFZS6048C-32 CAMEO CENTER DRAIN 59.1\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2454.0230070000007],["SAMUEL MUELLER SMFZS6332C-32 CAMEO CENTER DRAIN 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZS6336C-32 CAMEO CENTER DRAIN 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS6340C-32 CAMEO CENTER DRAIN 63\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2229.6472549200003],["SAMUEL MUELLER SMFZS6642C-32 CAMEO CENTER DRAIN 64.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2359.0186146],["SAMUEL MUELLER SMFZS6648C-32 CAMEO CENTER DRAIN 64.9\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2698.6122626400006],["SAMUEL MUELLER SMFZS6736C-32 CAMEO CENTER DRAIN 67\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2134.64286252],["SAMUEL MUELLER SMFZS7236C-32 CAMEO CENTER DRAIN 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["SAMUEL MUELLER SMFZS7242C-32 CAMEO CENTER DRAIN 70.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2575.3009428000005],["SAMUEL MUELLER SMFZSE7248C-32 CAMEO CENTER DRAIN 70.9\"X47.5\"X23.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2943.19843272],["SAMUEL MUELLER SMFZS7940C-32 CAMEO CENTER DRAIN 78.7\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2478.2631663600005],["CAMEO END DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZSE6032-32 CAMEO TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X31.5\"X15.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZSE6036-32 CAMEO TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X35.5\"X17.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZSR6332-32 CAMEO TUB REPLACEMENT END DRAIN (LH/RH) 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZSR6336-32 CAMEO TUB REPLACEMENT END DRAIN (LH/RH) 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS7236-32 CAMEO END DRAIN (LH/RH) 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["DARK GREY CENTER DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZS4836C-40 DARK GREY CENTER DRAIN 47.2\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1463.5489903200003],["SAMUEL MUELLER SMFZS5140C-40 DARK GREY CENTER DRAIN 51.2\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1736.40197556],["SAMUEL MUELLER SMFZS6032C-40 DARK GREY CENTER DRAIN 59.1\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZS6036C-40 DARK GREY CENTER DRAIN 59.1\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZS6040C-40 DARK GREY CENTER DRAIN 59.1\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2104.3025510400007],["SAMUEL MUELLER SMFZS6042C-40 DARK GREY CENTER DRAIN 59.1\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2144.7727560000003],["SAMUEL MUELLER SMFZS6048C-40 DARK GREY CENTER DRAIN 59.1\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2454.0230070000007],["SAMUEL MUELLER SMFZS6332C-40 DARK GREY CENTER DRAIN 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZS6336C-40 DARK GREY CENTER DRAIN 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS6340C-40 DARK GREY CENTER DRAIN 63\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2229.6472549200003],["SAMUEL MUELLER SMFZS6642C-40 DARK GREY CENTER DRAIN 64.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2359.0186146],["SAMUEL MUELLER SMFZS6648C-40 DARK GREY CENTER DRAIN 64.9\"X47.5\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2698.6122626400006],["SAMUEL MUELLER SMFZS6736C-40 DARK GREY CENTER DRAIN 67\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2134.64286252],["SAMUEL MUELLER SMFZS7236C-40 DARK GREY CENTER DRAIN 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["SAMUEL MUELLER SMFZS7242C-40 DARK GREY CENTER DRAIN 70.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2575.3009428000005],["SAMUEL MUELLER SMFZS7248C-40 DARK GREY CENTER DRAIN 59.1\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2943.19843272],["SAMUEL MUELLER SMFZS7940C-40 DARK GREY CENTER DRAIN 78.7\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2478.2631663600005],["DARK GREY END DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZSE6032-40 DARK GREY TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X31.5\"X15.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZSE6036-40 DARK GREY TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X35.5\"X17.75\" TRIMSLATE ELITE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZSR6332-40 DARK GREY TUB REPLACEMENT END DRAIN (LH/RH) 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZSR6336-40 DARK GREY TUB REPLACEMENT END DRAIN (LH/RH) 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS7236-40 DARK GREY END DRAIN (LH/RH) 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["BLACK CENTER DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZS4836C-09 BLACK CENTER DRAIN 47.2\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1463.5489903200003],["SAMUEL MUELLER SMFZS5140C-09 BLACK CENTER DRAIN 51.2\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1736.40197556],["SAMUEL MUELLER SMFZS6032C-09 BLACK CENTER DRAIN 59.1\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZS6036C-09 BLACK CENTER DRAIN 59.1\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZS6040C-09 BLACK CENTER DRAIN 59.1\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2104.3025510400007],["SAMUEL MUELLER SMFZS6042C-09 BLACK CENTER DRAIN 59.1\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2144.7727560000003],["SAMUEL MUELLER SMFZS6048C-09 BLACK CENTER DRAIN 59.1\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2454.0230070000007],["SAMUEL MUELLER SMFZS6332C-09 BLACK CENTER DRAIN 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZS6336C-09 BLACK CENTER DRAIN 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS6340C-09 BLACK CENTER DRAIN 63\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2229.6472549200003],["SAMUEL MUELLER SMFZS6642C-09 BLACK CENTER DRAIN 64.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2359.0186146],["SAMUEL MUELLER SMFZS6648C-09 BLACK CENTER DRAIN 64.9\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2698.6122626400006],["SAMUEL MUELLER SMFZS6736C-09 BLACK CENTER DRAIN 67\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2134.64286252],["SAMUEL MUELLER SMFZS7236C-09 BLACK CENTER DRAIN 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["SAMUEL MUELLER SMFZS7242C-09 BLACK CENTER DRAIN 70.9\"X41.5\"X20.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2575.3009428000005],["SAMUEL MUELLER SMFZS7248C-09 BLACK CENTER DRAIN 70.9\"X47.5\"X23.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED STAINLESS STEEL DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2943.19843272],["SAMUEL MUELLER SMFZS7940C-09 BLACK CENTER DRAIN 78.7\"X39.4\"X19.7\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2478.2631663600005],["BLACK END DRAIN TRIMSLATE SHOWER BASES"],["SAMUEL MUELLER SMFZSR6032-09 BLACK TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1661.6511990000001],["SAMUEL MUELLER SMFZSR6036-09 BLACK TUB REPLACEMENT END DRAIN (LH/RH) 59.1\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1827.38279772],["SAMUEL MUELLER SMFZSR6332-09 BLACK TUB REPLACEMENT END DRAIN (LH/RH) 63\"X31.5\"X15.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1752.5919088800003],["SAMUEL MUELLER SMFZSR6336-09 BLACK TUB REPLACEMENT END DRAIN (LH/RH) 63\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",1979.0010450000002],["SAMUEL MUELLER SMFZS7236-09 BLACK END DRAIN (LH/RH) 70.9\"X35.5\"X17.75\" TRIMSLATE SMC ZERO THRESHOLD SHOWER BASE. INCLUDED COLOR MATCHED SMC DRAIN COVER. INCLUDES THREE 1\" HIGH ALUMINUM TILING FLANGES. THIS BASE IS TRIMMABLE.",2292.31806408],["60\"THRESHOLD"],["SAMUEL MUELLER SMT60-31 WHITE 60\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",618.5498709600001],["SAMUEL MUELLER SMT60-32 CAMEO 60\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",618.5498709600001],["SAMUEL MUELLER SMT60-40 DARK GREY 60\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",618.5498709600001],["SAMUEL MUELLER SMT60-09 BLACK 60\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",618.5498709600001],["80\" THRESHOLD"],["SAMUEL MUELLER SMT80-31 WHITE 80\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",776.2713559200001],["SAMUEL MUELLER SMT80-32 CAMEO 80\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",776.2713559200001],["SAMUEL MUELLER SMT80-40 DARK GREY 80\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",776.2713559200001],["SAMUEL MUELLER SMT80-09 BLACK 80\"X2.75\" TRIMMABLE THRESHOLD FOR TRIMSLATE ZERO THRESHOLD SHOWER BASES.",776.2713559200001]]},{"name":"Shower Doors","labor":false,"rows":[["KOHLER LEVITY 5/16\" GLASS 48\" SHOWER"],["KOHLER 702422-L-SHP SHOWER DOOR 5/16\" SHOWER DOOR SILVER W/ TOWEL BAR HANDLES AND CLEAR GLASS 44-5/8\" TO 47-5/8\" OPENINGS 77-9/16\" TOTAL HEIGHT 71-9/16\" OPENING HEIGHT",1789.6248000000003],["KOHLER 702422-L-BNK SHOWER DOOR 5/16\" SHOWER DOOR BRUSHED NICKEL W/TOWEL BAR HANDLES AND CLEAR GLASS 44-5/8\" TO 47-5/8\" OPENINGS 77-9/16\" TOTAL HEIGHT 71-9/16\" OPENING HEIGHT",1789.6248000000003],["KOHLER 702422-L-BL SHOWER DOOR 5/16\" SHOWER DOOR MATTE BLACK W/ TOWEL BAR HANDLES AND CLEAR GLASS 44-5/8\" TO 47-5/8\" OPENINGS 77-9/16\" TOTAL HEIGHT 71-9/16\" OPENING HEIGHT - FRAMELESS",2032.3565485200006],["STERLING FINESSE 60\" SHOWER"],["STERLING 5475-59S-G05 FINESSE FRAMELESS BYPASS SHOWER DOOR CLEAR GLASS SILVER FRAME 54-5/8\"-59-5/8\" W x 69-3/4\" H",962.6947200000002],["STERLING 5475-59N-G05 FINESSE FRMLS BYPASS DOOR CLEAR GLASS/BRUSHED NICKEL FRAME 54-5/8\"-59-5/8\" W x 69-3/4\" H",1003.8375770400002],["STERLING 5475-59PBL-G05 FINESSE FRMLS BYPASS DOOR MATTE BLACK 54-5/8\"-59-5/8\" W x 69-3/4\" H",1135.4860800000001],["STERLING FINESSE 48\" SHOWER"],["STERLING 5475-48S-G05 FINESSE FRAMELESS BYPASS DOOR 42-5/8\" - 47-5/8\"W X 70-1/16\"H CLEAR GLASS SILVER FRAME",917.4418970400001],["STERLING 5475-48N-G05 FINESSE FRAMELESS BYPASS DOOR BRUSHED NICKEL CLEAR GLASS 42-5/8 - 47-5/8\" W x 69-3/4\" H",962.6947200000002],["STERLING 5475-48PBL-G05 FINESSE FRMLS BYPASS DOOR MATTE BLACK FRAME CLEAR GLASS 42-5/8 - 47-5/8\" W x 69-3/4\" H",1094.34630852],["KOHLER LEVITY 5/16\" GLASS 60\" TUB DOOR"],["KOHLER 702420-L-SHP BATH DOOR LEVITY PLUS BRIGHT POLISHED SILVER 61-9/16\" H x 56-5/8 - 59-5/8\" W WITH 5/16\"-THICK CRYSTAL CLEAR GLASS",1752.5980800000002],["KOHLER 702420-L-BNK BATH DOOR LEVITY PLUS ANODIZED BRUSHED NICKEL 61-9/16\" H x 56-5/8 - 59-5/8\" W WITH 5/16\"-THICK CRYSTAL CLEAR GLASS",1789.6248000000003],["KOHLER 702420-L-BL BATH DOOR LEVITY PLUS MATTE BLACK 61-9/16\" H x 56-5/8 - 59-5/8\" W WITH 5/16\"-THICK CRYSTAL CLEAR GLASS",2032.3565485200006],["STERLING FINESSE 60\" TUB DOOR"],["STERLING 5425-59S-G05 FINESSE FRAMELESS BYPASS BATH DOOR CLEAR GLASS SILVER TRIM 54-5/8\"-59-5/8\"W x 55-3/16\"H",876.2990400000001],["STERLING 5425-59N-G05 FINESSE FRMLS BYPASS DOOR CLEAR BRUSHED NICKEL 54-5/8\"-59-5/8\" W x 55-3/16\" H",917.4418970400001],["STERLING 5425-59PBL-G05 FINESSE FRMLS BYPASS DOOR MATTE BLACK 54-5/8\"-59-5/8\" W x 55-3/16\" H",1049.0904000000003],["KOHLER LEVITY 1/4\" GLASS 60\" SHOWER"],["KOHLER 706015-L-SH LEVITY 74\"H X 56-5/8-59-5/8\"W (HEADER HEIGHT 70\"H) 1/4\" SHOWER DOOR W/CURVED TOWEL BAR CRYSTAL CLEAR GLASS WITH SILVER FRAME",1645.63405704],["KOHLER 706015-L-MX LEVITY SEMI-FRAMELESS SHOWER DOOR W/TOWEL BAR 56\"-5/8\"- 59-5/8\"W X 74\"H CRYSTAL CLEAR 1/4\" GLASS WITH MATTE NICKEL HEADER HEIGHT 70\"",1773.1695085200004],["KOHLER 706015-L-BL LEVITY SHOWER DOOR MATTE BLACK W/TOWEL BAR HANDLES AND 1/4\" CLEAR GLASS 56-5/8\" TO 59-5/8\" OPENINGS 74\" TOTAL HEIGHT 70\" HEADER HEIGHT",1896.5919085200003],["KOHLER LEVITY 1/4\" GLASS 48\" SHOWER"],["KOHLER 706014-L-SH LEVITY 48\" 1/4\" SHOWER DOOR W/TOWEL BAR CRYSTAL CLEAR GLASS AND SILVER FRAME 44-5/8\" - 47-5/8\"W X 74\"H HEADER HEIGHT AT 70\"",1575.69366852],["KOHLER 706014-L-MX LEVITY CRYSTAL CLEAR 1/4\" GLASS SHOWER DOOR W/TOWEL BAR AND MATTE NICKEL FRAME 44-5/8\" - 47-5/8\"W X 74\"H HEADER HEIGHT AT 70\"",1616.8334400000003],["KOHLER 706014-L-BL LEVITY 1/4 SHOWER DOOR 74 X 47-5/8 TB CRYSTAL CLEAR GLASS SHOWER DOOR W/TOWEL BAR AND MATTE BLACK FRAME 44-5/8\" - 47-5/8\"W X 74\"H HEADER HEIGHT AT 70\"",1892.47885704],["KOHLER LEVITY 1/4\" GLASS 60\" TUB DOOR"],["KOHLER 706004-L-SH LEVITY FRAMELESS SLIDING BATH DOOR W/TOWEL BAR 1/4\" CRYSTAL CLEAR GLASS AND BRIGHT SILVER FRAME 56-5/8\"-59-5/8\"W X 62\"H",1497.5271770400004],["KOHLER 706004-L-MX LEVITY 60\" 1/4\" BATH DOOR W/TOWEL BAR CRYSTAL CLEAR SLIDING GLASS AND MATTE NICKEL FRAME 56-5/8\"-59-5/8\"W X 62\"H",1579.8067200000003],["KOHLER 706004-L-BL LEVITY 1/4 BATH DOOR 62 X 59-5/8 TB CRYSTAL CLEAR SLIDING GLASS AND MATTE BLACK FRAME 56-5/8\"-59-5/8\"W X 62\"H",1707.3452570400002]]},{"name":"Toilets","labor":false,"rows":[["KINGSTON COMPLETE TOILET 12\"RI, ADA COMPLIANT"],["KOHLER 26077-0 KINGSTON COMPLETE SOLUTION TWO-PIECE COMFORT HEIGHT ELONGATED WHITE 1.28 gal TOILET KIT INCLUDES BOWL TANK QUIET CLOSE SEAT AND WAX RING. BOLTS & SUPPLY LINE SOLD SEPARATE.",604.1125357200001],["KINGSTON COMFORT HEIGHT 2-PC ELONGATED 12\"RI, ADA COMPLIANT"],["KOHLER 25100-0 KINGSTON 1.28 TANK",213.27390720000002],["KOHLER 25076-0 KINGSTON COMFORT HEIGHT ELONGATED BOWL WHITE",418.2168024],["KINGSTON 2-PC ELONGATED TOILET 12\"RI"],["KOHLER 25100-0 KINGSTON 1.28 TANK",213.27390720000002],["KOHLER 25086-0 KINGSTON EB BOWL",340.32184020000005],["KINGSTON 2-PC ROUND TOILET 12\"RI"],["KOHLER 25100-0 KINGSTON 1.28 TANK",213.27390720000002],["KOHLER 25096-0 KINGSTON PB BOWL *Non-Stock Item-Freight Chrgs Apply",294.42104964000004],["TOILET SEATS"],["KOHLER 4636-RL-0 ELONGATED WHITE READYLOCK SLOW CLOSE TOILET SEAT",114.95562336],["KOHLER 4639-RL-0 WHITE ROUND SLOW CLOSE SEAT",118.25717256000001]]},{"name":"Plumbing Fittings","labor":false,"rows":[["PEX FITTINGS"],["SIOUX CHIEF 665X2W100 PEX TUBING 1/2\" WHITE 100' COIL F1807 F1960",72.59397012000001],["SIOUX CHIEF 665X2B100 PEX TUBING 1/2 BLUE 100' COIL F1807 F1960",72.59397012000001],["SIOUX CHIEF 665X2R100 PEX TUBING 1/2 RED 100' COIL F1807 F1960",72.59397012000001],["4893F04 PEX 90DE 1/2 BR BARB X 1/2 FE 10/PK LEAD FREE COMPLIANT",11.968887240000003],["4690F0P POLY PEX 90 1/2 BARB 25BX 642PX2",1.5859778400000002],["4630F0P POLY PEX TEE 1/2 BARB 50BX 641PX222",2.10743748],["4610F0P POLY PEX COUPLER 1/2 BARB 25/PK 645PX2",1.2033684000000002],["4810F04 PEX ADPT 1/2 FIP NSW X 1/2 BR BARB LEAD FREE COMPLIANT 50/PK 647XG2",5.927360760000001],["CASH ACME UC953 1/2\" PEX SS CINCH CLAMP (RAVEN PCC12) *Non-Stock Item-Freight Chrgs Apply",0.8300156400000002],["4810F05 PEX ADPT 1/2 MIP X 1/2 BR BARB LEAD FREE COMPLIANT 100/PK 646XG2",5.87182068],["4890F05 PEX 90 1/2 MIP X 1/2 BR BARB 5423-009 LEAD FREE COMPLIANT",8.46677664],["SWEAT FITTINGS"],["4810F02C PEX ADPT 1/2 SWEAT CO X 1/2 COPPER BARB 100/PK 644X2",1.8143092800000002],["4890F02 PEX ELBOW 1/2\" PEX BARB X 1/2\" CO SWT 632X225",4.165506000000001],["3344F2 COP CAP CO 1/2 100/BOX",2.2555443600000005],["1536F5 BRASS S40 PLUG 1/2\" LEAD FREE COMPLIANT BRPL0012-NL",7.8465790800000015],["1544F4 BRASS S40 CAP 1/2\" LEAD FREE COMPLIANT BRCA0012-NL",7.948402560000001],["3310F25 COP ADPT COXMIP 1/2 50/BOX",6.658638480000001],["MISC"],["IPS 781 14006 CLEAR PVC CEMENT 1QT MEDIUM BODY 12/CS",38.72377800000001],["DRYWALL SCREW 6 X 1\" 1#/TUB",12.342240000000002],["DRYWALL SCREW 6 X 1-1/4 1#/TUB",12.607598160000002],["DRYWALL SCREW 6 X 1-5/8 1#/TUB NCS1581 Your # 54793",12.231159840000002],["DRYWALL SCREW 6 X 2\" 1#/TUB",12.231159840000002],["DRYWALL SCREW 8 X 3\" 1# TUB",12.607598160000002],["MIDWEST 04275BX DRY WALL ANCHOR-ZINC - 100/BX SPIRAL TYPE",93.62206152],["2\" PVC/SHOWER"],["5366N20 PIPE PVC S40 2\" X 20'",2.4777046800000004],["5110N2 PVC DWV COUP 2\" P100-020 100/BOX",2.59495596],["5190N2 PVC DWV 90 2\" D300-020 50/BOX",6.350082480000001],["5131N2 PVC DWV SANI TEE 2\" D400-020 30/BOX",11.200582800000001],["5140N2 PVC DWV WYE 2\" P600-020 25/BOX",12.598341480000002],["5145N2 PVC DWV 45 2\" P321-020 50/BOX",5.87182068],["5170N2 PVC DWV SOLV WELD P-TRAP 2\" P706X-020 LOW PROFILE 25/BOX",23.308320240000008],["FERNCO 1056-215 COUP 2X1-1/2 CI/PL-CI/PL",10.762433280000002],["5127NM32 PVC DWV BUSH 2 X 1-1/2\" P107-251 50/BOX",3.2892069600000005],["FERNCO 1056-22 COUP 2\" CI/PL - CI/PL",10.22554584],["FERNCO 3001-22 COUP P/F 2 CI/PL/ST X CO",37.04831892000001],["5190N32 PVC DWV ST 90 2\" P302-020 50/BOX",8.010113760000001],["5145N32 PVC DWV ST 45 2\" D323-020 50/BOX",6.004499760000001],["5192N2 PVC DWV VENT 90 2\" D331-020",10.743919920000002],["1 1/2\" PVC/TUBS"],["5366M20 PIPE PVC S40 1-1/2\" X 20'",1.84516488],["5145M2 PVC DWV 45 1-1/2\" D321-015 100/BOX",3.94026012],["5131M2 PVC DWV SANI TEE 1-1/2\" D400-015 60/BOX",7.019649],["5140M2 PVC DWV WYE 1-1/2 45/BOX",12.780389520000002],["5190M2 PVC DWV 90 1-1/2 D300-015 100/BOX",4.023570240000001],["5110M2 PVC DWV COUP 1-1/2 D100-015 100/BOX",1.8914482800000003],["FERNCO 1056-150 COUP 1-1/2 CI/PL- CI/PL",9.478840320000002],["FERNCO 3001-150 COUP P/F 1-1/2 CI/PL/ST X CO",28.18967616],["5170M2 PVC DWV SOLV WELD P-TRAP 1-1/2\" P706X-015 LOW PROFILE 25/BOX",8.531573400000001],["5115M21 PVC DWV HUB DESANKO 1-1/2 D104-015",8.09033832],["5115M31 PVC DWV SPG DESANKO 1-1/2\" P103P-015",7.6398465600000005],["5190M32 PVC DWV ST 90 1-1/2\" D302-015 100/BOX",5.205339720000001],["TOILET/SINK"],["BRASSCRAFT G2PS19XC ANGLE STOP 1/2 PUSH X 3/8OD CHROME 1/4 TURN LEAD FREE COMPLIANT",34.505817480000005],["BRASSCRAFT G2PS14XC STRAIGHT STOP 1/2 PUSH X 3/8OD CHROME 1/4 TURN LEAD FREE COMPLIANT",36.35098236000001],["FLAT ESC 5/8 OD CP 910-2",1.7309991600000003],["SIOUX CHIEF 920-2W ESCUTCHEON FOR 1/2\" PEX TUBING (WHITE) #RXEW3",0.7528766400000001],["LAV SUPPLY SS 3/8 COMP X 1/2 FIP 20\" PLS1-20AF 25/CASE",7.565793120000001],["PVC TUBULAR P-TRAP 1-1/2 P9703W 50/CASE 230-0706201",4.55428656],["PVC SINK TAILPIECE 1-1/2 X 8 230-40060825",2.4838758000000003],["PVC S-TRAP TUBULAR 1-1/2 230-1106101 10/CASE",16.89652656],["CLOSET SUPPLY SS 3/8 COMP X 7/8 16\"",6.964108920000002],["FLUIDMASTER 7513 THICK FLANGED WAX SEAL WITH HORN (JUMBO)",10.725406560000001],["MILLROSE 73065 BLUE MONSTER CLOSET BOLTS 5/16 X 2-1/4",9.972529920000001],["MILLROSE 70885 1/2 X 1429\" BLUE MONSTER THREAD SEAL TAPE",9.74728404],["SIOUX CHIEF 886-MR REPAIR CLOSET FLANGE RING 1PC STAINLESS STEEL",13.258651320000002],["CPVC"],["4466F10 PIPE CPVC CTS 1/2\" X 10'",1.3761597600000002],["4410F2 CPVC CTS COUP 1/2 S X S 4129-005",0.76213332],["4490F2 CPVC CTS 90 1/2 S X S 4106-005 100/BX",0.6788232000000001],["4490F32 CPVC CTS ST 90 1/2 SPG X S 4109-005",1.07068932],["4445F2 CPVC CTS 45 1/2 S X S 4117-005 100/BX",1.11388716],["4445F32 CPVC CTS ST 45 1/2\" 4127-005 100/BX",1.7433414],["4430F2 CPVC CTS TEE 1/2 S 100/BX 4101-005",0.9873792000000001],["441810F24SS CPVC CTS FE ADPT 1/2\" CPVC X 1/2\" STAINLESS STEEL 4135-005SS",11.166641640000003],["441810F25SS CPVC CTS MIP ADPT 1/2\" CPVC X 1/2\" SS 4136-005SS",11.166641640000003],["4478F2 CPVC BALL VALVE SOC 1/2 210-603",12.305213280000002],["4493F24SS CPVC CTS DE 90 1/2\" S X T CPVC X STAINLESS STEEL DE4107-005SS",19.655017200000003],["IPS FGGB 11028 FLOWGUARD GOLD CPVC CEMENT 1/2 PT",28.34703972],["IPS 14027 PLUMBING PRIMER PURPLE PVC/CPVC 1/2 PINT",18.16160616],["PRO PRESS"],["2666F10 COPPER TUBE HARD 1/2\" L 10'",9.114744240000002],["3610F2 78047 PRESS COP COUP CO 1/2 10/BAG",7.127643600000001],["3690F2 77317 PRESS COP 90 CO 1/2 10/BAG",7.911375840000001],["3690F32 77347 PRESS COP ST 90 FTG X CO 1/2",7.670702160000002],["3645F2 77607 PRESS COP 45 CO 1/2 10/BAG",9.565236000000002],["3645F32 77637 PRESS COP ST 45 FTG X CO 1/2",7.547279760000002],["3630F2 77377 PRESS COP TEE CO 1/2",12.042940680000003],["3610F25 79215 PRESS COP ADPT COXMIP 1/2\"",9.145599840000001],["3610F24 79300 PRESS COP ADPT 1/2\" CO X FE",11.407315320000002],["JOMAR 150-203G PRESS BALL VALVE 1/2\" FP 2 PC LF",19.266236640000002],["3693F24 PRESS X FIP DE 90 1/2\" 79190",39.041590680000006],["RIDGID 57363 RP241 COMPACT PRESS TOOL 1/2\" - 1-1/4\" PROPRESS JAWS W/CASE AND 2 EA 12V LIO BATTERIES AND CHARGER",7311.913243200001]]},{"name":"Flooring","labor":false,"rows":[["INSTALL TOOLS"],["10-63 LVP FLOORING CUTTER WITH LONG HANDLE CUTS UP TO 13\" WIDE AND 1/2\" THICK MATERIAL",534.4282486800001],["10-63BLD FLOORING SHEAR REPLACEMENT BLADE FOR 10-63 LVP FLOORING CUTTER",279.71835624000005],["MSTRIKER-XXL TAPPING BLOCK HIGH-DENSITY POLYETHYLENE WITH WOOD HANDLE NO HAMMER NEEDED",193.36278852000004],["STANDARD UNDERLAYMENT"],["SHAW BRAVO 330SA ADVANCED 200 SQ FT ROLL /1.5 MM ACCOUSTICAL ADDED R-VALUE FLOORING UNDERLAYMENT WITH SEAM OVERLAP PROTECTION (SOLD BY THE ROLL ONLY)",246.84480000000002],["UNDERLAYMENT FOR OVER CONCRETE"],["US101 6 MIL POLY FILM 100 SQ FT ROLL / 0.6 MM UNDERLAYMENT FOR OVER CONCRETE (SOLD BY THE ROLL ONLY)",51.427028520000015],["FLOORING WITH TRIMS"],["SHAW CORETEC TILE VV870-12252 FOUSANNA LIMESTONE FLOORING 12.01\" X 24.02\" EA 14 PCS PER BOX 28.03 SF PER CTN (42 BOXES PER PALLET)",353.38610124],["SHAW FLOORING TM3CT-TM-12252 T-MOLDING TRIM 1\" X 94\" FOUSANNA LIMESTONE",166.62024000000002],["SHAW FLOORING RD3CT-12252 REDUCER TRIM 1\" X 94\" FOUSANNA LIMESTONE",166.62024000000002],["SHAW FLOORING BT3HU-12252 BABY THRESHOLD TRIM 1\" X 94\" FOUSANNA LIMESTONE",177.72825600000002],["SHAW FLOORING QTRCT - QUARTER RND 3.4-15M 12252 - FOUSSANA LIMESTONE 94.49\" X 0.71\"",92.56680000000003],["SHAW CORETEC TILE VV870-12253 AMANI MARBLE FLOORING 12.01\" X 24.02\" EA 14 PCS PER BOX 28.03 SF PER CTN (42 BOXES PER PALLET)",353.38610124],["SHAW FLOORING TM3CT-12253 T-MOLDING TRIM 1\" X 94\" AMANI MARBLE",166.62024000000002],["SHAW FLOORING RD3CT-12253 REDUCER TRIM 1\" X 94\" AMANI MARBLE",166.62024000000002],["SHAW FLOORING BT3HU-12253 BABY THRESHOLD TRIM 1\" X 94\" AMANI MARBLE",177.72825600000002],["SHAW FLOORING QTRCT - QUARTER RND 3.4-15M 12253 - AMANI MARBLE 94.49\" X 0.71\"",92.56680000000003],["SHAW CORETEC TILE VV870-12261 FERRO SANDSTONE FLOORING 12.01\" X 24.02\" EA 14 PCS PER BOX 28.03 SF PER CTN",353.38610124],["SHAW FLOORING TM3CT-12261 T-MOLDING TRIM 1\" X 94\" FERRO SANDSTONE",166.62024000000002],["SHAW FLOORING RD3CT-12261 REDUCER TRIM 1\" X 94\" FERRO SANDSTONE",166.62024000000002],["SHAW FLOORING BT3HU-12261 BABY THRESHOLD TRIM 1\" X 94\" FERRO SANDSTONE",177.72825600000002],["SHAW FLOORING QTRCT - QUARTER ROUND 3.4-15M 12261 - FERRO SANDSTONE 94.49\" X 0.71\"",92.56680000000003]]},{"name":"Labor","labor":true,"rows":[["Wet Area- (Demo/Install 3 Walls, 1- removal and install Pan/Tub, 1-Shower head and operating fixture, Plumbing connection, 1 Shelf, 1 Grab bar, 1 Soap Dish)",3856.9500000000003],["Custom door",1428.5],["Seat",428.55],["toilet R&R",357.125],["ceiling panel",357.125],["additional wall",614.255],["Additional grab bar",99.995],["Additional shelf or foot pedestal",57.14],["Caddy",142.85000000000002]]}],"enc":{"iter":310000,"salt":"zptCR49g1bxkHdz/Qq/xPQ==","iv":"+w5CB8f8Hb4/eDrL","ct":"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"}};
+var PHOTO_RULES = [{"sheet":"Acrylic Walls","desc":"3\"X6\" SUBWAY","photo":"etch-subway"},{"sheet":"Acrylic Walls","desc":"11\"X20\"","photo":"etch-11x20"},{"sheet":"Acrylic Walls","desc":"CALCUTTA","photo":"pat-calcutta"},{"sheet":"Acrylic Walls","desc":"TUNDRA","photo":"pat-tundra"},{"sheet":"Acrylic Walls","desc":"CONCRETE","photo":"pat-concrete"},{"sheet":"Acrylic Walls","desc":"TRAVERTINE","photo":"pat-travertine"},{"sheet":"Acrylic Walls","desc":"CORNER REINFORCEMENT","photo":"corner-reinforcement"},{"sheet":"Acrylic Walls","desc":"SAUSAGE TUBE","photo":"adhesive-sausage"},{"sheet":"Acrylic Walls","desc":"SILICONE","photo":"silicone"},{"sheet":"Monteray Walls","desc":"CORNER REINFORCEMENT","photo":"corner-reinforcement"},{"sheet":"Monteray Walls","desc":"SAUSAGE TUBE","photo":"adhesive-sausage"},{"sheet":"Acrylic Accessories","sec":"CORNER SHELVES","photo":"sig-corner-shelf"},{"sheet":"Acrylic Accessories","sec":"SEAM TRIM","photo":"sig-seam-trim"},{"sheet":"Acrylic Accessories","sec":"CORNER TRIM","photo":"sig-corner-trim"},{"sheet":"Acrylic Accessories","sec":"WINDOW KIT","photo":"sig-window-kit"},{"sheet":"Acrylic Accessories","sec":"SEATS","photo":"sig-bench-seat"},{"sheet":"Accessories","sec":"SEAT SILVER FRAME","photo":"seat-silver"},{"sheet":"Accessories","sec":"SEAT MATTE BLACK FRAME","photo":"seat-black"},{"sheet":"Accessories","sec":"SEAT WHITE FRAME","photo":"seat-white"},{"sheet":"Accessories","sec":"FOOT PEDESTAL","photo":"foot-pedestal"},{"sheet":"Accessories","sec":"SIGNATURE GRAB BAR","photo":"bar-signature"},{"sheet":"Accessories","sec":"DOUBLE NICHE","photo":"niche-double"},{"sheet":"Accessories","sec":"NICHE","photo":"niche-single"},{"sheet":"Accessories","sec":"METAL CORNER SHEL","photo":"metal-shelf"},{"sheet":"Accessories","sec":"DECORATIVE STYLE","photo":"bar-mr87"},{"sheet":"Accessories","sec":"DRAIN COVERS","photo":"drain-cover"},{"sheet":"Moen","desc":"\\b2326PF\\b","photo":"valve-2326pf"},{"sheet":"Moen","desc":"\\b2360PF\\b","photo":"valve-2360pf"},{"sheet":"Moen","sec":"^ALIGN SHOWER TRIM","photo":"trim-align"},{"sheet":"Moen","sec":"^G(LY|YL)DE SHOWER TRIM","photo":"trim-glyde"},{"sheet":"Moen","sec":"^DARTMOOR SHOWER TRIM","photo":"trim-dartmoor"},{"sheet":"Moen","sec":"^ALIGN TUB","photo":"ts-align"},{"sheet":"Moen","sec":"^GLYDE TUB","photo":"ts-glyde"},{"sheet":"Moen","sec":"^DARTMOOR TUB","photo":"ts-dartmoor"},{"sheet":"Moen","sec":"ENGAGE","photo":"hand-3662"},{"sheet":"Moen","sec":"VERSO","photo":"hand-verso"},{"sheet":"Moen","sec":"REMOTE DOCK","photo":"cradle-186117"},{"sheet":"Moen","desc":"2-100-5SS","photo":"rod-polished"},{"sheet":"Moen","desc":"63-F|310-SN","photo":"rod-flange"},{"sheet":"Moen","desc":"52-5-BN","photo":"rod-bn"},{"sheet":"Moen","desc":"8018-","photo":"rod-mb"},{"sheet":"Moen","desc":"CSR2165","photo":"rod-curved"},{"sheet":"Moen","desc":"CSR2167","photo":"rod-curved-mb"},{"sheet":"Moen","desc":"YG04","photo":"bar-yg04"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-21V","photo":"ss-21v"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-21\\b","photo":"ss-21"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-47V","photo":"ss-47v"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-47\\b","photo":"ss-47"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-48V","photo":"ss-48v"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-48\\b","photo":"ss-48"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-50V","photo":"ss-50v"},{"sheet":"Monteray Walls","desc":"SMMWK\\d+-50\\b","photo":"ss-50"},{"sheet":"Monteray Walls","sec":"^SILICONE","photo":"silicone"},{"sheet":"Shower Bases","desc":"CDSB-","photo":"base-center"},{"sheet":"Shower Bases","desc":"[LR]HSB-|^PS-","photo":"base-end"},{"sheet":"Tubs","desc":"RHTUB","photo":"tub-rh"},{"sheet":"Tubs","desc":"LHTUB","photo":"tub-lh"},{"sheet":"Drains and Waste Overflows","desc":"825-2PFS","photo":"drain-offset"},{"sheet":"Drains and Waste Overflows","desc":"825-2P\\b","photo":"drain-825-2p"},{"sheet":"Drains and Waste Overflows","desc":"\\b7980\\b","photo":"drain-7980"},{"sheet":"Drains and Waste Overflows","desc":"SIDE OUTLET","photo":"drain-side"},{"sheet":"Drains and Waste Overflows","desc":"WATCO 924","photo":"waste-924"},{"sheet":"Trimslate Bases","desc":"SMT\\d+-31","photo":"thr-white"},{"sheet":"Trimslate Bases","desc":"SMT\\d+-32","photo":"thr-cameo"},{"sheet":"Trimslate Bases","desc":"SMT\\d+-40","photo":"thr-gray"},{"sheet":"Trimslate Bases","desc":"SMT\\d+-09","photo":"thr-black"},{"sheet":"Trimslate Bases","sec":"^WHITE","photo":"ts-base-white"},{"sheet":"Trimslate Bases","sec":"^CAMEO","photo":"ts-base-cameo"},{"sheet":"Trimslate Bases","sec":"^DARK GREY","photo":"ts-base-gray"},{"sheet":"Trimslate Bases","sec":"^BLACK","photo":"ts-base-black"},{"sheet":"Shower Doors","desc":"702422","photo":"door-702422"},{"sheet":"Shower Doors","desc":"702420","photo":"door-702420"},{"sheet":"Shower Doors","desc":"5475-59","photo":"door-5475-59"},{"sheet":"Shower Doors","desc":"5475-48","photo":"door-5475-48"},{"sheet":"Shower Doors","desc":"5425-59","photo":"door-5425-59"},{"sheet":"Toilets","desc":"26077","photo":"toilet-26077"},{"sheet":"Toilets","sec":"TOILET SEATS","photo":"toilet-seat"},{"sheet":"Flooring","desc":"^10-63BLD","photo":"fl-blade"},{"sheet":"Flooring","desc":"^10-63 ","photo":"fl-cutter"},{"sheet":"Flooring","desc":"MSTRIKER","photo":"fl-tapping"},{"sheet":"Flooring","desc":"330SA","photo":"fl-underlay"},{"sheet":"Flooring","desc":"POLY FILM","photo":"fl-polyfilm"},{"sheet":"Flooring","desc":"VV870-12252","photo":"floor-foussanna"},{"sheet":"Flooring","desc":"VV870-12253","photo":"floor-amani"},{"sheet":"Flooring","desc":"VV870-12261","photo":"floor-ferro"},{"sheet":"Flooring","desc":"T-MOLDING","photo":"trim-tmold"},{"sheet":"Flooring","desc":"REDUCER","photo":"trim-reducer"},{"sheet":"Flooring","desc":"BABY THRESHOLD","photo":"trim-baby"}];
+var LS_JOB='revpricer2.job.v1', LS_LIST='revpricer2.list.v1';
+var S={list:BUILTIN, source:'site', qty:{}, cat:0, q:'', cust:{id:'',name:'',quote:''}, rules:[], photoOf:{}, full:null, newPw:null};
+PHOTO_RULES.forEach(function(r){
+  try{S.rules.push({sheet:r.sheet,photo:r.photo,sec:r.sec?new RegExp(r.sec,'i'):null,desc:r.desc?new RegExp(r.desc,'i'):null});}catch(e){}
+});
+/* Photos: each rule pairs a tab, section heading or description with a file in photos/ */
+function mapPhotos(){
+  S.photoOf={};if(!S.rules.length)return;
+  RevLib.eachItem(S.list,function(it){
+    for(var i=0;i<S.rules.length;i++){var r=S.rules[i];
+      if(r.sheet===it.sheet.name&&(!r.sec||r.sec.test(it.section))&&(!r.desc||r.desc.test(it.desc))){S.photoOf[it.key]=r.photo;return;}}
+  });
+}
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+function usd(n){return money.format(Math.round((n+1e-9)*100)/100);}
+function qfmt(n){return String(Math.round(n*1000)/1000);}
+function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+function lsSet(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function dateIn(days){var d=new Date();d.setDate(d.getDate()+days);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function nice(name){return name.charAt(0).toUpperCase()+name.slice(1);}
+function pct(x){return (Math.round(x*10000)/100)+'%';}
+
+/* A price list from storage or the shared store is checked before use */
+function valid(l){
+  try{
+    if(!l||!Array.isArray(l.sheets)||!l.sheets.length||!Array.isArray(l.tiers)||!l.tiers.length)return false;
+    if(!(l.at>0)||(l.tax!==undefined&&l.tax!==null&&!(l.tax>=0)))return false;
+    if(l.save&&!(typeof l.save.label==='string'&&l.tiers[l.save.a]&&l.tiers[l.save.b]))return false;
+    if(l.enc&&!(l.enc.iter>0&&typeof l.enc.salt==='string'&&typeof l.enc.iv==='string'&&typeof l.enc.ct==='string'))return false;
+    return l.sheets.every(function(s){
+      return typeof s.name==='string'&&!s.markup&&Array.isArray(s.rows)&&s.rows.every(function(r){
+        return Array.isArray(r)&&typeof r[0]==='string'&&(r.length===1||(r.length===2&&typeof r[1]==='number'&&isFinite(r[1])));
+      });
+    })&&l.tiers.every(function(t){return typeof t.label==='string'&&t.mult>0&&t.days>=0;});
+  }catch(e){return false;}
+}
+
+var toastTimer;
+function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.hidden=true;},2600);}
+function modal(html,wide){$('modal').className='modal'+(wide?' wide':'');$('modal').innerHTML=html;$('veil').hidden=false;var b=$('modal').querySelector('button,textarea');if(b)b.focus();}
+function closeModal(){$('veil').hidden=true;$('modal').innerHTML='';}
+
+function setList(list,source){
+  if(S.full&&S.full.at!==list.at)S.full=null;
+  S.list=list;S.source=source;
+  var keep={};RevLib.eachItem(list,function(it){if(S.qty[it.key]>0)keep[it.key]=S.qty[it.key];});
+  S.qty=keep;if(S.cat>=list.sheets.length)S.cat=0;
+  mapPhotos();saveJob();renderAll();
+}
+function saveJob(){lsSet(LS_JOB,{qty:S.qty,cust:S.cust});}
+
+/* ---------- rendering ---------- */
+function renderInfo(){
+  $('listInfo').innerHTML='Price list: <b>'+esc(S.list.file)+'</b> &middot; updated '+esc(new Date(S.list.at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}));
+}
+function renderCats(r){
+  $('cats').innerHTML=S.list.sheets.map(function(s,i){
+    var n=(r.perSheet[s.name]||{}).n||0;
+    return '<button type="button" class="chip" data-cat="'+i+'" aria-pressed="'+(!S.q&&i===S.cat)+'">'+esc(nice(s.name))+(n?'<span class="n">'+n+'</span>':'')+'</button>';
+  }).join('');
+}
+function rowHtml(it){
+  var q=S.qty[it.key]||0,id='q-'+it.si+'-'+it.ri;
+  var ph=S.photoOf[it.key],th='';
+  if(S.rules.length)th=ph?'<button type="button" class="th" data-photo="'+esc(ph)+'" aria-label="Show photo"><img src="photos/'+esc(ph)+'.jpg" alt="" loading="lazy" width="56" height="56"></button>':'<span class="th none"></span>';
+  return '<div class="item'+(q>0?' on':'')+'" data-key="'+esc(it.key)+'" id="r-'+it.si+'-'+it.ri+'">'+th+
+    '<div class="d">'+esc(it.desc)+'</div>'+
+    '<div class="step"><button type="button" data-step="-1" aria-label="One less">&minus;</button>'+
+    '<input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" aria-label="Quantity" value="'+(q>0?qfmt(q):'')+'" placeholder="0">'+
+    '<button type="button" data-step="1" aria-label="One more">+</button></div></div>';
+}
+function renderItems(){
+  var html='',q=S.q.trim().toLowerCase();
+  if(q){
+    var words=q.split(/\s+/),n=0,lastHead='';
+    RevLib.eachItem(S.list,function(it){
+      var hay=(it.desc+' '+it.section+' '+it.sheet.name).toLowerCase();
+      if(n>=150||!words.every(function(w){return hay.indexOf(w)>=0;}))return;
+      var head=it.sheet.name+'|'+it.section;
+      if(head!==lastHead){html+='<div class="sec"><span class="from">'+esc(nice(it.sheet.name))+'</span>'+(it.section?' &middot; '+esc(it.section):'')+'</div>';lastHead=head;}
+      html+=rowHtml(it);n++;
+    });
+    if(!n)html='<div class="empty">Nothing matches that search. Try a model number or a shorter word.</div>';
+    else if(n>=150)html+='<div class="empty">Showing the first 150 matches. Add a word to narrow it down.</div>';
+  }else{
+    var lastSec=null;
+    RevLib.eachItem(S.list,function(it){
+      if(it.si!==S.cat)return;
+      if(it.section!==lastSec){if(it.section)html+='<div class="sec">'+esc(it.section)+'</div>';lastSec=it.section;}
+      html+=rowHtml(it);
+    });
+  }
+  $('items').className='panel'+(S.rules.length?' ph':'');
+  $('items').innerHTML=html;
+}
+function renderSummary(){
+  var r=RevLib.price(S.list,S.qty),mat=r.lines.filter(function(l){return !l.labor;}),lab=r.lines.filter(function(l){return l.labor;});
+  renderCats(r);
+  $('priceSub').textContent=r.lines.length?'Copy a price to paste it into your dashboard.':'Enter quantities to price the job.';
+  $('tiers').innerHTML=r.tiers.map(function(t,i){
+    return '<div class="tier'+(t.mult===1?' min':'')+'"><div class="l">'+esc(t.label)+'</div><div class="a">'+usd(t.amount)+'</div>'+
+      '<div class="e">Expires '+esc(dateIn(t.days))+'</div>'+
+      '<button type="button" class="btn small" data-copy="'+esc(usd(t.amount))+'">Copy</button></div>';
+  }).join('');
+  var brk='';
+  if(r.save)brk+='<dt class="tot">'+esc(r.save.label)+'</dt><dd class="sv">'+usd(r.save.amount)+(r.save.note?'<small>'+esc(r.save.note)+'</small>':'')+'</dd>';
+  if(S.list.tax>0)brk+='<dt>Materials sales tax ('+pct(S.list.tax)+')</dt><dd>'+usd(r.tax)+'</dd><dt>Materials with tax</dt><dd>'+usd(r.matWithTax)+'</dd>';
+  $('brk').innerHTML=brk;$('brk').hidden=!brk;
+  $('poSub').textContent=mat.length?mat.length+(mat.length===1?' item':' items'):'No items selected';
+  $('btnNotes').disabled=!mat.length;$('btnPdf').disabled=$('btnLink').disabled=!r.lines.length;
+  var html=mat.map(function(l){
+    return '<div class="line"><div class="src">'+esc(l.sheet)+'</div>'+
+      '<button type="button" class="jump" data-jump="'+esc(l.key)+'" title="Show in the catalog">'+esc(l.desc)+'</button>'+
+      '<div class="m">Qty '+qfmt(l.qty)+'</div>'+
+      '<button type="button" class="x" data-remove="'+esc(l.key)+'" aria-label="Remove from PO">&times;</button></div>';
+  }).join('');
+  if(!mat.length)html='<div class="empty" style="padding:8px 0">Items appear here as soon as a quantity is entered. There is nothing to refresh.</div>';
+  if(lab.length)html+='<div class="lab">Labor on this job: '+lab.map(function(l){return esc(qfmt(l.qty)+' × '+l.desc.split('(')[0].trim());}).join(', ')+'</div>';
+  $('po').innerHTML=html;
+  $('barTotal').textContent=usd(r.minSell);
+  $('barCount').textContent=r.lines.length+(r.lines.length===1?' line':' lines')+" · today's price";
+  return r;
+}
+function renderAll(){renderInfo();renderItems();renderSummary();}
+
+/* ---------- quantities ---------- */
+function setQty(key,val,row){
+  var q=Math.max(0,Math.round((Number(val)||0)*1000)/1000);
+  if(q>0)S.qty[key]=q;else delete S.qty[key];
+  if(row){row.classList.toggle('on',q>0);var inp=row.querySelector('input');if(document.activeElement!==inp)inp.value=q>0?qfmt(q):'';}
+  saveJob();
+  renderSummary();
+}
+function rowFor(key){var rows=$('items').querySelectorAll('.item');for(var i=0;i<rows.length;i++)if(rows[i].getAttribute('data-key')===key)return rows[i];return null;}
+
+$('items').addEventListener('click',function(e){
+  var t=e.target.closest('button[data-photo]');
+  if(t){
+    var d=t.closest('.item').querySelector('.d').textContent;
+    modal('<h2 id="mTitle">Catalog photo</h2><img class="big" src="photos/'+esc(t.getAttribute('data-photo'))+'.jpg" alt=""><p>'+esc(d)+'</p><p class="hint">Photos come from the product catalog and show the product family. Colour and size may differ from this exact item.</p><div class="actions"><button type="button" class="btn primary" data-close>Close</button></div>');
+    return;
+  }
+  var b=e.target.closest('button[data-step]');if(!b)return;
+  var row=b.closest('.item'),key=row.getAttribute('data-key');
+  setQty(key,Math.floor((S.qty[key]||0)+Number(b.getAttribute('data-step'))),row);
+});
+$('items').addEventListener('input',function(e){
+  if(e.target.tagName!=='INPUT')return;
+  var row=e.target.closest('.item');
+  setQty(row.getAttribute('data-key'),e.target.value.replace(/[^0-9.]/g,''),row);
+});
+$('items').addEventListener('focusout',function(e){
+  if(e.target.tagName!=='INPUT')return;
+  var q=S.qty[e.target.closest('.item').getAttribute('data-key')]||0;e.target.value=q>0?qfmt(q):'';
+});
+$('cats').addEventListener('click',function(e){
+  var b=e.target.closest('.chip');if(!b)return;
+  S.cat=Number(b.getAttribute('data-cat'));S.q='';$('search').value='';renderItems();renderSummary();
+  window.scrollTo(0,Math.min(window.scrollY,$('cats').offsetTop));
+});
+$('search').addEventListener('input',function(e){S.q=e.target.value;renderItems();renderSummary();});
+
+/* ---------- copy ---------- */
+function copy(text,label){
+  function manual(){
+    modal('<h2 id="mTitle">Copy this text</h2><p>Press and hold inside the box, choose Select All, then Copy.</p><textarea id="mText" readonly></textarea><div class="actions"><button type="button" class="btn primary" data-close>Done</button></div>');
+    var t=$('mText');t.value=text;t.focus();t.select();
+  }
+  function legacy(){
+    try{var ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);var ok=document.execCommand('copy');document.body.removeChild(ta);if(ok)toast(label);else manual();}
+    catch(e){manual();}
+  }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){toast(label);},legacy);
+    else legacy();
+  }catch(e){legacy();}
+}
+function poLines(){return RevLib.price(S.list,S.qty).lines.filter(function(l){return !l.labor;});}
+$('btnNotes').addEventListener('click',function(){
+  var l=poLines();copy(l.map(function(x){return qfmt(x.qty)+' x '+x.desc;}).join('\n'),'Copied '+l.length+(l.length===1?' line':' lines'));
+});
+$('summary').addEventListener('click',function(e){
+  var c=e.target.closest('[data-copy]');if(c){copy(c.getAttribute('data-copy'),'Copied '+c.getAttribute('data-copy'));return;}
+  var x=e.target.closest('[data-remove]');if(x){var k=x.getAttribute('data-remove');setQty(k,0,rowFor(k));return;}
+  var j=e.target.closest('[data-jump]');if(j){
+    var key=j.getAttribute('data-jump'),hit=null;RevLib.eachItem(S.list,function(it){if(it.key===key)hit=it;});
+    if(!hit)return;S.cat=hit.si;S.q='';$('search').value='';renderItems();renderSummary();
+    var row=$('r-'+hit.si+'-'+hit.ri);if(row)row.scrollIntoView({block:'center'});
+  }
+});
+$('btnJump').addEventListener('click',function(){$('summary').scrollIntoView({block:'start'});});
+
+/* ---------- customer + PO / Invoice PDF ---------- */
+var CUST={custId:'id',custName:'name',custQuote:'quote'};
+Object.keys(CUST).forEach(function(id){
+  $(id).addEventListener('input',function(e){S.cust[CUST[id]]=e.target.value.trim();e.target.classList.remove('miss');saveJob();});
+});
+var pdfLoading=null;
+function loadPdfLib(){
+  if(window.jspdf&&window.jspdf.jsPDF)return Promise.resolve();
+  if(!pdfLoading)pdfLoading=new Promise(function(res,rej){
+    var sc=document.createElement('script');sc.src='jspdf.umd.min.js';
+    sc.onload=function(){if(window.jspdf&&window.jspdf.jsPDF)res();else{pdfLoading=null;rej();}};
+    sc.onerror=function(){pdfLoading=null;rej();};
+    document.head.appendChild(sc);
+  });
+  return pdfLoading;
+}
+function latin(s){return String(s).replace(/[‘’′]/g,"'").replace(/[“”″]/g,'"').replace(/[–—]/g,'-').replace(/×/g,'x').replace(/[^\x20-\x7e\xa1-\xff]/g,' ');}
+function makePdf(){
+  var r=RevLib.price(S.list,S.qty),doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});
+  var W=612,H=792,M=48,y=M,now=new Date();
+  var dateStr=now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  var cX=M,dX=M+132,qX=W-M,dW=qX-dX-50;
+  function font(style,size,grey){doc.setFont('helvetica',style);doc.setFontSize(size);doc.setTextColor(grey===undefined?20:grey);}
+  function rule(yy,grey){doc.setDrawColor(grey||200);doc.setLineWidth(0.75);doc.line(M,yy,W-M,yy);}
+  function tableHead(){
+    doc.setFillColor(236,240,242);doc.rect(M,y,W-2*M,20,'F');font('bold',9,70);
+    doc.text('CATEGORY',cX+6,y+13.5);doc.text('PRODUCT DESCRIPTION',dX,y+13.5);doc.text('QTY',qX-6,y+13.5,{align:'right'});
+    y+=20;
+  }
+  function room(h,head){if(y+h>H-64){doc.addPage();y=M;if(head)tableHead();}}
+
+  font('bold',22);doc.text('PO / Invoice',M,y+18);
+  font('bold',11);doc.text('REV Home',W-M,y+6,{align:'right'});
+  font('normal',10,90);doc.text(dateStr,W-M,y+21,{align:'right'});
+  y+=34;rule(y,120);y+=20;
+  font('normal',9,110);doc.text('CUSTOMER NAME',M,y);doc.text('CUSTOMER ID NUMBER',M+230,y);doc.text('QUOTE NUMBER',M+390,y);
+  y+=16;font('bold',13);doc.text(doc.splitTextToSize(latin(S.cust.name)||'-',218)[0],M,y);doc.text(latin(S.cust.id)||'-',M+230,y);doc.text(latin(S.cust.quote)||'-',M+390,y);
+  y+=24;
+
+  tableHead();
+  r.lines.forEach(function(l){
+    var cat=doc.splitTextToSize(latin(l.labor?'Labor':l.sheet),120),desc=doc.splitTextToSize(latin(l.desc),dW);
+    var h=Math.max(cat.length,desc.length)*12+10;
+    room(h,true);
+    font('normal',9,90);doc.text(cat,cX+6,y+14);
+    font('normal',9.5);doc.text(desc,dX,y+14);
+    font('bold',10);doc.text(qfmt(l.qty),qX-6,y+14,{align:'right'});
+    y+=h;rule(y,225);
+  });
+
+  y+=22;room(100+r.tiers.length*40,false);
+  font('bold',13);doc.text('Job price',M,y);y+=10;rule(y,120);
+  r.tiers.forEach(function(t){
+    y+=20;font('bold',9.5,60);doc.text(latin(t.label),M,y);
+    font('bold',13);doc.text(usd(t.amount),W-M,y+4,{align:'right'});
+    y+=12;font('normal',9,110);doc.text('Expires '+dateIn(t.days),M,y);
+    y+=8;rule(y,225);
+  });
+  if(r.save){
+    y+=22;font('bold',11);doc.text(latin(r.save.label+(r.save.note?' '+r.save.note:'')),M,y);
+    font('bold',13);doc.text(usd(r.save.amount),W-M,y,{align:'right'});
+  }
+  if(S.list.tax>0){
+    y+=18;font('normal',9.5,90);
+    doc.text('Materials sales tax ('+pct(S.list.tax)+')',M,y);doc.text(usd(r.tax),W-M,y,{align:'right'});
+    y+=14;doc.text('Materials with tax',M,y);doc.text(usd(r.matWithTax),W-M,y,{align:'right'});
+  }
+
+  var pages=doc.getNumberOfPages();
+  for(var i=1;i<=pages;i++){
+    doc.setPage(i);font('normal',8,130);
+    doc.text(latin('Customer '+(S.cust.id||'-')+(S.cust.quote?'  |  Quote '+S.cust.quote:'')+'  |  Price list: '+S.list.file),M,H-34);
+    doc.text('Page '+i+' of '+pages,W-M,H-34,{align:'right'});
+  }
+  var safe=function(x){return latin(x).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');};
+  var stamp=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2)+'-'+('0'+now.getDate()).slice(-2);
+  return {name:['PO',safe(S.cust.id),safe(S.cust.name),safe(S.cust.quote),stamp].filter(Boolean).join('_')+'.pdf',blob:doc.output('blob')};
+}
+function saveFile(out){
+  return new Promise(function(res,rej){
+    try{var url=URL.createObjectURL(out.blob),a=document.createElement('a');a.href=url;a.download=out.name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+      setTimeout(function(){URL.revokeObjectURL(url);},4000);res({status:'saved'});}catch(e){rej(e);}
+  });
+}
+function savePdf(){return saveFile(makePdf());}
+$('btnPdf').addEventListener('click',function(){
+  var miss=[];
+  if(!S.cust.id)miss.push('custId');if(!S.cust.name)miss.push('custName');
+  if(miss.length){
+    miss.forEach(function(id){$(id).classList.add('miss');});
+    $(miss[0]).scrollIntoView({block:'center'});$(miss[0]).focus();
+    toast('Enter the customer ID number and name first');return;
+  }
+  var b=$('btnPdf');b.disabled=true;
+  loadPdfLib().then(savePdf).then(function(){toast('PO / Invoice downloaded');},function(){toast('The PDF could not be made. Try again.');}).then(function(){b.disabled=false;});
+});
+
+/* ---------- clear job ---------- */
+$('btnClear').addEventListener('click',function(){
+  modal('<h2 id="mTitle">Clear this job?</h2><p>The customer details and all quantities are cleared.</p><div class="actions"><button type="button" class="btn" data-close>Keep the job</button><button type="button" class="btn danger" id="mClear">Clear job</button></div>');
+  $('mClear').addEventListener('click',function(){S.qty={};S.cust={id:'',name:'',quote:''};$('custId').value='';$('custName').value='';$('custQuote').value='';saveJob();closeModal();renderAll();});
+});
+$('veil').addEventListener('click',function(e){if(e.target===$('veil')||e.target.closest('[data-close]'))closeModal();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('veil').hidden)closeModal();});
+
+/* ---------- job link: carries the customer and quantities to another device ---------- */
+function b64u(str){return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function unb64u(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return decodeURIComponent(escape(atob(t)));}
+$('btnLink').addEventListener('click',function(){
+  var q=[];RevLib.eachItem(S.list,function(it){if(S.qty[it.key]>0)q.push([it.si,it.ri,S.qty[it.key]]);});
+  var data={a:S.list.at,c:[S.cust.id,S.cust.name,S.cust.quote],q:q};
+  copy(location.origin+location.pathname+'#job='+b64u(JSON.stringify(data)),'Job link copied. Send it to ordering.');
+});
+var pendingJob=null;
+(function(){
+  var m=/^#job=([A-Za-z0-9_-]+)$/.exec(location.hash||'');if(!m)return;
+  try{var d=JSON.parse(unb64u(m[1]));if(d&&Array.isArray(d.q)&&Array.isArray(d.c))pendingJob=d;}catch(e){}
+})();
+function offerJob(){
+  var d=pendingJob;if(!d)return;pendingJob=null;
+  var byPos={},qty={},n=0;RevLib.eachItem(S.list,function(it){byPos[it.si+'-'+it.ri]=it.key;});
+  d.q.forEach(function(x){var k=Array.isArray(x)?byPos[x[0]+'-'+x[1]]:null,v=Number(x&&x[2]);if(k&&v>0){qty[k]=v;n++;}});
+  var cust={id:String(d.c[0]||'').slice(0,40),name:String(d.c[1]||'').slice(0,80),quote:String(d.c[2]||'').slice(0,40)};
+  var stale=d.a!==S.list.at||n!==d.q.length;
+  modal('<h2 id="mTitle">Open the job from this link?</h2>'+
+    '<div class="who"><span>Customer name: <b>'+esc(cust.name||'-')+'</b></span><span>Customer ID number: <b>'+esc(cust.id||'-')+'</b></span><span>Quote number: <b>'+esc(cust.quote||'-')+'</b></span></div>'+
+    '<p>'+n+(n===1?' line':' lines')+'. Opening it replaces the job on this device.</p>'+
+    (stale?'<p class="err">The price list has changed since this link was made. Check the lines against the rep\'s PO before ordering.</p>':'')+
+    '<div class="actions"><button type="button" class="btn" data-close>Ignore</button><button type="button" class="btn primary" id="mOpen">Open job</button></div>');
+  $('mOpen').addEventListener('click',function(){
+    S.qty=qty;S.cust=cust;$('custId').value=cust.id;$('custName').value=cust.name;$('custQuote').value=cust.quote;
+    saveJob();closeModal();renderAll();
+    try{history.replaceState(null,'',location.pathname);}catch(e){}
+  });
+}
+
+/* ---------- PO Summary: cost detail, opened with the password ---------- */
+function n2(x){return (Math.round((x+1e-9)*100)/100).toFixed(2);}
+function summaryData(){
+  var r=RevLib.price(S.full,S.qty),tabs=[];
+  S.full.sheets.forEach(function(s){var p=r.perSheet[s.name];if(p.n)tabs.push({name:s.name,n:p.n,cost:p.cost,sell:p.sell});});
+  return {r:r,tabs:tabs,cost:r.matCost+r.labCost};
+}
+function showSummary(){
+  var d=summaryData(),r=d.r;
+  var rows=r.lines.map(function(l){
+    return '<tr><td class="t">'+esc(l.sheet)+'</td><td class="d">'+esc(l.desc)+'</td><td class="n">'+usd(l.price)+'</td><td class="n">'+(l.labor?'':usd(l.unit))+'</td><td class="n">'+qfmt(l.qty)+'</td><td class="n">'+usd(l.cost)+'</td><td class="n">'+usd(l.sell)+'</td></tr>';
+  }).join('');
+  var tabs=d.tabs.map(function(t){return '<tr><td>'+esc(nice(t.name))+'</td><td class="n">'+t.n+'</td><td class="n">'+usd(t.cost)+'</td><td class="n">'+usd(t.sell)+'</td></tr>';}).join('');
+  modal('<h2 id="mTitle">PO Summary</h2>'+
+    '<div class="who"><span>Customer name: <b>'+esc(S.cust.name||'-')+'</b></span><span>Customer ID number: <b>'+esc(S.cust.id||'-')+'</b></span><span>Quote number: <b>'+esc(S.cust.quote||'-')+'</b></span></div>'+
+    '<div class="actions" style="justify-content:flex-start"><button type="button" class="btn primary" id="mCopySum"'+(r.lines.length?'':' disabled')+'>Copy summary</button><button type="button" class="btn" id="mPdfSum"'+(r.lines.length?'':' disabled')+'>Download PO Summary</button><button type="button" class="btn" id="mLock">Lock</button><button type="button" class="btn" data-close>Close</button></div>'+
+    (r.lines.length?'<div class="tblwrap"><table class="sum"><thead><tr><th>Tab</th><th>Model number and description</th><th class="n">Price</th><th class="n">Market price</th><th class="n">Qty</th><th class="n">Cost</th><th class="n">Sell</th></tr></thead><tbody>'+rows+
+      '<tr class="g"><td colspan="5">Grand total, '+r.lines.length+(r.lines.length===1?' line':' lines')+'</td><td class="n">'+usd(d.cost)+'</td><td class="n">'+usd(r.minSell)+'</td></tr></tbody></table></div>'+
+      '<div class="tblwrap"><table class="sum"><thead><tr><th>Catalog sheet</th><th class="n">Lines with qty</th><th class="n">Total cost</th><th class="n">Total sell</th></tr></thead><tbody>'+tabs+
+      '<tr class="g"><td>Grand total</td><td class="n">'+r.lines.length+'</td><td class="n">'+usd(d.cost)+'</td><td class="n">'+usd(r.minSell)+'</td></tr></tbody></table></div>'+
+      '<div class="tblwrap"><table class="sum"><tbody>'+r.tiers.map(function(t){return '<tr><td>'+esc(t.label)+'</td><td class="n">'+usd(t.amount)+'</td></tr>';}).join('')+
+      (r.save?'<tr><td>'+esc(r.save.label+(r.save.note?' '+r.save.note:''))+'</td><td class="n">'+usd(r.save.amount)+'</td></tr>':'')+'</tbody></table></div>'
+      :'<p>No quantities are entered on this device. Enter them, or open a job link from a rep, then open PO Summary again.</p>'),true);
+  $('mLock').addEventListener('click',function(){S.full=null;closeModal();toast('PO Summary locked');});
+  $('mCopySum').addEventListener('click',function(){
+    var out=[['Customer name',S.cust.name],['Customer ID number',S.cust.id],['Quote number',S.cust.quote],[],['Tab','Model number and description','Price','Market price','Qty','Cost','Sell']];
+    r.lines.forEach(function(l){out.push([l.sheet,l.desc,n2(l.price),l.labor?'':n2(l.unit),qfmt(l.qty),n2(l.cost),n2(l.sell)]);});
+    out.push(['Grand total','','','',r.lines.length+' lines',n2(d.cost),n2(r.minSell)],[],['Catalog sheet','Lines with qty','Total cost','Total sell']);
+    d.tabs.forEach(function(t){out.push([nice(t.name),t.n,n2(t.cost),n2(t.sell)]);});
+    out.push([]);r.tiers.forEach(function(t){out.push([t.label,n2(t.amount)]);});
+    if(r.save)out.push([r.save.label+(r.save.note?' '+r.save.note:''),n2(r.save.amount)]);
+    var text=out.map(function(x){return x.join('\t');}).join('\n');
+    try{navigator.clipboard.writeText(text).then(function(){toast('PO Summary copied. Paste into Excel or your notes.');},function(){copy(text,'PO Summary copied');});}catch(e){copy(text,'PO Summary copied');}
+  });
+  $('mPdfSum').addEventListener('click',function(){
+    var b=$('mPdfSum');b.disabled=true;
+    loadPdfLib().then(function(){return saveFile(makeSummaryPdf());}).then(function(){toast('PO Summary saved');},function(){toast('The PDF could not be made. Try again.');}).then(function(){b.disabled=false;});
+  });
+}
+function makeSummaryPdf(){
+  var d=summaryData(),r=d.r,doc=new window.jspdf.jsPDF({unit:'pt',format:'letter',orientation:'landscape'});
+  var W=792,H=612,M=40,y=M,now=new Date();
+  var X={tab:M+6,desc:M+112,price:M+470,mkt:M+540,qty:M+584,cost:M+648,sell:W-M-6},dW=X.price-50-X.desc-8;
+  function font(style,size,grey){doc.setFont('helvetica',style);doc.setFontSize(size);doc.setTextColor(grey===undefined?20:grey);}
+  function rule(yy,grey){doc.setDrawColor(grey||200);doc.setLineWidth(0.75);doc.line(M,yy,W-M,yy);}
+  function head(){
+    doc.setFillColor(236,240,242);doc.rect(M,y,W-2*M,20,'F');font('bold',8.5,70);
+    doc.text('TAB',X.tab,y+13.5);doc.text('MODEL NUMBER AND DESCRIPTION',X.desc,y+13.5);
+    [['PRICE',X.price],['MARKET PR',X.mkt],['QTY',X.qty],['COST',X.cost],['SELL',X.sell]].forEach(function(c){doc.text(c[0],c[1],y+13.5,{align:'right'});});
+    y+=20;
+  }
+  function room(h,withHead){if(y+h>H-52){doc.addPage();y=M;if(withHead)head();}}
+  font('bold',20);doc.text('PO Summary',M,y+16);
+  font('bold',11);doc.text('REV Home',W-M,y+4,{align:'right'});
+  font('normal',10,90);doc.text(now.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),W-M,y+19,{align:'right'});
+  y+=30;rule(y,120);y+=18;
+  font('normal',8.5,110);doc.text('CUSTOMER NAME',M,y);doc.text('CUSTOMER ID NUMBER',M+280,y);doc.text('QUOTE NUMBER',M+480,y);
+  y+=15;font('bold',12);doc.text(doc.splitTextToSize(latin(S.cust.name)||'-',260)[0],M,y);doc.text(latin(S.cust.id)||'-',M+280,y);doc.text(latin(S.cust.quote)||'-',M+480,y);
+  y+=20;head();
+  r.lines.forEach(function(l){
+    var tab=doc.splitTextToSize(latin(l.sheet),100),desc=doc.splitTextToSize(latin(l.desc),dW),h=Math.max(tab.length,desc.length)*11+9;
+    room(h,true);
+    font('normal',8.5,90);doc.text(tab,X.tab,y+13);
+    font('normal',9);doc.text(desc,X.desc,y+13);
+    doc.text(usd(l.price),X.price,y+13,{align:'right'});if(!l.labor)doc.text(usd(l.unit),X.mkt,y+13,{align:'right'});
+    doc.text(qfmt(l.qty),X.qty,y+13,{align:'right'});doc.text(usd(l.cost),X.cost,y+13,{align:'right'});
+    font('bold',9);doc.text(usd(l.sell),X.sell,y+13,{align:'right'});
+    y+=h;rule(y,225);
+  });
+  room(24,false);doc.setFillColor(224,240,242);doc.rect(M,y,W-2*M,22,'F');font('bold',10);
+  doc.text('Grand total, '+r.lines.length+(r.lines.length===1?' line':' lines'),X.tab,y+15);doc.text(usd(d.cost),X.cost,y+15,{align:'right'});doc.text(usd(r.minSell),X.sell,y+15,{align:'right'});
+  y+=40;room(40+d.tabs.length*16,false);
+  font('bold',12);doc.text('Totals by catalog sheet',M,y);y+=8;rule(y,120);
+  d.tabs.forEach(function(t){y+=16;font('normal',9.5);doc.text(latin(nice(t.name)),M,y);doc.text(String(t.n),M+300,y,{align:'right'});doc.text(usd(t.cost),M+420,y,{align:'right'});doc.text(usd(t.sell),M+540,y,{align:'right'});});
+  y+=30;room(30+r.tiers.length*16,false);
+  font('bold',12);doc.text('Offer prices',M,y);y+=8;rule(y,120);
+  r.tiers.forEach(function(t){y+=16;font('normal',9.5);doc.text(latin(t.label),M,y);font('bold',9.5);doc.text(usd(t.amount),M+540,y,{align:'right'});});
+  if(r.save){y+=16;font('normal',9.5);doc.text(latin(r.save.label+(r.save.note?' '+r.save.note:'')),M,y);font('bold',9.5);doc.text(usd(r.save.amount),M+540,y,{align:'right'});}
+  var pages=doc.getNumberOfPages();
+  for(var i=1;i<=pages;i++){doc.setPage(i);font('normal',8,130);
+    doc.text(latin('Internal - cost detail  |  Customer '+(S.cust.id||'-')+(S.cust.quote?'  |  Quote '+S.cust.quote:'')+'  |  Price list: '+S.list.file),M,H-28);
+    doc.text('Page '+i+' of '+pages,W-M,H-28,{align:'right'});}
+  var safe=function(x){return latin(x).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');};
+  var stamp=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2)+'-'+('0'+now.getDate()).slice(-2);
+  return {name:['PO-Summary',safe(S.cust.id),safe(S.cust.name),safe(S.cust.quote),stamp].filter(Boolean).join('_')+'.pdf',blob:doc.output('blob')};
+}
+$('btnSummary').addEventListener('click',function(){
+  if(S.full){showSummary();return;}
+  if(!S.list.enc){modal('<h2 id="mTitle">PO Summary</h2><p>This price list has no cost detail yet. Use Update price list, choose the workbook and set a password.</p><div class="actions"><button type="button" class="btn primary" data-close>Close</button></div>');return;}
+  modal('<h2 id="mTitle">PO Summary</h2><p>Cost detail for ordering. Enter the back office password.</p>'+
+    '<form id="mForm"><label class="f" for="mPw">Password<input id="mPw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label></form>'+
+    '<p class="err" id="mErr" hidden></p>'+
+    '<div class="actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" form="mForm" class="btn primary" id="mGo">Open PO Summary</button></div>');
+  $('mPw').focus();
+  $('mForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var b=$('mGo'),err=$('mErr');b.disabled=true;b.textContent='Checking…';err.hidden=true;
+    RevLib.unlock(S.list,$('mPw').value).then(function(full){S.full=full;showSummary();},function(ex){
+      b.disabled=false;b.textContent='Open PO Summary';
+      var m=String(ex&&ex.message);
+      err.textContent=m==='BAD_PASSWORD'?'That password is not right.':m==='NO_CRYPTO'?'This browser cannot open the PO Summary here. Open the tool from its https link.':'The cost detail could not be read. Ask whoever updates the price list to run the update again.';
+      err.hidden=false;
+    });
+  });
+});
+
+/* ---------- price list update: workbook + password -> prices.json for the repository ---------- */
+$('btnUpload').addEventListener('click',function(){
+  modal('<h2 id="mTitle">Update the price list</h2>'+
+    '<p>For the person who maintains the tool. Choose the newest REV pricing workbook (.xlsx) and set the PO Summary password. Reps do not need to do this.</p>'+
+    '<p>The file you get holds sell prices for reps, and the price, market price and cost columns locked with the password.</p>'+
+    '<label class="f" for="mNewPw">PO Summary password, at least 10 characters<input id="mNewPw" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>'+
+    '<p class="err" id="mErr" hidden></p>'+
+    '<div class="actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="mPick">Choose workbook</button></div>');
+  $('mPick').addEventListener('click',function(){
+    if($('mNewPw').value.length<10){var e=$('mErr');e.textContent='Enter a password of at least 10 characters first.';e.hidden=false;$('mNewPw').focus();return;}
+    S.newPw=$('mNewPw').value;$('file').value='';$('file').click();
+  });
+});
+$('file').addEventListener('change',function(){
+  var f=$('file').files&&$('file').files[0];if(!f)return;
+  function fail(msg){var e=$('mErr');if(e){e.textContent=msg;e.hidden=false;}else toast(msg);}
+  var fr=new FileReader();
+  fr.onerror=function(){fail('That file could not be read. Try choosing it again.');};
+  fr.onload=function(){
+    RevLib.parseWorkbook(fr.result,f.name).then(function(full){return RevLib.toPublic(full,S.newPw);}).then(function(list){
+      S.newPw=null;
+      if(!valid(list))throw new Error('NO_PRICES');
+      var d=RevLib.diff(S.list,list);
+      modal('<h2 id="mTitle">Check the new price list</h2><p><b>'+esc(f.name)+'</b></p><ul>'+
+        '<li>'+RevLib.countItems(list)+' priced items on '+list.sheets.length+' tabs</li>'+
+        '<li>'+d.changed+' sell prices changed, '+d.added+' items added, '+d.removed+' removed, compared with the list in use now</li>'+
+        '<li>Offer levels: '+list.tiers.map(function(t){return '&times;'+esc(t.mult);}).join(', ')+'</li>'+
+        '<li>Cost detail locked with the password you entered</li></ul>'+
+        '<div class="actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn primary" id="mUse">Download prices.json</button></div>');
+      $('mUse').addEventListener('click',function(){
+        saveFile({name:'prices.json',blob:new Blob([JSON.stringify(list)],{type:'application/json'})}).then(function(){},function(){});
+        lsSet(LS_LIST,list);setList(list,'site');
+        modal('<h2 id="mTitle">Now put it on GitHub</h2><p>prices.json is in your downloads, and this device is already showing the new prices so you can check them.</p><ul>'+
+          '<li>Open the repository on github.com and go into the <b>v2</b> folder</li><li>Choose Add file, then Upload files</li><li>Drop in prices.json and choose Commit changes</li></ul>'+
+          '<p>Reps get the new prices the next time they open the tool, usually within a few minutes. The PO Summary opens with the new password from then on.</p>'+
+          '<div class="actions"><button type="button" class="btn primary" data-close>Done</button></div>');
+      });
+    }).catch(function(err){
+      var m=String(err&&err.message);
+      fail(m==='NO_PRICES'?'No price tabs were found in that workbook. Each product tab needs Price in cell B1, like the current workbook.':
+        m==='NO_CRYPTO'?'This browser cannot lock the cost detail here. Open the tool from its https link and try again.':
+        'That file is not an Excel workbook (.xlsx). In Excel choose File, Save As, Excel Workbook, then upload the saved file.');
+    });
+  };
+  fr.readAsArrayBuffer(f);
+});
+
+/* ---------- start: newest of the built-in list, the last one seen on this device, and the site's prices.json ---------- */
+var job=lsGet(LS_JOB);
+if(job&&job.qty&&typeof job.qty==='object'){Object.keys(job.qty).forEach(function(k){if(job.qty[k]>0)S.qty[k]=Number(job.qty[k]);});
+  if(job.cust){S.cust={id:String(job.cust.id||'').slice(0,40),name:String(job.cust.name||'').slice(0,80),quote:String(job.cust.quote||'').slice(0,40)};}}
+$('custId').value=S.cust.id;$('custName').value=S.cust.name;$('custQuote').value=S.cust.quote;
+var cached=lsGet(LS_LIST);
+if(valid(cached)&&cached.at>BUILTIN.at)setList(cached,'site');else setList(BUILTIN,'site');
+if(window.fetch&&location.protocol!=='file:'){
+  fetch('prices.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(list){
+    if(valid(list)&&list.at>S.list.at){lsSet(LS_LIST,list);setList(list,'site');toast('Price list updated: '+list.file);}
+  }).catch(function(){}).then(offerJob);
+}else offerJob();
+})();
+</script>
+</body>
+</html>
