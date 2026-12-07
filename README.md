@@ -11,7 +11,7 @@ REV Job Pricer: a web tool for sales reps to price a job on a tablet, phone or c
 
 ## What reps see
 
-Quantities, photos, and one Job price card at a time with a Financing card below it. Tapping the Job price card moves through the three prices.
+Quantities, photos, a Job price card showing the 30 day promotional price only, and a Financing card below it. The other offer prices are still calculated and appear in the PO Summary.
 
 ## PO Summary
 
