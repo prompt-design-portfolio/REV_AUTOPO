@@ -1,6 +1,6 @@
-# REV_AUTOPO
+# Auto_POV3
 
-REV Job Pricer: a web tool for sales reps to price a job on a tablet, phone or computer. Built from the "PO for REV HOME SKUs and TC Sell" workbook.
+Auto_POV3 (REV Job Pricer): a web tool for sales reps to price a job on a tablet, phone or computer. Built from the "PO for REV HOME SKUs and TC Sell" workbook.
 
 ## Files
 
