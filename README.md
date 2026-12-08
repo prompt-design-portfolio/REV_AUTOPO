@@ -7,6 +7,7 @@ Auto_POV3 (REV Job Pricer): a web tool for sales reps to price a job on a tablet
 - `index.html` is the whole tool.
 - `prices.json` is the price list. It holds sell prices for reps in readable form. The price, market price and cost columns are inside it too, encrypted with the PO Summary password.
 - `photos/` holds the catalog photos. `jspdf.umd.min.js` is the jsPDF library (MIT license) used for the PDFs.
+- `version.json` names the current build. An open or cached copy of the page compares itself with it and reloads when the tool has been updated.
 - `v2/index.html` only forwards the earlier v2 link to this page.
 
 ## What reps see
