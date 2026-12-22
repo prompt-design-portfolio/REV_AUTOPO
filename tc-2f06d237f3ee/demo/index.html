@@ -128,8 +128,9 @@ body.won #cta{background:var(--green);border-color:var(--green)}
  #quest{top:calc(52px + env(safe-area-inset-top))}
  body:not(.feat) .card{display:none}
  .card{padding:12px 14px;border-radius:12px;margin-bottom:8px;background:rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(12,35,64,.1)}
- .card h2{font-size:16px}.card p{font-size:13px;margin-top:2px}
- .ctl{margin-top:6px}.ctl input[type=range]{height:28px}
+ .card{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px;padding:10px 14px}
+ .card h2{font-size:15px;width:100%}.card p{font-size:13px;margin-top:1px;width:100%;line-height:1.35}
+ .ctl{margin-top:6px}.ctl input[type=range]{height:28px}#ctl-range{flex:1;min-width:0}#ctl-btn{flex:none}.ctl .btn{padding:8px 12px;font-size:14px}
  .chips{padding:2px 16px 6px}.chips button{padding:8px 14px;font-size:15px;background:rgba(255,255,255,.92)}
  .cta .btn{min-height:44px;padding:10px 16px;font-size:15px}
  #toast{bottom:auto;top:calc(104px + env(safe-area-inset-top))}
@@ -317,10 +318,14 @@ const conf=new THREE.Points(cg,new THREE.PointsMaterial({size:.035,vertexColors:
 const cam={yaw:.5,pitch:.28,dist:4.2,ty:0},goal={yaw:.5,pitch:.28,dist:4.2,ty:0};let aspect=1,baseDist=4;
 function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();
  const th=Math.tan(camera.fov*Math.PI/360),H=OH+2*FT+.1,W=OW+2*FT+(w>=900?.25:.18);const wide=w>=900;
- baseDist=Math.max(H/2/th/(wide?.8:.68),W/2/(th*aspect)/(wide?.9:.97));if(state==='demo'&&!feature){goal.dist=baseDist;goal.ty=home().ty}if(state==='gift'){goal.dist=cam.dist=giftDist();goal.ty=cam.ty=giftTy()}
+ baseDist=Math.max(H/2/th/(wide?.8:.68),W/2/(th*aspect)/(wide?.9:.97));if(state==='demo'&&!feature){const hm=home();goal.dist=hm.dist;goal.ty=hm.ty}if(state==='gift'){goal.dist=cam.dist=giftDist();goal.ty=cam.ty=giftTy()}
  if(wide)camera.setViewOffset(w,h,w*.13,0,w,h);else camera.clearViewOffset()}
 const giftDist=()=>Math.max(3.3,.8/(Math.tan(camera.fov*Math.PI/360)*aspect));const giftTy=()=>aspect<1?-giftDist()*Math.tan(camera.fov*Math.PI/360)*.22:0;
-const home=()=>({yaw:.42,pitch:.1,dist:baseDist,ty:innerWidth>=900?0:-baseDist*Math.tan(camera.fov*Math.PI/360)*.04});
+const home=()=>{if(innerWidth>=900)return{yaw:.42,pitch:.1,dist:baseDist,ty:0};
+ const h=innerHeight,th=Math.tan(camera.fov*Math.PI/360),q=document.getElementById('quest'),dm=document.getElementById('demo');
+ const top=(q?q.offsetTop+q.offsetHeight:96)+10,bot=(dm?dm.offsetHeight:140)+10,band=Math.max(h-top-bot,h*.28);
+ const H=OH+2*FT+.06,W=OW+2*FT+.18,d=Math.max(H/2/th/(band/h),W/2/(th*aspect)/.97);
+ return{yaw:.42,pitch:.1,dist:d,ty:-((h/2-(top+band/2))/(h/2))*d*th}};
 let state='gift',feature=null;
 addEventListener('resize',fit);
 
@@ -393,12 +398,12 @@ function sync(val){rng.value=val}
 function setFeature(name){
  feature=feature===name?null:name;Object.assign(t,{slide:0,tilt:0,ex:0,lock:1,up:0,seal:0});
  document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===feature));
- const f=F[feature],h=home();document.body.classList.toggle('feat',!!f);
- if(!f){$('#ft').textContent='Your new window';$('#fd').textContent='Drag to turn it around. Pick a feature to try it.';$('#ctl-range').hidden=$('#ctl-btn').hidden=true;Object.assign(goal,h);hint();return}
+ const f=F[feature];document.body.classList.toggle('feat',!!f);
+ if(!f){$('#ft').textContent='Your new window';$('#fd').textContent='Drag to turn it around. Pick a feature to try it.';$('#ctl-range').hidden=$('#ctl-btn').hidden=true;Object.assign(goal,home());hint();return}
  $('#ft').textContent=f.t;$('#fd').textContent=f.d;$('#ctl-range').hidden=!f.range;$('#ctl-btn').hidden=!f.btn;
  if(f.range){$('#rlab').textContent=f.range;rng.value=0}
  f.on();if(f.btn)fbtn.textContent=f.btn();rng0=+rng.value;clearTimeout(sealTimer);if(feature==='seal')sealTimer=setTimeout(()=>{if(feature==='seal')credit('seal')},1600);hint();
- const wide=innerWidth>=900,fd=wide?h.dist:h.dist*1.16,fty=wide?0:-fd*Math.tan(camera.fov*Math.PI/360)*.2;goal.yaw=f.cam.yaw;goal.pitch=f.cam.pitch;goal.dist=fd*(f.cam.distK||1);goal.ty=(f.cam.ty||0)+fty*(f.cam.distK||1)}
+ const h=home(),k=f.cam.distK||1;goal.yaw=f.cam.yaw;goal.pitch=f.cam.pitch;goal.dist=h.dist*k;goal.ty=(f.cam.ty||0)*(innerWidth>=900?1:.6)+h.ty*k}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeature(b.dataset.f)});
 let rng0=0;rng.addEventListener('input',()=>{const f=F[feature];if(f&&f.set){f.set(rng.value/100);if(Math.abs(rng.value-rng0)>=35)credit(feature)}});
 fbtn.addEventListener('click',()=>{const f=F[feature];if(f&&f.tap){f.tap();fbtn.textContent=f.btn();credit(feature)}});
