@@ -115,11 +115,31 @@ body.open #demo{opacity:1;transform:none;pointer-events:auto}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:1}
 #labels span{position:absolute;transform:translate(-50%,-50%);background:var(--navy);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap;opacity:0;transition:opacity .3s}
 @media (min-width:900px){#demo{left:auto;right:32px;bottom:32px;width:420px}.card,.chips,.cta .btn{max-width:none;width:100%}.card{margin-bottom:12px}.chips{flex-wrap:wrap;overflow:visible;padding:0 0 12px}.cta{padding:0}}
+
+/* Quiet interface: the window is the subject. */
+#quest{position:fixed;top:calc(60px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-8px);z-index:3;margin:0;padding:6px 14px 6px 6px;border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.9);box-shadow:0 4px 16px rgba(12,35,64,.1);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .6s .3s,transform .6s .3s}
+body.open #quest{opacity:1;transform:translate(-50%,0)}
+#quest .k{width:28px;height:28px;border-radius:8px}#quest .k svg{width:15px;height:15px}
+#quest span{font-size:13px}
+#quest.won{margin:0;padding:6px 14px 6px 6px;border-radius:24px;border:1px solid #b9dc86;background:#f3f9ea}
+#cta{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:none}
+body.won #cta{background:var(--green);border-color:var(--green)}
+@media (max-width:899px){
+ #quest{top:calc(52px + env(safe-area-inset-top))}
+ body:not(.feat) .card{display:none}
+ .card{padding:12px 14px;border-radius:12px;margin-bottom:8px;background:rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(12,35,64,.1)}
+ .card h2{font-size:16px}.card p{font-size:13px;margin-top:2px}
+ .ctl{margin-top:6px}.ctl input[type=range]{height:28px}
+ .chips{padding:2px 16px 6px}.chips button{padding:8px 14px;font-size:15px;background:rgba(255,255,255,.92)}
+ .cta .btn{min-height:44px;padding:10px 16px;font-size:15px}
+ #toast{bottom:auto;top:calc(104px + env(safe-area-inset-top))}
+}
+@media (min-width:900px){#quest{top:76px;left:auto;right:32px;transform:translate(0,-8px)}body.open #quest{transform:none}}
 </style>
 <div id="labels" aria-hidden="true"><span id="l0">Outer pane</span><span id="l1">Low-E coating</span><span id="l2">Insulating space</span><span id="l3">Inner pane</span><span id="l4">Bulb seal</span></div>
+<div class="quest" id="quest" aria-live="polite"><div class="keys" aria-hidden="true"><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i></div><span id="qtext">Try 3 features to unlock your gift</span></div>
 <div id="demo">
  <div class="card" aria-live="polite">
-  <div class="quest" id="quest"><div class="keys" aria-hidden="true"><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i></div><span id="qtext">Try 3 features to unlock your gift</span></div>
   <h2 id="ft">Your new window</h2>
   <p id="fd">Drag to turn it around. Pick a feature to try it.</p>
   <div class="ctl" id="ctl-range" hidden><label for="rng" id="rlab">Raise</label><input type="range" id="rng" min="0" max="100" value="0"></div>
@@ -296,11 +316,11 @@ const conf=new THREE.Points(cg,new THREE.PointsMaterial({size:.035,vertexColors:
 /* ---------- camera rig ---------- */
 const cam={yaw:.5,pitch:.28,dist:4.2,ty:0},goal={yaw:.5,pitch:.28,dist:4.2,ty:0};let aspect=1,baseDist=4;
 function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();
- const th=Math.tan(camera.fov*Math.PI/360),H=OH+2*FT+.1,W=OW+2*FT+.25;const wide=w>=900;
- baseDist=Math.max(H/2/th/(wide?.8:.58),W/2/(th*aspect)/.9);if(state==='demo'&&!feature){goal.dist=baseDist;goal.ty=home().ty}if(state==='gift'){goal.dist=cam.dist=giftDist();goal.ty=cam.ty=giftTy()}
+ const th=Math.tan(camera.fov*Math.PI/360),H=OH+2*FT+.1,W=OW+2*FT+(w>=900?.25:.18);const wide=w>=900;
+ baseDist=Math.max(H/2/th/(wide?.8:.68),W/2/(th*aspect)/(wide?.9:.97));if(state==='demo'&&!feature){goal.dist=baseDist;goal.ty=home().ty}if(state==='gift'){goal.dist=cam.dist=giftDist();goal.ty=cam.ty=giftTy()}
  if(wide)camera.setViewOffset(w,h,w*.13,0,w,h);else camera.clearViewOffset()}
 const giftDist=()=>Math.max(3.3,.8/(Math.tan(camera.fov*Math.PI/360)*aspect));const giftTy=()=>aspect<1?-giftDist()*Math.tan(camera.fov*Math.PI/360)*.22:0;
-const home=()=>({yaw:.42,pitch:.1,dist:baseDist,ty:innerWidth>=900?0:-baseDist*Math.tan(camera.fov*Math.PI/360)*.2});
+const home=()=>({yaw:.42,pitch:.1,dist:baseDist,ty:innerWidth>=900?0:-baseDist*Math.tan(camera.fov*Math.PI/360)*.04});
 let state='gift',feature=null;
 addEventListener('resize',fit);
 
@@ -348,7 +368,7 @@ function hint(){document.querySelectorAll('#chips button').forEach(b=>b.classLis
 function paintQuest(){const n=Math.min(3,tried.size),q=$('#quest');document.querySelectorAll('#quest .k').forEach((k,i)=>k.classList.toggle('on',unlocked||i<n));
  document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('done',tried.has(b.dataset.f)));q.classList.toggle('won',unlocked);
  $('#qtext').textContent=unlocked?'Gift unlocked: buy one, get one 40% off':n===0?'Try 3 features to unlock your gift':n===2?'One more to unlock your gift':(3-n)+' more to unlock your gift';
- $('#cta').textContent=unlocked?'Claim my gift':'See it in your home';
+ $('#cta').textContent=unlocked?'Claim my gift':'See it in your home';document.body.classList.toggle('won',unlocked);
  $('#otitle').textContent=unlocked?'Your gift: buy one, get one 40% off':'Your gift is still locked';$('#otext').textContent=unlocked?'Offer terms and the expiry date go here.':'Try 3 features on the window to unlock it.';hint()}
 function credit(name){if(unlocked||state!=='demo'||tried.has(name))return;tried.add(name);const n=tried.size;paintQuest();
  if(n<=3){const to=$('#toast');to.textContent=n<3?'Key '+n+' of 3':'All 3 keys';to.classList.remove('go');void to.offsetWidth;to.classList.add('go');sfx.key(n);buzz(18)}
@@ -373,12 +393,12 @@ function sync(val){rng.value=val}
 function setFeature(name){
  feature=feature===name?null:name;Object.assign(t,{slide:0,tilt:0,ex:0,lock:1,up:0,seal:0});
  document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===feature));
- const f=F[feature],h=home();
+ const f=F[feature],h=home();document.body.classList.toggle('feat',!!f);
  if(!f){$('#ft').textContent='Your new window';$('#fd').textContent='Drag to turn it around. Pick a feature to try it.';$('#ctl-range').hidden=$('#ctl-btn').hidden=true;Object.assign(goal,h);hint();return}
  $('#ft').textContent=f.t;$('#fd').textContent=f.d;$('#ctl-range').hidden=!f.range;$('#ctl-btn').hidden=!f.btn;
  if(f.range){$('#rlab').textContent=f.range;rng.value=0}
  f.on();if(f.btn)fbtn.textContent=f.btn();rng0=+rng.value;clearTimeout(sealTimer);if(feature==='seal')sealTimer=setTimeout(()=>{if(feature==='seal')credit('seal')},1600);hint();
- const wide=innerWidth>=900;goal.yaw=f.cam.yaw;goal.pitch=f.cam.pitch;goal.dist=h.dist*(f.cam.distK||1);goal.ty=(f.cam.ty||0)+(wide?0:h.ty*(f.cam.distK||1))}
+ const wide=innerWidth>=900,fd=wide?h.dist:h.dist*1.16,fty=wide?0:-fd*Math.tan(camera.fov*Math.PI/360)*.2;goal.yaw=f.cam.yaw;goal.pitch=f.cam.pitch;goal.dist=fd*(f.cam.distK||1);goal.ty=(f.cam.ty||0)+fty*(f.cam.distK||1)}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeature(b.dataset.f)});
 let rng0=0;rng.addEventListener('input',()=>{const f=F[feature];if(f&&f.set){f.set(rng.value/100);if(Math.abs(rng.value-rng0)>=35)credit(feature)}});
 fbtn.addEventListener('click',()=>{const f=F[feature];if(f&&f.tap){f.tap();fbtn.textContent=f.btn();credit(feature)}});
