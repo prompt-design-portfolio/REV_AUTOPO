@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thompson Creek gift box window demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: one stage, one object. A deep navy room that brightens to daylight when the box opens. All boldness is in the unboxing; the interface stays quiet. */
+:root{color-scheme:light;--navy:#002d61;--ink:#0c2340;--blue:#0164b4;--green:#8dc640;--paper:#ffffff;--muted:#4d5e78;--line:#d5dde8;--display:Montserrat,"Segoe UI",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#001a3a;color:var(--ink);font:16px/1.45 var(--body);-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.btn{border:0;border-radius:12px;padding:14px 22px;font-weight:700;cursor:pointer;min-height:48px;background:var(--green);color:var(--navy);font-family:var(--display);transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;border:1.5px solid var(--blue);color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#bg{position:fixed;inset:0;background:radial-gradient(90% 70% at 50% 38%,#0a4a8f 0,#002d61 45%,#00152f 100%);transition:opacity 1.4s}
+#day{position:fixed;inset:0;background:radial-gradient(100% 75% at 50% 34%,#e9f0f7 0,#c6d5e5 55%,#9fb5cd 100%);opacity:0;transition:opacity 1.4s}
+body.open #day{opacity:1}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:16px 20px;z-index:3;pointer-events:none}
+.bar b{font:700 17px var(--display);color:#fff;transition:color 1s;letter-spacing:.01em}
+body.open .bar b{color:var(--navy)}
+.proto{font-size:13px;font-weight:600;border-radius:20px;padding:2px 10px;background:rgba(255,255,255,.16);color:#fff;transition:all 1s}
+body.open .proto{background:#fbeccb;color:#7a5200}
+.bar{gap:10px}.bar b{margin-right:auto}
+#again,#mute{display:none;pointer-events:auto;border:1.5px solid var(--line);background:#fff;border-radius:24px;padding:8px 14px;min-height:44px;font-weight:600;cursor:pointer;color:var(--ink)}
+body.open #again,body.open #mute{display:inline-block}
+.bar img{height:30px;width:auto;margin-right:auto;display:none}
+body.open .bar img{display:block}body.open .bar b{display:none}
+@media (max-width:520px){.bar{padding:12px 14px;gap:6px}.bar img{height:24px}.proto{display:none}#again,#mute{padding:6px 12px;font-size:14px}}
+#glow{position:fixed;left:50%;top:38%;width:min(120vw,720px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(141,198,64,.34),rgba(141,198,64,.08) 55%,transparent 72%);animation:pulse 2.6s ease-in-out infinite;transition:opacity .6s;pointer-events:none}
+@keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.12);opacity:.7}}
+body.opening #glow{animation-duration:.5s}body.open #glow{opacity:0}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+</style>
+<div id="bg"></div><div id="glow"></div><div id="day"></div>
+<canvas id="c" aria-label="3D view. Drag to turn."></canvas>
+<header class="bar"><b>Thompson Creek</b><img src="img/logo-h.png" alt="Thompson Creek Window Company"><button id="mute" type="button" aria-pressed="false">Sound on</button><button id="again" type="button">Start over</button><span class="proto">Prototype</span></header>
+<div id="flash"></div>
+
+<style>
+#gift{position:fixed;left:0;right:0;bottom:0;padding:24px 24px max(32px,env(safe-area-inset-bottom));text-align:center;color:#fff;z-index:2;transition:opacity .5s,transform .5s}
+#gift h1{font-size:clamp(26px,7vw,40px);font-weight:700;line-height:1.15}
+#gift p{margin:8px 0 20px;color:#cfdbec}
+#gift .btn{font-size:18px;padding:16px 36px;box-shadow:0 8px 28px rgba(141,198,64,.35)}
+body.opening #gift,body.open #gift{opacity:0;transform:translateY(24px);pointer-events:none}
+</style>
+<div id="gift">
+ <h1>Improving your home this year?</h1>
+ <p>This one's on us. Tap the box to open your gift.</p>
+ <button class="btn" id="openbtn">Open your gift</button>
+</div>
+
+<style>
+#demo{position:fixed;left:0;right:0;bottom:0;z-index:2;opacity:0;transform:translateY(30px);pointer-events:none;transition:opacity .6s .2s,transform .6s .2s;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+body.open #demo{opacity:1;transform:none;pointer-events:auto}
+.card{margin:0 auto 10px;max-width:520px;width:calc(100% - 32px);background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:0 10px 40px rgba(12,35,64,.14)}
+.card h2{font-size:19px;font-weight:700;color:var(--navy)}
+.card p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.quest{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.quest .keys{display:flex;gap:6px;flex:none}
+.quest .k{width:34px;height:34px;border-radius:10px;border:1.5px dashed #b8c4d4;display:grid;place-items:center;color:#b8c4d4;transition:all .3s}
+.quest .k svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.quest .k.on{background:var(--green);border:1.5px solid var(--green);color:var(--navy);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.3) rotate(-25deg)}100%{transform:none}}
+.quest span{font-size:14px;font-weight:600;color:var(--navy);line-height:1.3}
+.quest.won{background:linear-gradient(100deg,#f3f9ea,#e4f3d0);margin:-16px -18px 12px;padding:12px 18px;border-radius:20px 20px 0 0;border-bottom:0}
+#toast{position:fixed;left:50%;bottom:46%;transform:translate(-50%,0);background:var(--navy);color:#fff;font:700 16px var(--display);padding:10px 18px;border-radius:24px;z-index:5;opacity:0;pointer-events:none;white-space:nowrap}
+#toast.go{animation:rise 1.5s ease-out}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,20px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.06)}25%{transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}
+.chips button.done::before{content:"\2713";margin-right:6px;color:#5f9a1c;font-weight:700}
+.chips button.done[aria-pressed=true]::before{color:var(--green)}
+.chips button.hint{border-color:var(--green);animation:hint 1.6s ease-in-out infinite}
+@keyframes hint{50%{box-shadow:0 0 0 6px rgba(141,198,64,.28)}}
+#reward{position:fixed;inset:0;z-index:7;display:grid;place-items:center;padding:24px;background:rgba(0,21,47,.72);opacity:0;pointer-events:none;transition:opacity .35s;overflow:hidden}
+#reward.on{opacity:1;pointer-events:auto}
+#reward .rays{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(rgba(141,198,64,.16) 0 9deg,transparent 9deg 18deg);animation:spin 28s linear infinite;-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 62%);mask:radial-gradient(closest-side,#000 10%,transparent 62%)}
+@keyframes spin{to{transform:rotate(1turn)}}
+.coupon{position:relative;width:min(420px,100%);background:#fff;border-radius:20px;padding:28px 24px 22px;text-align:center;transform:scale(.5) rotate(-6deg);transition:transform .6s cubic-bezier(.3,1.5,.5,1);box-shadow:0 0 0 4px var(--green),0 30px 80px rgba(0,0,0,.45);overflow:hidden}
+#reward.on .coupon{transform:none}
+.coupon::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-18deg);animation:shine 2.8s ease-in-out 1s infinite}
+@keyframes shine{0%{left:-60%}45%,100%{left:130%}}
+.coupon img{height:64px;width:auto;margin-bottom:10px}
+.coupon .lab{display:inline-block;background:var(--navy);color:#fff;font:700 13px var(--display);padding:4px 14px;border-radius:20px}
+.coupon h2{font-size:clamp(30px,9vw,42px);line-height:1.05;color:var(--navy);margin:14px 0 6px}
+.coupon h2 em{font-style:normal;color:#5f9a1c;display:block}
+.coupon p{margin:0 0 18px;color:var(--muted);font-size:15px}
+.coupon .cut{border-top:2px dashed var(--line);margin:0 -24px 16px}
+.coupon .btn{width:100%;font-size:17px;position:relative;z-index:1}
+.coupon .later{background:none;border:0;color:var(--blue);font-weight:600;padding:12px;margin-top:4px;cursor:pointer;min-height:44px;position:relative;z-index:1}
+.ctl{display:flex;gap:12px;align-items:center;margin-top:12px}
+.ctl[hidden]{display:none}
+.ctl label{font-size:13px;color:var(--muted);flex:none}
+.ctl input[type=range]{flex:1;accent-color:var(--blue);height:32px;min-width:0}
+.ctl .btn{padding:10px 16px;min-height:44px;font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 8px;max-width:552px;margin:0 auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;scroll-snap-align:center;border:1.5px solid var(--line);background:#fff;border-radius:24px;padding:10px 18px;min-height:44px;font-weight:600;cursor:pointer;color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.cta{display:flex;justify-content:center;padding:4px 16px 0}
+.cta .btn{width:100%;max-width:520px;font-size:17px}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:1}
+#labels span{position:absolute;transform:translate(-50%,-50%);background:var(--navy);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap;opacity:0;transition:opacity .3s}
+@media (min-width:900px){#demo{left:auto;right:32px;bottom:32px;width:420px}.card,.chips,.cta .btn{max-width:none;width:100%}.card{margin-bottom:12px}.chips{flex-wrap:wrap;overflow:visible;padding:0 0 12px}.cta{padding:0}}
+</style>
+<div id="labels" aria-hidden="true"><span id="l0">Outer pane</span><span id="l1">Low-E coating</span><span id="l2">Insulating space</span><span id="l3">Inner pane</span><span id="l4">Bulb seal</span></div>
+<div id="demo">
+ <div class="card" aria-live="polite">
+  <div class="quest" id="quest"><div class="keys" aria-hidden="true"><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i><i class="k"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v4M21 12v3"/></svg></i></div><span id="qtext">Try 3 features to unlock your gift</span></div>
+  <h2 id="ft">Your new window</h2>
+  <p id="fd">Drag to turn it around. Pick a feature to try it.</p>
+  <div class="ctl" id="ctl-range" hidden><label for="rng" id="rlab">Raise</label><input type="range" id="rng" min="0" max="100" value="0"></div>
+  <div class="ctl" id="ctl-btn" hidden><button class="btn ghost" id="fbtn">Unlock</button></div>
+ </div>
+ <div class="chips" id="chips" role="group" aria-label="Features">
+  <button data-f="open">Open</button><button data-f="tilt">Tilt to clean</button><button data-f="lock">Locks</button><button data-f="glass">Glass</button><button data-f="seal">Seal</button><button data-f="grid">Grids</button>
+ </div>
+ <div class="cta"><button class="btn" id="cta">See it in your home</button></div>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:6;display:grid;align-items:end;background:rgba(0,21,47,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+#sheet.on{opacity:1;pointer-events:auto}
+.panel{background:#fff;border-radius:20px 20px 0 0;padding:24px 20px max(24px,env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto;transform:translateY(40px);transition:transform .25s;max-height:92%;overflow:auto}
+#sheet.on .panel{transform:none}
+.panel h2{font-size:22px;color:var(--navy)}
+.offer{margin:14px 0;border:1.5px dashed var(--green);border-radius:12px;padding:14px 16px;background:#f3f9ea}
+.offer b{display:block;font-family:var(--display);color:var(--navy)}
+.fld{display:block;margin-bottom:12px}
+.fld span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.fld input,.fld select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;font-size:16px;background:#fff;min-height:48px}
+.row{display:flex;gap:10px;margin-top:16px}.row .btn{flex:1}
+.fine{font-size:13px;color:var(--muted);margin:12px 0 0}
+#nogl{position:fixed;inset:0;display:none;place-items:center;padding:32px;text-align:center;color:#fff;z-index:9}
+@media (min-width:900px){#sheet{align-items:center}.panel{border-radius:20px}}
+</style>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh">
+ <div class="panel">
+  <h2 id="sh">See it in your home</h2>
+  <div class="offer"><b id="otitle">Your gift is still locked</b><span id="otext">Try 3 features on the window to unlock it.</span></div>
+  <form id="form" novalidate>
+   <label class="fld"><span>Your name</span><input id="f-name" autocomplete="name" required></label>
+   <label class="fld"><span>Mobile number</span><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" required></label>
+   <label class="fld"><span>Best time for a visit</span><select id="f-time"><option>Weekday morning</option><option>Weekday afternoon</option><option>Weekday evening</option><option>Saturday</option></select></label>
+   <p class="fine" id="fmsg" role="status">Consent wording goes here. Compliance to supply.</p>
+   <div class="row"><button type="button" class="btn ghost" id="close">Back</button><button class="btn">Request my visit</button></div>
+  </form>
+ </div>
+</div>
+<div id="toast" aria-hidden="true">Key earned</div>
+<div id="reward" role="dialog" aria-modal="true" aria-labelledby="rw">
+ <div class="rays"></div>
+ <div class="coupon">
+  <img src="img/logo-v.png" alt="Thompson Creek Window Company"><br>
+  <span class="lab">Gift unlocked</span>
+  <h2 id="rw">Buy one, <em>get one 40% off</em></h2>
+  <p>Offer terms and the expiry date go here.</p>
+  <div class="cut"></div>
+  <button class="btn" id="claim">Claim my gift</button>
+  <button class="later" id="later">Keep exploring the window</button>
+ </div>
+</div>
+<div id="nogl"><div><h1>This demo needs 3D graphics</h1><p>Your browser could not start the 3D view. Try opening the link in Safari or Chrome.</p></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s),canvas=$('#c'),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true})}catch(e){}
+if(!renderer||!window.THREE){$('#nogl').style.display='grid';$('#gift').style.display='none';return}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(30,1,.05,50);
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;
+const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(2.5,3.5,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0xbcd6ff,.45);fill.position.set(-3,1.5,-2.5);scene.add(fill);
+
+/* ---------- materials ---------- */
+const C=h=>new THREE.Color(h).convertSRGBToLinear();
+const vinyl=new THREE.MeshPhysicalMaterial({color:C(0xf4f3ee),roughness:.4,clearcoat:.3,clearcoatRoughness:.45,envMapIntensity:.55});
+const vinyl2=new THREE.MeshPhysicalMaterial({color:C(0xe6e5df),roughness:.5,envMapIntensity:.5});
+const hard=new THREE.MeshPhysicalMaterial({color:C(0xd9d3c4),roughness:.3,metalness:.2,clearcoat:.5,envMapIntensity:.7});
+const track=new THREE.MeshStandardMaterial({color:C(0x8d908f),roughness:.7});
+const glassM=()=>new THREE.MeshPhysicalMaterial({color:C(0xd4e8ee),transparent:true,opacity:.17,roughness:.02,metalness:0,envMapIntensity:1.8,clearcoat:1,clearcoatRoughness:0,depthWrite:false,side:THREE.DoubleSide});
+const spacerM=new THREE.MeshStandardMaterial({color:C(0x9aa1a8),roughness:.35,metalness:.8});
+const sealM=new THREE.MeshStandardMaterial({color:C(0xdedcd4),roughness:.9,emissive:C(0x8dc640),emissiveIntensity:0});
+const lowEM=new THREE.MeshBasicMaterial({color:C(0x8dc640),transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false});
+
+/* ---------- geometry helpers ---------- */
+function ring(w,h,t,d,bev){bev=bev==null?.003:bev;
+ const s=new THREE.Shape();s.moveTo(-w/2,-h/2);s.lineTo(w/2,-h/2);s.lineTo(w/2,h/2);s.lineTo(-w/2,h/2);s.closePath();
+ const iw=w/2-t,ih=h/2-t,p=new THREE.Path();p.moveTo(-iw,-ih);p.lineTo(-iw,ih);p.lineTo(iw,ih);p.lineTo(iw,-ih);p.closePath();s.holes.push(p);
+ const g=new THREE.ExtrudeGeometry(s,{depth:d-2*bev,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:1});g.translate(0,0,-(d-2*bev)/2);return g}
+const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x||0,y||0,z||0);return o};
+const mitreM=new THREE.LineBasicMaterial({color:C(0xb4b2aa)});
+function mitres(w,h,t,z){const pts=[],a=w/2,b=h/2;[[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([sx,sy])=>{pts.push(new THREE.Vector3(sx*a,sy*b,z),new THREE.Vector3(sx*(a-t),sy*(b-t),z))});
+ return new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),mitreM)}
+
+/* ---------- the window, modeled from the showroom sample ---------- */
+const OW=.74,OH=1.34,FT=.058,FD=.118,ST=.05,SD=.036,SW=.725;
+const win=new THREE.Group();scene.add(win);
+const body=new THREE.Group();body.position.y=-OH/2;win.add(body);
+(function frame(){
+ const f=new THREE.Mesh(ring(OW+2*FT,OH+2*FT,FT,FD,.005),vinyl);f.position.set(0,OH/2,0);body.add(f);
+ const m1=mitres(OW+2*FT,OH+2*FT,FT,FD/2+.0006);m1.position.y=OH/2;body.add(m1);const m2=mitres(OW+2*FT,OH+2*FT,FT,-FD/2-.0006);m2.position.y=OH/2;body.add(m2);
+ const trim=new THREE.Mesh(ring(OW+2*FT+.05,OH+2*FT+.05,.03,.02,.004),vinyl);trim.position.set(0,OH/2,-FD/2+.012);body.add(trim);
+ const stop=new THREE.Mesh(ring(OW+.004,OH+.004,.014,.016,.002),vinyl2);stop.position.set(0,OH/2,-.05);body.add(stop);
+ [-1,1].forEach(s=>{body.add(box(.004,OH,.03,track,s*(OW/2-.0015),OH/2,.012));body.add(box(.004,OH,.03,track,s*(OW/2-.0015),OH/2,-.026))});
+ const sill=box(OW,.03,.075,vinyl,0,-.004,-.022);sill.rotation.x=.16;body.add(sill);
+ body.add(box(OW,.008,.03,vinyl2,0,.004,-.014));
+ const seal=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,OW-.01,12),sealM);seal.rotation.z=Math.PI/2;seal.position.set(0,.008,.012);body.add(seal);win.userData.seal=seal;
+})();
+function makeSash(h,withGrid){
+ const g=new THREE.Group(),gw=SW-2*ST,gh=h-2*ST,o={group:g};
+ const r=new THREE.Mesh(ring(SW,h,ST,SD,.004),vinyl);r.position.y=h/2;g.add(r);
+ const a=mitres(SW,h,ST,SD/2+.0006);a.position.y=h/2;g.add(a);const b=mitres(SW,h,ST,-SD/2-.0006);b.position.y=h/2;g.add(b);
+ const stopI=new THREE.Mesh(ring(gw+.006,gh+.006,.013,.01,.003),vinyl2);stopI.position.set(0,h/2,SD/2-.006);g.add(stopI);
+ const bead=new THREE.Mesh(ring(gw+.006,gh+.006,.016,.012,.004),vinyl2);bead.position.set(0,h/2,-SD/2+.006);g.add(bead);
+ o.outer=box(gw+.02,gh+.02,.004,glassM(),0,h/2,-.008);o.inner=box(gw+.02,gh+.02,.004,glassM(),0,h/2,.008);
+ o.spacer=new THREE.Mesh(ring(gw+.02,gh+.02,.008,.012,0),spacerM);o.spacer.position.y=h/2;
+ o.lowE=new THREE.Mesh(new THREE.PlaneGeometry(gw+.018,gh+.018),lowEM);o.lowE.position.set(0,h/2,-.0055);
+ o.outer.renderOrder=2;o.inner.renderOrder=3;o.lowE.renderOrder=1;
+ g.add(o.spacer,o.lowE,o.outer,o.inner);
+ if(withGrid){o.grid=new THREE.Group();o.grid.add(box(.02,gh+.01,.008,vinyl,0,h/2,0),box(gw+.01,.02,.008,vinyl,0,h/2,0));g.add(o.grid)}
+ o.h=h;o.gw=gw;o.gh=gh;return o}
+const LH=.70,UH=.69,LB=.012,UB=OH-UH-.005;
+const upper=makeSash(UH,true);const upSlide=new THREE.Group();upSlide.position.set(0,UB,-.026);upSlide.add(upper.group);body.add(upSlide);
+const lower=makeSash(LH,false);const loSlide=new THREE.Group();loSlide.position.set(0,LB,.012);const loTilt=new THREE.Group();loTilt.add(lower.group);loSlide.add(loTilt);body.add(loSlide);
+/* hardware */
+const levers=[];
+[-.17,.17].forEach(x=>{
+ const base=box(.058,.007,.026,hard,x,LH+.0035,.002);lower.group.add(base);
+ const piv=new THREE.Group();piv.position.set(x,LH+.012,.002);piv.scale.setScalar(1.25);
+ piv.add(box(.05,.009,.013,hard,.012,0,0));const hub=new THREE.Mesh(new THREE.CylinderGeometry(.011,.011,.01,18),hard);piv.add(hub);
+ const thumb=box(.012,.016,.013,hard,.034,.006,0);piv.add(thumb);lower.group.add(piv);levers.push(piv);
+ upper.group.add(box(.05,.012,.012,hard,x,UH-UH+ST+.006,SD/2+.004));
+});
+[-1,1].forEach(s=>{lower.group.add(box(.034,.006,.014,hard,s*(SW/2-.03),LH+.003,.004));
+ upper.group.add(box(.009,.05,.008,hard,s*(SW/2-ST/2),ST+.16,SD/2+.004))});
+lower.group.add(box(SW-.12,.011,.012,vinyl,0,.03,SD/2+.005));lower.group.add(box(SW-.12,.004,.02,vinyl,0,.036,SD/2+.007));
+/* "made in USA" style corner label and glass label as plain tinted decals */
+const decal=new THREE.Mesh(new THREE.PlaneGeometry(.12,.08),new THREE.MeshBasicMaterial({color:C(0xffffff),transparent:true,opacity:.0}));lower.group.add(decal);
+
+/* ground shadow */
+const shC=document.createElement('canvas');shC.width=shC.height=256;const sx=shC.getContext('2d'),gr=sx.createRadialGradient(128,128,10,128,128,128);gr.addColorStop(0,'rgba(8,24,48,.38)');gr.addColorStop(1,'rgba(8,24,48,0)');sx.fillStyle=gr;sx.fillRect(0,0,256,256);
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shC),transparent:true,depthWrite:false,opacity:0}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-OH/2-FT-.01;scene.add(shadow);
+
+/* ---------- the gift box ---------- */
+const navyM=new THREE.MeshStandardMaterial({color:C(0x013a7c),roughness:.55,envMapIntensity:.3});
+const navyIn=new THREE.MeshStandardMaterial({color:C(0x012a5c),roughness:.8,side:THREE.DoubleSide,envMapIntensity:.25});
+const ribM=new THREE.MeshStandardMaterial({color:C(0x86c232),roughness:.38,envMapIntensity:.45});
+const gift=new THREE.Group();scene.add(gift);
+const BW=.82,BH=.6,BD=.82,walls=[];
+gift.add(box(BW,.012,BD,navyIn,0,-BH/2,0));
+[[0,BD/2,0],[0,-BD/2,Math.PI],[BW/2,0,Math.PI/2],[-BW/2,0,-Math.PI/2]].forEach(([x,z,ry],i)=>{
+ const pv=new THREE.Group();pv.position.set(x,-BH/2,z);pv.rotation.y=ry;const w=i<2?BW:BD;
+ const inner=new THREE.Group();inner.add(box(w,BH,.012,navyM,0,BH/2,0),box(.11,BH,.016,ribM,0,BH/2,0));pv.add(inner);gift.add(pv);walls.push(inner)});
+const lid=new THREE.Group();lid.position.y=BH/2;
+lid.add(box(BW+.05,.13,BD+.05,navyM,0,-.02,0));lid.add(box(.115,.134,BD+.056,ribM,0,-.02,0));lid.add(box(BW+.056,.134,.115,ribM,0,-.02,0));gift.add(lid);
+const bow=new THREE.Group();bow.position.y=.05;
+[[-1,.35],[1,.35],[-1,-.6],[1,-.6]].forEach(([s,tw],i)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.105,.038,10,28),ribM);t.scale.set(1.25,i<2?.9:.6,.55);t.position.set(s*.12,i<2?.07:.03,i<2?0:.02);t.rotation.set(Math.PI/2*.15,i<2?0:s*.6,s*tw);bow.add(t)});
+const knot=new THREE.Mesh(new THREE.SphereGeometry(.05,18,12),ribM);knot.scale.set(1.1,.8,.9);knot.position.y=.05;bow.add(knot);lid.add(bow);
+/* tag */
+const tagC=document.createElement('canvas');tagC.width=512;tagC.height=320;const tagT=new THREE.CanvasTexture(tagC);tagT.encoding=THREE.sRGBEncoding;
+function drawTag(){const c=tagC.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,512,320);c.fillStyle='#8dc640';c.fillRect(0,0,512,14);c.fillRect(0,306,512,14);
+ c.textAlign='center';if(logoV.complete&&logoV.naturalWidth){const w=400,h=w*logoV.naturalHeight/logoV.naturalWidth;c.drawImage(logoV,56,34,w,h)}else{c.fillStyle='#002d61';c.font='700 54px Montserrat,system-ui,sans-serif';c.fillText('Thompson Creek',256,150)}
+ c.fillStyle='#4d5e78';c.font='600 30px Montserrat,system-ui,sans-serif';c.fillText('A gift for your home',256,272);tagT.needsUpdate=true}
+const logoV=new Image();logoV.onload=()=>drawTag();logoV.src='img/logo-v.png';
+drawTag();if(document.fonts&&document.fonts.load)document.fonts.load('700 54px Montserrat').then(drawTag).catch(()=>{});
+const tag=new THREE.Mesh(new THREE.PlaneGeometry(.44,.275),new THREE.MeshStandardMaterial({map:tagT,roughness:.6}));tag.position.set(.13,-.12,BD/2+.045);tag.rotation.z=-.1;lid.add(tag);
+
+/* light from inside the box */
+const beamM=new THREE.MeshBasicMaterial({color:C(0xeaffc4),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const beam=new THREE.Mesh(new THREE.ConeGeometry(.9,2.6,28,1,true),beamM);beam.rotation.x=Math.PI;beam.position.y=1.0;scene.add(beam);
+/* confetti */
+const N=140,cpos=new Float32Array(N*3),ccol=new Float32Array(N*3),cvel=[];const pal=[[.55,.78,.25],[1,1,1],[0,.39,.71],[.75,.88,1]];
+for(let i=0;i<N;i++){const p=pal[i%4];ccol.set(p,i*3);cvel.push([(Math.random()-.5)*2.4,1.6+Math.random()*2.4,(Math.random()-.5)*2.4])}
+const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.BufferAttribute(cpos,3));cg.setAttribute('color',new THREE.BufferAttribute(ccol,3));
+const conf=new THREE.Points(cg,new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,opacity:0,depthWrite:false}));scene.add(conf);let confT=-1;
+
+/* ---------- camera rig ---------- */
+const cam={yaw:.5,pitch:.28,dist:4.2,ty:0},goal={yaw:.5,pitch:.28,dist:4.2,ty:0};let aspect=1,baseDist=4;
+function fit(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();
+ const th=Math.tan(camera.fov*Math.PI/360),H=OH+2*FT+.1,W=OW+2*FT+.25;const wide=w>=900;
+ baseDist=Math.max(H/2/th/(wide?.8:.58),W/2/(th*aspect)/.9);if(state==='demo'&&!feature){goal.dist=baseDist;goal.ty=home().ty}if(state==='gift'){goal.dist=cam.dist=giftDist();goal.ty=cam.ty=giftTy()}
+ if(wide)camera.setViewOffset(w,h,w*.13,0,w,h);else camera.clearViewOffset()}
+const giftDist=()=>Math.max(3.3,.8/(Math.tan(camera.fov*Math.PI/360)*aspect));const giftTy=()=>aspect<1?-giftDist()*Math.tan(camera.fov*Math.PI/360)*.22:0;
+const home=()=>({yaw:.42,pitch:.1,dist:baseDist,ty:innerWidth>=900?0:-baseDist*Math.tan(camera.fov*Math.PI/360)*.2});
+let state='gift',feature=null;
+addEventListener('resize',fit);
+
+/* ---------- sound and haptics ---------- */
+let ac=null,muted=false;
+function note(f,at,dur,type,gain){if(muted||!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;const s=ac.currentTime+at;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(gain||.12,s+.015);g.gain.exponentialRampToValueAtTime(.0001,s+dur);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+dur+.02)}
+const sfx={open(){[196,247,294,392,494,587].forEach((f,i)=>note(f,.45+i*.07,.5,'triangle',.1))},key(n){note([523,659,784][n-1]||784,0,.25,'triangle');note(([523,659,784][n-1]||784)*2,.07,.3,'sine',.06)},win(){[523,659,784,1047].forEach((f,i)=>{note(f,i*.09,.9,'triangle',.11);note(f*1.5,i*.09+.04,.7,'sine',.04)})}};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+document.getElementById('mute').addEventListener('click',e=>{muted=!muted;e.currentTarget.textContent=muted?'Sound off':'Sound on';e.currentTarget.setAttribute('aria-pressed',muted)});
+/* ---------- animation state ---------- */
+const v={slide:0,tilt:0,ex:0,lock:1,up:0,grid:1,seal:0},t={slide:0,tilt:0,ex:0,lock:1,up:0,grid:1,seal:0};
+const tweens=[];const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,out=k=>1-Math.pow(1-k,3),back=k=>{const c=1.70158;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
+const tw=(delay,dur,fn,e)=>tweens.push({t:-delay,dur,fn,e:e||ease});
+win.visible=false;win.scale.setScalar(.2);
+
+function openGift(){if(state!=='gift')return;state='opening';document.body.classList.add('opening');
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
+ if(reduce){gift.visible=false;win.visible=true;win.scale.setScalar(1);win.position.y=0;shadow.material.opacity=1;finish();return}
+ sfx.open();buzz([20,60,20,60,40]);const D=.55,flash=$('#flash');
+ tw(0,D,k=>{const a=Math.sin(k*Math.PI*9)*(.02+.05*k);gift.rotation.z=a;gift.scale.setScalar(1+.05*k);lid.position.y=BH/2+Math.abs(Math.sin(k*Math.PI*6))*.03*k;beamM.opacity=k*.12},x=>x);
+ tw(D,.3,k=>{gift.rotation.z=0;flash.style.opacity=String(.85*(1-k))},out);
+ tw(D,1.3,k=>{beamM.opacity=.1+.16*Math.sin(Math.min(1,k*1.4)*Math.PI);beam.scale.set(.5+k*.9,1,.5+k*.9)},out);
+ tw(D,.9,k=>{lid.position.y=BH/2+k*1.7;lid.rotation.x=-k*1.1;lid.rotation.z=k*.5;lid.scale.setScalar(1-k*.5)},out);
+ tw(D+.2,.8,k=>{walls.forEach(w=>w.rotation.x=k*1.5)},back);
+ tw(D+.25,.1,()=>burst(-.1));
+ tw(D+.35,.01,()=>{win.visible=true;document.body.classList.add('open')});
+ tw(D+.35,1.5,k=>{win.scale.setScalar(.2+.8*k);win.position.y=-.25+.25*k+Math.sin(k*Math.PI)*.35;win.rotation.y=(1-k)*Math.PI*2.5},out);
+ tw(D+.75,.9,k=>{gift.position.y=-k*1.4;gift.scale.setScalar((1.05)*(1-k*.85))},ease);
+ tw(D+.85,1,k=>{shadow.material.opacity=k});
+ tw(D+1.7,.01,()=>{gift.visible=false;beamM.opacity=0;finish()});
+ const h=home();goal.yaw=h.yaw;goal.pitch=h.pitch;goal.dist=h.dist;goal.ty=h.ty}
+function burst(y){confT=0;conf.visible=true;conf.material.opacity=1;for(let i=0;i<N;i++){cpos[i*3]=0;cpos[i*3+1]=y;cpos[i*3+2]=0;cvel[i][0]=(Math.random()-.5)*2.6;cvel[i][1]=1.6+Math.random()*2.6;cvel[i][2]=(Math.random()-.5)*2.6}}
+function finish(){state='demo';document.body.classList.add('open');document.body.classList.remove('opening');const h=home();Object.assign(goal,h);if(reduce)Object.assign(cam,h);hint()}
+function restart(){if(feature)setFeature(feature);Object.assign(t,{slide:0,tilt:0,ex:0,lock:1,up:0,grid:1,seal:0});Object.assign(v,t);
+ tweens.length=0;state='gift';document.body.classList.remove('open','opening');$('#sheet').classList.remove('on');$('#reward').classList.remove('on');
+ gift.visible=true;gift.scale.set(1,1,1);gift.position.y=0;gift.rotation.z=0;lid.position.y=BH/2;lid.rotation.set(0,0,0);lid.scale.setScalar(1);walls.forEach(w=>w.rotation.x=0);
+ win.visible=false;win.scale.setScalar(.2);win.position.y=0;win.rotation.y=0;shadow.material.opacity=0;beamM.opacity=0;beam.scale.set(1,1,1);$('#flash').style.opacity='0';
+ confT=-1;conf.material.opacity=0;tried.clear();unlocked=false;paintQuest();
+ cam.yaw=goal.yaw=.5;cam.pitch=goal.pitch=.28;cam.dist=goal.dist=giftDist();cam.ty=goal.ty=giftTy()}
+$('#again').addEventListener('click',restart);
+
+/* ---------- the quest: try three features, unlock the gift ---------- */
+const tried=new Set();let unlocked=false,sealTimer=0;const ORDER=['tilt','glass','lock','open','seal','grid'];
+function hint(){document.querySelectorAll('#chips button').forEach(b=>b.classList.remove('hint'));if(unlocked||feature)return;const n=ORDER.find(f=>!tried.has(f));const b=n&&document.querySelector('#chips [data-f="'+n+'"]');if(b)b.classList.add('hint')}
+function paintQuest(){const n=Math.min(3,tried.size),q=$('#quest');document.querySelectorAll('#quest .k').forEach((k,i)=>k.classList.toggle('on',unlocked||i<n));
+ document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('done',tried.has(b.dataset.f)));q.classList.toggle('won',unlocked);
+ $('#qtext').textContent=unlocked?'Gift unlocked: buy one, get one 40% off':n===0?'Try 3 features to unlock your gift':n===2?'One more to unlock your gift':(3-n)+' more to unlock your gift';
+ $('#cta').textContent=unlocked?'Claim my gift':'See it in your home';
+ $('#otitle').textContent=unlocked?'Your gift: buy one, get one 40% off':'Your gift is still locked';$('#otext').textContent=unlocked?'Offer terms and the expiry date go here.':'Try 3 features on the window to unlock it.';hint()}
+function credit(name){if(unlocked||state!=='demo'||tried.has(name))return;tried.add(name);const n=tried.size;paintQuest();
+ if(n<=3){const to=$('#toast');to.textContent=n<3?'Key '+n+' of 3':'All 3 keys';to.classList.remove('go');void to.offsetWidth;to.classList.add('go');sfx.key(n);buzz(18)}
+ if(n>=3)setTimeout(unlock,900)}
+function unlock(){if(unlocked||state!=='demo')return;unlocked=true;if(feature)setFeature(feature);paintQuest();sfx.win();buzz([30,50,30,50,80]);
+ burst(.2);if(!reduce)tw(0,1.6,k=>{win.rotation.y=k*Math.PI*2},out);$('#reward').classList.add('on');$('#claim').focus({preventScroll:true})}
+$('#claim').addEventListener('click',()=>{$('#reward').classList.remove('on');$('#sheet').classList.add('on');$('#f-name').focus({preventScroll:true})});
+$('#later').addEventListener('click',()=>$('#reward').classList.remove('on'));
+
+
+/* ---------- features ---------- */
+const F={
+ open:{t:'Opens top and bottom',d:'Raise the bottom sash for a breeze, or lower the top to let warm air out.',range:'Raise',btn:()=>t.up>0?'Close the top':'Lower the top',cam:{yaw:.55,pitch:.08},on(){t.lock=0;t.slide=.6;sync(60)},set(x){t.slide=x*.56},tap(){t.up=t.up>0?0:.3}},
+ tilt:{t:'Tilts in to clean',d:'The sash tilts into the room, so you clean the outside of the glass from inside.',range:'Tilt',cam:{yaw:1.02,pitch:.2},on(){t.lock=0;t.slide=.09;t.tilt=.8;sync(80)},set(x){t.tilt=x;t.slide=x>0?.09:0}},
+ lock:{t:'Two locks, one tight seal',d:'Cam locks pull the two sashes together where they meet.',btn:()=>t.lock>.5?'Unlock':'Lock',cam:{yaw:.3,pitch:.42,distK:.5,ty:.06},on(){t.lock=1},tap(){t.lock=t.lock>.5?0:1}},
+ glass:{t:'Insulated Low-E glass',d:'Two panes with a sealed space between them. A Low-E coating reflects heat and lets the light through.',range:'Pull apart',cam:{yaw:1.05,pitch:.12,distK:.9,ty:-.2},on(){t.ex=1;sync(100)},set(x){t.ex=x}},
+ seal:{t:'Sealed at the sill',d:'A bulb seal runs the full width of the sill and closes the gap where drafts get in.',cam:{yaw:.5,pitch:.3,distK:.72,ty:-.5},on(){t.lock=0;t.slide=.34;t.seal=1}},
+ grid:{t:'Grids between the glass',d:'The grids sit inside the sealed glass, so there is nothing to dust or clean around.',btn:()=>t.grid>.5?'Remove the grids':'Add the grids',cam:{yaw:.25,pitch:.05,distK:.62,ty:.32},on(){},tap(){t.grid=t.grid>.5?0:1}}
+};
+const rng=$('#rng'),fbtn=$('#fbtn');
+function sync(val){rng.value=val}
+function setFeature(name){
+ feature=feature===name?null:name;Object.assign(t,{slide:0,tilt:0,ex:0,lock:1,up:0,seal:0});
+ document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===feature));
+ const f=F[feature],h=home();
+ if(!f){$('#ft').textContent='Your new window';$('#fd').textContent='Drag to turn it around. Pick a feature to try it.';$('#ctl-range').hidden=$('#ctl-btn').hidden=true;Object.assign(goal,h);hint();return}
+ $('#ft').textContent=f.t;$('#fd').textContent=f.d;$('#ctl-range').hidden=!f.range;$('#ctl-btn').hidden=!f.btn;
+ if(f.range){$('#rlab').textContent=f.range;rng.value=0}
+ f.on();if(f.btn)fbtn.textContent=f.btn();rng0=+rng.value;clearTimeout(sealTimer);if(feature==='seal')sealTimer=setTimeout(()=>{if(feature==='seal')credit('seal')},1600);hint();
+ const wide=innerWidth>=900;goal.yaw=f.cam.yaw;goal.pitch=f.cam.pitch;goal.dist=h.dist*(f.cam.distK||1);goal.ty=(f.cam.ty||0)+(wide?0:h.ty*(f.cam.distK||1))}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFeature(b.dataset.f)});
+let rng0=0;rng.addEventListener('input',()=>{const f=F[feature];if(f&&f.set){f.set(rng.value/100);if(Math.abs(rng.value-rng0)>=35)credit(feature)}});
+fbtn.addEventListener('click',()=>{const f=F[feature];if(f&&f.tap){f.tap();fbtn.textContent=f.btn();credit(feature)}});
+
+/* ---------- pointer: tap to open, drag to turn, pinch to zoom ---------- */
+const ptr=new Map();let moved=0,pinch=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(ptr.size===2){const a=[...ptr.values()];pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+ if(state!=='demo')return;
+ if(ptr.size===1){goal.yaw-=dx*.008;goal.pitch=Math.max(-.35,Math.min(.9,goal.pitch+dy*.006))}
+ else if(ptr.size===2){const a=[...ptr.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(pinch)goal.dist=Math.max(baseDist*.35,Math.min(baseDist*1.4,goal.dist*pinch/d));pinch=d}});
+const up=e=>{ptr.delete(e.pointerId);pinch=0;if(state==='gift'&&moved<12)openGift()};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId)});
+canvas.addEventListener('wheel',e=>{if(state==='demo'){e.preventDefault();goal.dist=Math.max(baseDist*.35,Math.min(baseDist*1.4,goal.dist*(1+e.deltaY*.001)))}},{passive:false});
+$('#openbtn').addEventListener('click',openGift);
+addEventListener('keydown',e=>{if(state==='demo'&&!$('#sheet').classList.contains('on')){if(e.key==='ArrowLeft')goal.yaw-=.25;if(e.key==='ArrowRight')goal.yaw+=.25}});
+
+/* ---------- booking sheet ---------- */
+const sheet=$('#sheet');
+$('#cta').addEventListener('click',()=>{sheet.classList.add('on');$('#f-name').focus({preventScroll:true})});
+$('#close').addEventListener('click',()=>sheet.classList.remove('on'));
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('on')});
+$('#form').addEventListener('submit',e=>{e.preventDefault();const n=$('#f-name').value.trim(),p=$('#f-phone').value.replace(/\D/g,'');const m=$('#fmsg');
+ if(!n||p.length<10){m.textContent='Add your name and a 10-digit mobile number.';return}
+ m.textContent='Thanks, '+n.split(' ')[0]+'. This is a prototype, so nothing was sent.';$('#form').reset()});
+
+/* ---------- frame loop ---------- */
+const labs=[0,1,2,3].map(i=>$('#l'+i)),tmp=new THREE.Vector3();let last=performance.now();
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;if(w.t>=0){const k=Math.min(1,w.t/w.dur);w.fn(w.e(k));if(k>=1)tweens.splice(i,1)}}
+ const a=Math.min(1,dt*5.5);for(const k in v)v[k]+=(t[k]-v[k])*a;
+ for(const k in cam)cam[k]+=(goal[k]-cam[k])*Math.min(1,dt*4);
+ if(state==='gift'){const s=now/1000;gift.rotation.y=.5+Math.sin(s*.7)*.22;gift.position.y=Math.sin(s*1.4)*.03;bow.rotation.z=Math.sin(s*2.1)*.04;cam.dist=goal.dist=giftDist();cam.ty=goal.ty=giftTy()}
+ loSlide.position.y=LB+v.slide;loTilt.rotation.x=v.tilt*1.05;upSlide.position.y=UB-v.up;
+ levers.forEach((l,i)=>l.rotation.y=(i?1:-1)*(1-v.lock)*1.45+(i?0:Math.PI));
+ lower.outer.position.z=-.008-v.ex*.2;lower.inner.position.z=.008+v.ex*.2;lower.lowE.position.z=-.0055-v.ex*.11;lowEM.opacity=v.ex*.3;lower.outer.material.opacity=lower.inner.material.opacity=.17+v.ex*.22;
+ lower.spacer.scale.z=1;
+ if(upper.grid){upper.grid.scale.setScalar(Math.max(.001,v.grid));upper.grid.visible=v.grid>.02}
+ sealM.emissiveIntensity=v.seal*(.9+.5*Math.sin(now/260));
+ const l4=document.getElementById('l4'),ss=feature==='seal'&&v.seal>.6;if(ss||l4.style.opacity==='1'){win.userData.seal.getWorldPosition(tmp);tmp.y+=.07;tmp.project(camera);l4.style.left=((tmp.x+1)/2*innerWidth)+'px';l4.style.top=((1-tmp.y)/2*innerHeight)+'px';l4.style.opacity=ss?'1':'0'}
+ if(confT>=0){confT+=dt;for(let i=0;i<N;i++){const q=cvel[i];q[1]-=4.2*dt;cpos[i*3]+=q[0]*dt;cpos[i*3+1]+=q[1]*dt;cpos[i*3+2]+=q[2]*dt}cg.attributes.position.needsUpdate=true;conf.material.opacity=Math.max(0,1-confT/1.9);if(confT>2){confT=-1;conf.visible=false}}
+ const cp=Math.cos(cam.pitch);camera.position.set(Math.sin(cam.yaw)*cp*cam.dist,cam.ty+Math.sin(cam.pitch)*cam.dist,Math.cos(cam.yaw)*cp*cam.dist);camera.lookAt(0,cam.ty,0);
+ /* glass labels */
+ const show=feature==='glass'&&v.ex>.55&&state==='demo';
+ if(show||labs[0].style.opacity==='1'){const pts=[[lower.outer,.26],[lower.lowE,.08],[lower.spacer,-.1],[lower.inner,-.26]];
+  pts.forEach(([o,dy],i)=>{o.getWorldPosition(tmp);tmp.y+=dy;tmp.project(camera);labs[i].style.left=((tmp.x+1)/2*innerWidth)+'px';labs[i].style.top=((1-tmp.y)/2*innerHeight)+'px';labs[i].style.opacity=show?'1':'0'})}
+ renderer.render(scene,camera);requestAnimationFrame(frame)}
+fit();cam.dist=goal.dist=giftDist();cam.ty=goal.ty=giftTy();requestAnimationFrame(frame);
+window.__demo={openGift,setFeature,credit,state:()=>state};paintQuest();
+})();
+</script>
+</body>
+</html>
