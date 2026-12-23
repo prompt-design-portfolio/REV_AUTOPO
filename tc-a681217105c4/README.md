@@ -45,6 +45,9 @@ before yours, copy all of it, and paste it over the current one.
 
 **Feature lines.** Each one starts with `TO BE CONFIRMED:` and shows only in preview.
 When Thompson Creek approves a line, delete `TO BE CONFIRMED: ` and customers will see it.
+A line appears when its feature earns the first or second key, so each customer sees two of
+the six. The third key opens the gift at once, and its line does not show. To check a line,
+choose **Start over** once the gift is unlocked, then try that feature first.
 
 **After the last day of the offer**, the page skips the gift box and opens on the window
 with `This offer has ended. You can still request a free estimate.` The estimate form keeps
@@ -93,9 +96,11 @@ who opens it sees the `Preview` bar.
 - [ ] 2. **Where step counts go**, or a decision to leave them off.
 - [ ] 3. **Offer terms, what "one" means, and the expiry date.** The same words on the page
   and the card.
-- [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek.
-- [ ] 5. **Final approval of the wording** on the page and the card, `Something didn't load.
-  Please try again.` included.
+- [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek's
+  legal team. Ask them two more things: does the form need a tick box (it has none now), and
+  does the privacy policy cover step counts that carry a card's code?
+- [ ] 5. **Final approval of the wording** on the page and the card from marketing or legal,
+  `gift`, `This one's on us` and `Something didn't load. Please try again.` included.
 - [ ] 6. **License line and phone number.**
 - [ ] 7. **A confirmed line for each window feature.**
 - [ ] 8. **Real window dimensions** for the 3D window. Until then it is drawn by eye.

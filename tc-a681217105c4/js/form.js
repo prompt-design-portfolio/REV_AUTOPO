@@ -49,7 +49,7 @@ export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    if (sending) return;
+    if (sending || !isOpen) return;
     const a = checkName(), b = checkPhone();
     if (!a || !b) { (a ? phone : name).focus(); return; }
     $('e-form').textContent = ''; $('f-call').hidden = !settings.phone;
@@ -92,6 +92,12 @@ export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
 
   $('close').addEventListener('click', () => close());
 
+  /* The second half of a double tap must not land on the form as it comes up (the same spot, a moment later), nor any tap on the form as it goes */
+  let last = null, tap = null;
+  addEventListener('pointerdown', e => { last = { x: e.clientX, y: e.clientY, at: e.timeStamp }; }, true);
+  const stray = e => e.detail > 0 && (isOpen ? !!tap && e.timeStamp - tap.at < 600 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 30 : sheet.contains(e.target));
+  for (const kind of ['mousedown', 'click']) addEventListener(kind, e => { if (stray(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+
   /* the phone's Back button closes the form and stays on the page: the open form has a step of its own */
   let stepping = false;   // our own step back is on its way
   const held = () => !!(history.state && history.state.form);
@@ -104,7 +110,7 @@ export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
 
   function open() {          // everything up to focus() must stay inside the tap
     if (isOpen) return;
-    isOpen = true; mark++;
+    isOpen = true; mark++; tap = last;
     sheet.classList.remove('leaving'); sheet.hidden = false; form.scrollTop = 0;
     (name.value.trim() && !complete(phone.value) ? phone : name).focus({ preventScroll: true });
     fit(); hold(); step('form_opened'); onOpen();

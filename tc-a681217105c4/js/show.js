@@ -3,7 +3,7 @@
 // never wait for 3D.
 const WINDOW = 'img/window-still.webp';
 const STOP = { open: 1150, tilt: 1500, glass: 1400, lock: 900, seal: 1200, grid: 1050 };   // when each part stops, ms
-const BOX_LIMIT = 3500, LIVE_LIMIT = 8000;   // after the tap: open with pictures; stay with pictures
+const BOX_LIMIT = 3500;   // after the tap: open with a picture
 
 const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'hold', 'quality'];
 
@@ -17,7 +17,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
   const say = (name, detail = {}) => (heard[name] || []).forEach(fn => fn(detail));
 
   let live = null, using = null, insets = { top: 0, right: 0, bottom: 0, left: 0 };
-  let boxIn = false, windowIn = false, busy = 0, screen = 'gift', endWait = null, swapUntil = Infinity, paused = false;
+  let boxIn = false, windowIn = false, busy = 0, screen = 'gift', endWait = null, paused = false, dark = false;
   let gotBox, gotWindow;
   const box = new Promise(r => { gotBox = r; }), win = new Promise(r => { gotWindow = r; });
 
@@ -77,7 +77,9 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     listen(made); made.setInsets(insets);
     await Promise.all([made.loadBox(), made.loadWindow()]); await lull();
     live = made; boxIn = windowIn = true;
+    for (const id of ['outer', 'lowe', 'space', 'inner', 'seal']) say('label', { id, show: false });      // the words belonged to the old window
     if (screen === 'gift') made.showGift(); else made.showWindow({ instant: true });
+    if (dark) made.dim();
     goLive(); gotBox(); gotWindow(); old.dispose(); canvas.remove();
     return true;
   }
@@ -89,7 +91,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     if (screen === 'gift' && using !== live && !busy) { live.showGift(); goLive(); }
   });
   const needBox = async () => { if (await came(loadBox)) say('boxReady'); else if (!await toPictures()) gotBox(); };      // no pictures either: nothing left to wait for
-  const loadWindow = () => live.loadWindow().then(() => { windowIn = true; gotWindow(); if (screen === 'window') swap(); });
+  const loadWindow = () => live.loadWindow().then(() => { windowIn = true; gotWindow(); swap(); });
 
   async function start(first) {
     screen = first;
@@ -104,9 +106,9 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     if (first === 'window') await came(loadBox);      // for starting over, which asks again if it did not come: the live window is worth keeping
     say('loaded');
   }
-  // the live window takes over from the picture, between movements
+  // the live window takes over from the picture whenever it comes: between movements, and not behind the offer or the form
   function swap() {
-    if (using === live || !live || busy || performance.now() > swapUntil) return;
+    if (using === live || !live || !windowIn || screen !== 'window' || busy || paused || dark) return;
     live.showWindow({ instant: true }); goLive();
   }
 
@@ -129,8 +131,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     } else {
       insets = next;
       await stills.open();
-      swapUntil = tapped + LIVE_LIMIT;
-      busy--; if (windowIn) swap();
+      busy--; swap();
     }
   }
 
@@ -138,7 +139,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     busy++;
     const at = await within(call('play', f), STOP[f] + (windowIn ? 2500 : 0), null);      // while the window is still on its way, its key comes on time all the same
     busy--;
-    if (using !== live && windowIn && screen === 'window') swap();
+    swap();
     return at && Number.isFinite(at.x) && Number.isFinite(at.y) ? at : middle();
   }
 
@@ -147,10 +148,10 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     skipOpen() { if (endWait) endWait(); else call('skipOpen'); },
     setInsets(i) { insets = i; call('setInsets', i); },
     setControl(f, v) { call('setControl', f, v); },
-    dim() { call('dim'); }, burst() { call('burst'); }, daylight() { call('daylight'); },
-    pause() { paused = true; call('pause'); }, resume() { paused = false; call('resume'); },
+    dim() { dark = true; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },
+    pause() { paused = true; call('pause'); }, resume() { paused = false; call('resume'); swap(); },
     reset() {
-      screen = 'gift'; swapUntil = Infinity; stills.showGift();
+      screen = 'gift'; dark = false; stills.showGift();
       if (live && boxIn) { live.reset(); live.showGift(); if (using !== live) goLive(); } else { using = stills; root.classList.remove('live'); if (live) needBox(); }
     },
     get middle() { return middle(); },

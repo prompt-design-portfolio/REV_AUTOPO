@@ -361,7 +361,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     const float = .062 * ease.out2(part(h, .30, .85)) * (1 - ease.in3(part(h, 1.00, 1.12)));
     if (op.instead) standIn(grow, float, h < .45);      // it rises from inside the box, then stands on its own shadow
     else { const who = win.root; who.visible = h > .05; who.position.y = float + .02 * (1 - part(h, .9, 1.1)); who.scale.set(1, Math.max(.03, grow), lerp(.22, 1, ease.inOut2(part(h, .22, .70)))); shineUp(1 - smooth(part(h, .24, .62)) * (1 - .16 * (1 - smooth(part(h, .66, .98)))), smooth(part(h, .36, .66))); T.v.turn = turn + 24 * Math.PI / 180 * (1 - ease.inOut3(part(h, .25, 1.0))); T.v.bob = float; }
-    if (op.instead && win.ready && h > 1.2) { op.instead = false; land(false); }
+    if (op.instead && win.ready && h > 1.2) { op.instead = false; land(false); finishOpen(); }
     once(7, 1.10, h, () => { cue('land'); emit('buzz', { ms: 28 }); nudge.t = 0; nudge.s = .010; });
     // the open box melts into the floor just before the window comes down on it
     if (h > .86) { fadeBox(1 - part(h, .86, 1.12)); if (h > 1.12) gift.root.visible = false; }
@@ -405,6 +405,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   // cross-fade through a soft veil: used by skip and by reduced motion
   let fading = null;
   function fade(down, middle, up = down) {
+    if (fading) { const f = fading; if (!f.half) f.middle(); f.done(); }      // a second one ends the first
     return new Promise(done => { fading = { t: 0, down, up, middle, done, half: false }; veil.colour.value.set(.86, .91, .96); invalidate(); });
   }
 
@@ -503,7 +504,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, SETTINGS[level].ratio)); renderer.setSize(w, h, false);
     const v = renderer.getDrawingBufferSize(new Vector2()); room.u.uRes.value.copy(v); rig.resize(w, h); rig.place();
-    if (mode !== 'none' && !manual && !stopped) { step(0); draw(); } invalidate();
+    if (mode !== 'none' && !manual) { step(0); draw(); } invalidate();
   }
 
   /* ---------- hands ---------- */

@@ -42,6 +42,7 @@ export default {
   // A line that starts with "TO BE CONFIRMED:" shows only while the page is in preview
   // (without those three words). Once a line is approved, delete "TO BE CONFIRMED: " and it
   // shows to customers too. An empty line shows nothing.
+  // A line appears with the first and second key a customer earns, not with the third.
   features: {
     open:  "TO BE CONFIRMED: Raise the bottom sash for a breeze.",
     tilt:  "TO BE CONFIRMED: The sash tilts in, so you clean the outside from inside.",

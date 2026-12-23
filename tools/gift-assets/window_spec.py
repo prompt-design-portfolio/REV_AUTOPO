@@ -16,6 +16,12 @@ the numbers do not fit together, for example two sashes thicker than the frame.
 After that run --bake. The finished window is always 0.80 wide in the scene. How
 far each part may move is worked out at the bottom of this file and written into
 the model itself, on its top node, so the page can read it from there.
+
+Last, put the new window on the page. From the repository's first folder:
+  sh tools/gift-assets/pack.sh build/raw tc-a681217105c4
+  node tools/gift-assets/make-pictures.cjs tc-a681217105c4
+The second line redraws every still picture. In js/stage/index.js, set STILL to
+1.608 times the new height divided by the new width. Do not commit build/raw.
 """
 
 REAL_INCHES = {

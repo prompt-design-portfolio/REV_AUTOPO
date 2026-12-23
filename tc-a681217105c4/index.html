@@ -124,7 +124,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  g.done=function(){g.whole=true;r.classList.remove('lost');try{sessionStorage.removeItem(KEY)}catch(e){}};
  if(r.dataset.screen==='window')wait();else if(before==='tap'){tap();wait()}
  d.addEventListener('click',function(e){if(g.failed||r.dataset.screen!=='gift'||!e.target.closest||!e.target.closest('#open,#scene'))return;
-  wait();if(!g.ready&&!g.tap)tap()});
+  wait();if(!g.tap){if(g.ready)g.tap=1;else tap()}});
  w.addEventListener('error',function(e){if(!g.ready&&/\/js\/(?!config)/.test(e.filename||''))g.lost()});
 })(document,window);
 </script>
