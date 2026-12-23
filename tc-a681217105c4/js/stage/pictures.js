@@ -1,5 +1,5 @@
 // The same stage without 3D: pictures made ahead of time from the same models. Same calls, same messages.
-// img/still/set.json says which pictures exist: { w, h, open: n, features: { open: n, ... }, spots: { open: [x, y], ... } }
+// img/still/set.json says which pictures exist: { w, h, open: how many gift-00 pictures, features: { open: n, ... }, spots: { open: [x, y], ... } }
 const here = path => new URL('../../img/still/' + path, import.meta.url).href;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const STOP = { open: 1.15, tilt: 1.5, glass: 1.4, lock: .9, seal: 1.2, grid: 1.05 };
@@ -14,7 +14,7 @@ const OPEN = [[.02, 'crouch'], [.25, 'breath'], [.25, 'knock'], [.43, 'knock'], 
 export async function createPictures({ canvas, reducedMotion = false } = {}) {
   const listeners = {}, emit = (n, d = {}) => (listeners[n] || []).forEach(f => f(d));
   const frame = document.createElement('div'); frame.className = 'still-stage'; frame.setAttribute('aria-hidden', 'true');
-  frame.innerHTML = '<div class="still-room still-night"></div><div class="still-room still-day"></div><canvas></canvas><div class="still-dark"></div>';
+  frame.innerHTML = '<div class="still-room still-day"></div><canvas></canvas><div class="still-dark"></div>';
   canvas.replaceWith(frame);
   const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark');
   let set = { w: 780, h: 1000, open: 0, features: {}, spots: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [];
@@ -47,12 +47,12 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   let skipping = null;
   return {
     kind: 'pictures',
-    loadBox: () => get('gift').then(() => {}), loadWindow: () => get('window').then(() => { many('open', set.open); emit('windowReady'); }),
+    loadBox: () => get('gift').then(() => {}), loadWindow: () => get('window').then(() => { many('gift', set.open); emit('windowReady'); }),
     setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; draw(); },
     async showGift() { mode = 'gift'; run++; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
     async showWindow() { mode = 'window'; run++; day.classList.add('on'); show(await get('window')); },
     async open() {
-      if (mode !== 'gift') return; mode = 'opening'; const id = ++run, frames = await Promise.race([many('open', set.open), wait(2400).then(() => [])]), good = frames.length > 0 && frames.every(Boolean);
+      if (mode !== 'gift') return; mode = 'opening'; const id = ++run, frames = await Promise.race([many('gift', set.open), wait(2400).then(() => [])]), good = frames.length > 0 && frames.every(Boolean);
       if (reducedMotion || !good) { emit('windowInView'); day.classList.add('on'); emit('cue', { name: 'pop' }); await fade(await get('window'), reducedMotion ? 400 : 600); mode = 'window'; return; }
       cues(OPEN, id); const skipped = new Promise(r => (skipping = r));
       const t0 = performance.now(), dur = 2400, from = .95; let shown = false;
