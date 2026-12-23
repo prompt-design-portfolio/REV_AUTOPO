@@ -84,12 +84,17 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const giftP = { p: null }, winP = { p: null };
   function loadBox() {
     return giftP.p ||= (async () => {
-      const [gltf, ao, linen, tag] = await Promise.all([loader.loadAsync(here('models/gift.glb')), optional(picture('textures/gift-ao.webp')), optional(picture('textures/linen-n.webp', false, 9)), optional(picture('textures/tag.webp', true))]);
+      const [gltf, ao, linen, rough, tag, weave] = await Promise.all([
+        loader.loadAsync(here('models/gift.glb')), optional(picture('textures/gift-ao.webp')), optional(picture('textures/linen-n.webp', false, 1 / .18)),
+        optional(picture('textures/linen-r.webp', false, 1 / .18)), optional(picture('textures/tag.webp', true)), optional(picture('textures/satin-n.webp', false, 1 / .056))
+      ]);
       if (ao) ao.channel = 1;
-      const mats = look.giftMaterials({ ao, paperNormal: linen, tag });
+      const mats = look.giftMaterials({ ao, paperNormal: linen, paperRough: rough, satinNormal: weave, tag });
       const n = dress(gltf.scene, mats);
       Object.assign(gift, { ready: true, root: new Group(), n, mats, box: new Box3() });
       gift.root.add(gltf.scene); scene.add(gift.root);
+      // drawn in a fixed order: walls, then the light, then the lid, so the light never cuts a hard line across the lid as it flies
+      Object.values(mats).forEach(m => (m.transparent = true)); gltf.scene.traverse(o => { if (o.isMesh) o.renderOrder = 1; }); n.lid.traverse(o => { if (o.isMesh) o.renderOrder = 17; });
       gift.base = new Box3().setFromObject(n.box_base || gltf.scene);
       gift.lidY = n.lid.position.y; gift.lidX = n.lid.position.x; gift.lidZ = n.lid.position.z;
       gift.all = new Box3().setFromObject(gltf.scene);
@@ -112,7 +117,10 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       const box = o => new Box3().setFromObject(o);
       const low = box(n.sash_lower), up = box(n.sash_upper), all = box(gltf.scene);
       const rest = {}; for (const k of ['sash_lower', 'sash_upper', 'igu', 'latch_L', 'latch_R', 'lower_glass_outer', 'lower_lowe', 'lower_spacer', 'lower_glass_inner']) if (n[k]) rest[k] = n[k].position.clone();
-      Object.assign(win, { root, n, mats, low, up, all, rest, squash: keyOf(n.bulb_seal, 'squash'), travel: (up.min.y - low.min.y) * .82 });
+      // how far each part may go: written on the model when it was built, so new dimensions need no change here
+      const can = { openTravel: .364, leverOpen: 1.885, latchSlide: .0176, tiltMax: .8727, ...(n.win?.userData || {}) };
+      Object.assign(win, { root, n, mats, low, up, all, rest, can, squash: keyOf(n.bulb_seal, 'squash'), travel: can.openTravel, lean: Math.min(.80, can.tiltMax - .06), line: look.makeLine((low.max.x - low.min.x) * 1.0) });
+      win.line.mesh.position.set((low.min.x + low.max.x) / 2, low.min.y + .012, low.max.z + .004); root.add(win.line.mesh);
       lightRooms('day');
       if (renderer.compileAsync) await renderer.compileAsync(root, rig.cam, scene).catch(() => {});
       Object.values(mats).forEach(m => m.aoMap && renderer.initTexture(m.aoMap));
@@ -131,16 +139,17 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     const { n, rest } = win, v = T.v; if (!n) return;
     n.sash_lower.position.y = rest.sash_lower.y + v.lowY; n.sash_upper.position.y = rest.sash_upper.y - v.upY;
     n.sash_lower_tilt.rotation.x = v.tilt;
-    if (n.lock_lever_L) n.lock_lever_L.rotation.y = -v.lock * 2.4;
-    if (n.lock_lever_R) n.lock_lever_R.rotation.y = v.lock * 2.4;
-    if (n.latch_L) n.latch_L.position.x = rest.latch_L.x + v.latch * .012;
-    if (n.latch_R) n.latch_R.position.x = rest.latch_R.x - v.latch * .012;
+    if (n.lock_lever_L) n.lock_lever_L.rotation.y = -v.lock * win.can.leverOpen;
+    if (n.lock_lever_R) n.lock_lever_R.rotation.y = v.lock * win.can.leverOpen;
+    if (n.latch_L) n.latch_L.position.x = rest.latch_L.x + v.latch * win.can.latchSlide;
+    if (n.latch_R) n.latch_R.position.x = rest.latch_R.x - v.latch * win.can.latchSlide;
     const put = (k, e, z) => { const o = n[k]; if (!o) return; o.position.z = rest[k].z + e * z; o.scale.setScalar(1 - .035 * clamp(e * 3)); };
     put('lower_glass_outer', v.e1, .13); put('lower_lowe', v.e2, .235); put('lower_spacer', v.e3, .34); put('lower_glass_inner', v.e4, .46);
     const g0 = win.mats.glass.userData.u; g0.uHaze.value = lerp(.05, .13, v.e1); g0.uShine.value = lerp(.8, 1.15, v.e1);
     if (n.lower_lowe) win.mats.lowe.userData.u.uShow.value = .12 + clamp(v.e2 * 2) * .88;
     win.squash(v.seal);
     win.mats.seal.emissiveIntensity = v.sealGlow;
+    win.line.power.value = v.sealGlow * smooth(part(v.seal, .2, 1)) * smooth(part(v.lowY, .03, 0)); win.line.mesh.visible = win.line.power.value > .01;
     const g = win.mats.grid.userData.u; g.uWipe.value = v.wipe; g.uWipeGlow.value = v.wipeGlow;
     win.root.rotation.y = v.turn;
   }
@@ -152,7 +161,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     open: () => ({ yaw: 24, pitch: 6, margin: .90, points: frame() }),
     tilt: () => { const h = win.low.max.y - win.low.min.y; return { yaw: 48, pitch: 14, margin: .93, points: [...frame(), [win.low.min.x, win.low.min.y + h * .72, h * .80], [win.low.max.x, win.low.min.y + h * .72, h * .80]] }; },
     glass: () => { const b = win.low, h = b.max.y - b.min.y; return { yaw: 58, pitch: 14, margin: .92, points: corners(b.min.x, b.min.y + h * .02, 0, b.max.x, b.max.y - h * .02, .50) }; },
-    lock: () => { const y = win.low.max.y; return { yaw: 16, pitch: 27, margin: .94, points: corners(win.low.min.x * .60, y - .10, .02, win.low.max.x * .60, y + .10, .06) }; },
+    lock: () => { const y = win.low.max.y - .012; return { yaw: 47, pitch: 33, margin: .97, points: corners(-.20, y - .03, -.02, .20, y + .03, .05) }; },
     seal: () => ({ yaw: 38, pitch: 17, margin: .95, points: corners(win.all.min.x * .55, 0, 0, win.all.max.x, .27, .06) }),
     grid: () => { const b = win.up; return { yaw: 14, pitch: 4, margin: .95, points: corners(b.min.x, b.min.y, 0, b.max.x, b.max.y, .02) }; },
     unlock: () => ({ yaw: 13, pitch: 4, margin: .84, points: frame() })
@@ -170,7 +179,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   let active = null, pending = null;
   const F = {
     open: { stop: 1.15, keep: ['lock'], run() { T.to('lock', 1, { at: 0, dur: .30, curve: ease.inOut2 }).to('lowY', win.travel, { at: .35, dur: .80, curve: ease.glide }); say(.04, 'lock_open'); say(.34, 'slide'); say(1.13, 'seat'); settle('lowY', 1.15, win.travel, .006); } },
-    tilt: { stop: 1.50, keep: ['lock', 'lowY'], run() { T.to('lock', 1, { at: 0, dur: .26, curve: ease.inOut2 }).to('lowY', .055, { at: .10, dur: .38, curve: ease.inOut2 }).to('latch', 1, { at: .34, dur: .20, curve: ease.out3 }).to('tilt', .86, { at: .55, dur: .95, curve: ease.swing }); say(.03, 'lock_open'); say(.36, 'unlatch'); say(.55, 'tilt'); settle('tilt', 1.50, .82, -.035); } },
+    tilt: { stop: 1.50, keep: ['lock', 'lowY'], run() { T.to('lock', 1, { at: 0, dur: .26, curve: ease.inOut2 }).to('lowY', .055, { at: .10, dur: .38, curve: ease.inOut2 }).to('latch', 1, { at: .34, dur: .20, curve: ease.out3 }).to('tilt', win.lean + .04, { at: .55, dur: .95, curve: ease.swing }); say(.03, 'lock_open'); say(.36, 'unlatch'); say(.55, 'tilt'); settle('tilt', 1.50, win.lean, -.035); } },
     glass: { stop: 1.40, run() { ['e1', 'e2', 'e3', 'e4'].forEach((k, i) => { T.to(k, 1, { at: .40 + i * .20, dur: .42, curve: ease.out3 }); say(.42 + i * .20, 'glass' + (i + 1)); T.call(.52 + i * .20, () => (labels.shown = i + 1)); }); } },
     lock: { stop: .90, keep: ['lock'], run() { T.to('lock', 1, { at: .05, dur: .40, curve: ease.inOut3 }).to('lock', 0, { at: .50, dur: .40, curve: ease.snap }); say(.08, 'lock_open'); say(.80, 'lock_snap'); T.call(.83, () => { nudge.t = 0; nudge.s = .0035; }); } },
     seal: { stop: 1.20, keep: ['lock', 'lowY'], run() { T.to('lock', 1, { at: 0, dur: .22, curve: ease.inOut2 }).to('lowY', .20, { at: .10, dur: .45, curve: ease.inOut3 }).to('sealGlow', .55, { at: .30, dur: .35 }).to('lowY', .014, { at: .58, dur: .42, curve: ease.in2 }).to('lowY', 0, { at: 1.0, dur: .20, curve: ease.out3 }).to('seal', 1, { at: .98, dur: .22, curve: ease.out3 }).to('sealGlow', 1.5, { at: 1.0, dur: .20 }).to('sealGlow', .85, { at: 1.3, dur: .7 }); say(.10, 'slide', { gain: .5 }); say(1.0, 'seal'); T.call(.40, () => (labels.shown = 1)); } },
@@ -207,7 +216,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     return new Promise(done => { pending = { name, done }; T.call(f.stop, payUp); });
   }
   const END = {
-    open: () => ({ lock: 1, lowY: win.travel }), tilt: () => ({ lock: 1, latch: 1, lowY: .055, tilt: .82 }), glass: () => ({ e1: 1, e2: 1, e3: 1, e4: 1 }),
+    open: () => ({ lock: 1, lowY: win.travel }), tilt: () => ({ lock: 1, latch: 1, lowY: .055, tilt: win.lean }), glass: () => ({ e1: 1, e2: 1, e3: 1, e4: 1 }),
     lock: () => ({ lock: 0 }), seal: () => ({ seal: 1, sealGlow: .85 }), grid: () => ({ wipe: 2 })
   };
   // sliders and switches, once the gift is unlocked
@@ -216,7 +225,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (active !== name) { payUp(); T.clear(); T.v.wipe = 2; home(.3); active = name; rig.to(shots[name](), .6); }
     const go = (k, to, dur = .16) => { T.clear([k]); T.to(k, to, { dur, curve: ease.out2 }); };
     if (name === 'open') { go('lock', 1); go('lowY', x * win.travel); }
-    if (name === 'tilt') { go('lock', x > 0 ? 1 : 0); go('latch', x > 0 ? 1 : 0); go('lowY', x > 0 ? .055 : 0); go('tilt', x * .82); }
+    if (name === 'tilt') { go('lock', x > 0 ? 1 : 0); go('latch', x > 0 ? 1 : 0); go('lowY', x > 0 ? .055 : 0); go('tilt', x * win.lean); }
     if (name === 'glass') { [1, 2, 3, 4].forEach(i => go('e' + i, clamp(x * 1.6 - (i - 1) * .2))); labels.shown = x > .12 ? 9 : 0; }
     if (name === 'lock') { T.clear(['lock']); T.to('lock', x > .5 ? 0 : 1, { dur: .4, curve: x > .5 ? ease.snap : ease.inOut3 }); if (x > .5) say(.32, 'lock_snap'); else say(.02, 'lock_open'); }
     if (name === 'seal') { go('lock', x < 1 ? 1 : 0); go('lowY', (1 - x) * .20); go('seal', smooth(part(x, .9, 1))); go('sealGlow', .6 + x * .3); labels.shown = 9; }
@@ -275,7 +284,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (all) rig.to(shots.home(), 0);
     invalidate();
   }
-  const DAYKEY = 1.9;
+  const DAYKEY = 2.3, GIFTKEY = 1.5;
   function finishOpen() { if (op.done) { const d = op.done; op.done = null; d(); } }
   const once = (n, at, t, fn) => { if (t >= at && op.said < n) { op.said = n; fn(); } };
 
@@ -309,8 +318,8 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     once(2, .05, h, () => { cue('swell'); emit('windowInView'); });
     // lid
     const u = part(h, 0, .62); n.lid.visible = u < 1;
-    n.lid.position.set(gift.lidX - 1.05 * h - .5 * h * h, gift.lidY + 4.3 * h - 1.9 * h * h, gift.lidZ - 1.15 * h);
-    n.lid.rotation.set(-3.4 * h - 1.2 * h * h, 1.1 * h, 2.5 * h);
+    n.lid.position.set(gift.lidX - .95 * h - .5 * h * h, gift.lidY + 3.9 * h - 1.5 * h * h, gift.lidZ - 1.30 * h);
+    n.lid.rotation.set(2.5 * h + 1.0 * h * h, 1.2 * h, 2.2 * h);      // the top turns toward the visitor, so the bow is seen coming undone
     const rel = ease.out3(part(h, 0, .22)); gift.release(rel); gift.tails.forEach(s => s(rel)); gift.sway.forEach((s, i) => s(Math.sin(h * 16 + i * 2) * .9));
     gift.seam.power.value = 1.1 * (1 - part(h, 0, .18)); gift.seam.group.visible = h < .18;
     gift.root.scale.set(1, 1, 1); gift.root.rotation.set(0, 0, 0); gift.root.position.y = 0;
@@ -377,7 +386,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   /* ---------- showing things ---------- */
   function showGift() {
     mode = 'gift'; active = null; Object.assign(op, { on: false, breath: false, froze: false, hit: null, done: null }); box.t = 0; T.clear();
-    T.set({ ...REST, wipe: 2, day: 0, dim: 0, halo: 0, envLight: 1, keyLight: .9, turn: 0 });
+    T.set({ ...REST, wipe: 2, day: 0, dim: 0, halo: 0, envLight: 1, keyLight: GIFTKEY, turn: 0 });
     scene.environment = env.gift.texture; if (win.root) win.root.visible = false; if (still) still.visible = false;
     if (gift.ready) { const n = gift.n; gift.root.visible = true; ['wall_front', 'wall_back', 'wall_left', 'wall_right'].forEach(k => n[k].rotation.set(0, 0, 0)); gift.release(0); gift.tails.forEach(s => s(0)); poseGift({}); rig.kick.push = 1; rig.release(true); rig.to(shots.gift(), 0); }
     paper.hide(); beam.mesh.visible = halo.mesh.visible = veil.mesh.visible = false; labels.shown = 0; placeLabels(); invalidate();
@@ -403,7 +412,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (fading) { const f = fading; f.t += dt; veil.mesh.visible = true; if (f.t < f.down) veil.alpha.value = f.t / f.down; else { if (!f.half) { f.half = true; f.middle(); } veil.alpha.value = 1 - clamp((f.t - f.down) / f.up); if (f.t >= f.down + f.up) { veil.mesh.visible = false; veil.colour.value.set(1, 1, 1); fading = null; f.done(); } } }
     rig.step(dt);
     if (win.root?.visible) poseWindow();
-    const v = T.v; room.u.uDay.value = v.day; room.u.uDim.value = v.dim; scene.environmentIntensity = v.envLight; key.intensity = v.keyLight;
+    const v = T.v; room.cast.material.opacity = lerp(.05, .20, v.day) * (1 - v.dim * .7); room.u.uDay.value = v.day; room.u.uDim.value = v.dim; scene.environmentIntensity = v.envLight; key.intensity = v.keyLight;
     room.u.uGlow.value = op.on ? halo.power.value * .9 : v.halo;
     // contact shadows
     const f = room.u, spread = op.on && op.hit !== null ? smooth(part(op.t - op.hit, .34, .74)) : 0, sunk = op.on && op.hit !== null ? part(op.t - op.hit, 1.0, 1.3) : 0;
@@ -493,6 +502,6 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     stats: () => ({ fps: Math.round(average()), level, drawCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: renderer.getPixelRatio(), windowReady: win.ready }),
     dispose() { stopped = true; cancelAnimationFrame(raf); seen.disconnect(); document.removeEventListener('visibilitychange', onHide); renderer.dispose(); },
     // for tests and for making the picture version: move time by hand
-    _: { cutout(on) { room.wall.visible = room.cast.visible = !on; room.u.uCut.value = on ? 1 : 0; renderer.setClearAlpha(on ? 0 : 1); }, advance(dt, n = 1) { for (let i = 0; i < n; i++) step(dt); draw(); }, setLevel, rig, T, win, gift, scene, renderer, room, key, op, shots, get mode() { return mode; } }
+    _: { cutout(on) { room.wall.visible = room.cast.visible = !on; room.u.uCut.value = on ? 1 : 0; renderer.setClearAlpha(on ? 0 : 1); }, advance(dt, n = 1) { for (let i = 0; i < n; i++) step(dt); draw(); }, draw, setLevel, rig, T, win, gift, scene, renderer, room, key, op, shots, get mode() { return mode; } }
   };
 }

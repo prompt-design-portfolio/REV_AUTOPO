@@ -121,27 +121,29 @@ function shell(scene, top, side, bottom) {
 }
 export function giftStudio() {
   const s = new Scene();
-  shell(s, new Color(.045, .075, .14), new Color(.018, .040, .088), new Color(.010, .022, .050));
-  panel(s, 6.5, 4.2, '#ffffff', 5.2, -5.5, 6.5, 5.0);      // big soft key, upper left
-  panel(s, 1.5, 7.0, '#dfeaff', 5.5, 7.5, 2.0, 2.5);       // tall strip on the right edge
-  panel(s, 9.0, 1.0, '#ffffff', 2.2, 0, 8.2, -2.5);        // hair light
-  panel(s, 2.0, 5.0, '#b7e86a', 3.0, -7.0, 1.0, -5.5);     // green rim, behind left
-  panel(s, 2.0, 5.0, '#a6dc55', 2.4, 7.0, .5, -6.5);       // green rim, behind right
-  panel(s, 5.0, 1.0, '#bcd2ff', .9, 0, -1.5, 8.5);         // low front fill
+  shell(s, new Color(.060, .100, .180), new Color(.030, .060, .125), new Color(.014, .030, .066));
+  panel(s, 6.5, 4.6, '#fff9ee', 7.0, -5.2, 6.2, 5.6);      // big soft key, upper left
+  panel(s, 5.5, 3.4, '#eef4ff', 1.9, 3.8, 1.8, 8.0);       // broad low fill in front, so the tag reads white
+  panel(s, 1.3, 7.0, '#e6eeff', 9.0, 7.6, 2.2, 1.6);       // tall strip on the right edge
+  panel(s, 9.0, 1.0, '#ffffff', 4.0, 0, 8.4, -2.0);        // hair light
+  panel(s, 2.6, 5.5, '#c9defa', 2.4, -7.0, 1.2, -5.0);     // cool rims from behind: green here would turn blue paper teal
+  panel(s, 2.6, 5.5, '#c9defa', 2.0, 7.0, .8, -6.0);
+  panel(s, 3.2, 1.6, '#ffffff', 2.6, .6, -1.6, 8.6);       // low panel in front, so the upright ribbon has something to catch
   return s;
 }
 export function daylightStudio() {
   const s = new Scene();
-  shell(s, new Color(.92, .95, 1.0), new Color(.52, .60, .70), new Color(.44, .43, .41));
+  // darker toward the camera than overhead, so white parts are drawn by their edges and never go flat
+  shell(s, new Color(.78, .84, .92), new Color(.36, .43, .53), new Color(.30, .31, .33));
   // a tall paned window to the upper left: this is what the glass and vinyl reflect
   for (const [x, y] of [[-1.15, 1.35], [1.15, 1.35], [-1.15, -1.35], [1.15, -1.35]]) {
-    const g = new Group(); const m = new Mesh(new PlaneGeometry(2.05, 2.45), new MeshBasicMaterial({ color: new Color(1, .985, .95).multiplyScalar(6.2), side: DoubleSide, toneMapped: false }));
-    m.position.set(x, y, 0); g.add(m); g.position.set(-6.2, 3.6, 5.4); g.lookAt(0, 0, 0); s.add(g);
+    const g = new Group(); const m = new Mesh(new PlaneGeometry(2.05, 2.45), new MeshBasicMaterial({ color: new Color(1, .985, .95).multiplyScalar(8.5), side: DoubleSide, toneMapped: false }));
+    m.position.set(x, y, 0); g.add(m); g.position.set(-7.4, 4.2, 3.4); g.lookAt(0, 0, 0); s.add(g);
   }
-  panel(s, 2.4, 7.0, '#dcebff', 2.6, 8.0, 2.4, 1.5);       // cool fill from the right
-  panel(s, 8.0, 4.0, '#eaf3ff', 1.7, 0, 5.0, -8.0);        // sky behind
-  panel(s, 5.5, 1.8, '#20344f', 1.0, 1.5, .2, 8.8);        // a dark card in front, so white edges read
-  panel(s, 1.2, 6.0, '#1d3350', 1.0, 5.2, 1.0, 7.0);
+  panel(s, 1.6, 7.0, '#e4f0ff', 3.2, 8.2, 2.4, -.5);       // cool strip from the right edge
+  panel(s, 8.0, 3.0, '#eaf3ff', 1.6, 0, 6.0, -7.4);        // sky behind
+  panel(s, 6.5, 2.6, '#223a5c', .55, 1.0, -.4, 8.8);       // a dark card in front
+  panel(s, 1.6, 6.0, '#1d3350', .5, 5.6, 1.0, 6.6);
   return s;
 }
 // the hush before the unlock: a dark room, light only from behind and above, so every edge is drawn in light
@@ -199,14 +201,27 @@ function coating() {
   m.roughness = .16; m.envMapIntensity = 1.5;
   return m;
 }
+// a soft light close by: faces nearer the upper left are brighter than faces at the lower right, so large flat sides never look like paint
+const NEAR = 'float nearK = smoothstep(-.75, .95, dot(vW - uNearAt, vec3(-.46, .84, .29))); ';
+function near(m, low, high, x = 0, y = .35) {
+  const u = { uNearAt: { value: new Vector3(x, y, 0) }, uNear: { value: new Vector2(low, high) } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform vec3 uNearAt; uniform vec2 uNear;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + NEAR + 'diffuseColor.rgb *= mix(uNear.x, uNear.y, nearK);');
+  };
+  return m;
+}
 // satin: cloth glow, a woven streak, and a glint that can be sent across it
 function satin(maps) {
-  const m = new MeshPhysicalMaterial({ color: c('#7fbd2e'), roughness: .44, metalness: 0, sheen: .55, sheenColor: c('#d9f5a0'), sheenRoughness: .38, envMapIntensity: 1.0, side: DoubleSide, ...maps });
-  m.userData.u = { uGlint: { value: -2 }, uGlintPower: { value: 1 } };
+  const m = new MeshPhysicalMaterial({ color: c('#8dc640'), roughness: .38, metalness: 0, sheen: .26, sheenColor: c('#dcf7a4'), sheenRoughness: .40, anisotropy: .35, envMapIntensity: 1.0, side: FrontSide, ...maps });
+  m.userData.u = { uGlint: { value: -2 }, uGlintPower: { value: 1 }, uNearAt: { value: new Vector3(0, .35, 0) }, uNear: { value: new Vector2(.74, 1.06) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uGlint; uniform float uGlintPower;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uGlint; uniform float uGlintPower; uniform vec3 uNearAt; uniform vec2 uNear;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n' + NEAR + 'diffuseColor.rgb *= mix(uNear.x, uNear.y, nearK);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat gl = dot(vW, normalize(vec3(.72, .55, .42))) - uGlint; totalEmissiveRadiance += vec3(.82, .95, .55) * uGlintPower * (exp(-gl * gl / .0016) * .85 + exp(-gl * gl / .012) * .22);');
   };
   return m;
@@ -229,12 +244,12 @@ function gridBars(ao) {
 export function windowMaterials({ ao }) {
   const a = ao ? { aoMap: ao, aoMapIntensity: 1 } : {};
   return {
-    vinyl: new MeshStandardMaterial({ color: c('#f2f1ed'), roughness: .36, envMapIntensity: 1, ...a }),
-    vinyl_bead: new MeshStandardMaterial({ color: c('#eeede8'), roughness: .32, ...a }),
-    gasket: new MeshStandardMaterial({ color: c('#2b2f33'), roughness: .7, ...a }),
-    pile: new MeshStandardMaterial({ color: c('#a9acab'), roughness: .95, ...a }),
-    metal_track: new MeshStandardMaterial({ color: c('#75797c'), roughness: .5, metalness: .6, ...a }),
-    metal_spacer: new MeshStandardMaterial({ color: c('#b9bfc4'), roughness: .3, metalness: .95 }),
+    vinyl: near(new MeshStandardMaterial({ color: c('#f2f1ed'), roughness: .36, envMapIntensity: 1, ...a }), .84, 1.02, 0, .62),
+    vinyl_bead: near(new MeshStandardMaterial({ color: c('#eeede8'), roughness: .32, ...a }), .84, 1.02, 0, .62),
+    gasket: new MeshStandardMaterial({ color: c('#5a6064'), roughness: .7, ...a }),
+    pile: new MeshStandardMaterial({ color: c('#dcdcd8'), roughness: .95, ...a }),
+    metal_track: new MeshStandardMaterial({ color: c('#a5a8a8'), roughness: .5, metalness: .25, ...a }),
+    metal_spacer: new MeshStandardMaterial({ color: c('#c9cdce'), roughness: .45, metalness: .35 }),
     hardware: new MeshStandardMaterial({ color: c('#f0eee8'), roughness: .24, ...a }),
     seal: new MeshStandardMaterial({ color: c('#d9d8d2'), roughness: .8, emissive: c('#8dc640'), emissiveIntensity: 0 }),
     grid: gridBars({}),
@@ -242,15 +257,15 @@ export function windowMaterials({ ao }) {
     lowe: coating()
   };
 }
-export function giftMaterials({ ao, paperNormal, tag }) {
+export function giftMaterials({ ao, paperNormal, paperRough, satinNormal, tag }) {
   const a = ao ? { aoMap: ao, aoMapIntensity: 1 } : {};
-  const n = paperNormal ? { normalMap: paperNormal, normalScale: new Vector2(.55, .55) } : {};
+  const n = paperNormal ? { normalMap: paperNormal, normalScale: new Vector2(.40, .40) } : {}, rough = paperRough ? { roughnessMap: paperRough, roughness: 1 } : { roughness: .6 };
   return {
-    paper: new MeshStandardMaterial({ color: c('#0a4fa6'), roughness: .52, envMapIntensity: 1.05, ...n, ...a }),
-    paper_in: new MeshStandardMaterial({ color: c('#0b3f86'), roughness: .8, side: DoubleSide, ...a }),
-    board: new MeshStandardMaterial({ color: c('#d8d2c4'), roughness: .85, ...a }),
-    ribbon: satin(a),
-    tag_card: new MeshStandardMaterial({ color: tag ? 0xffffff : c('#fbfaf6'), map: tag || null, roughness: .55 }),
+    paper: near(new MeshStandardMaterial({ color: c('#0c56b2'), envMapIntensity: 1.1, ...rough, ...n, ...a }), .56, 1.14),
+    paper_in: new MeshStandardMaterial({ color: c('#0b3f86'), roughness: .8, ...n, ...a }),
+    board: new MeshStandardMaterial({ color: c('#a3b0be'), roughness: .85, ...a }),
+    ribbon: satin({ ...a, ...(satinNormal ? { normalMap: satinNormal, normalScale: new Vector2(.20, .20) } : {}) }),
+    tag_card: new MeshStandardMaterial({ color: tag ? 0xffffff : c('#fbfaf6'), map: tag || null, roughness: .5, emissive: 0xffffff, emissiveMap: tag || null, emissiveIntensity: tag ? .16 : 0 }),
     tag_edge: new MeshStandardMaterial({ color: c('#f3f1ea'), roughness: .7 }),
     string: new MeshStandardMaterial({ color: c('#e9e4d4'), roughness: .85 })
   };
@@ -270,11 +285,19 @@ export function makeSeam(w, d, y) {
   for (const [len, x, z, ry] of [[w, 0, d / 2, 0], [w, 0, -d / 2, Math.PI], [d, w / 2, 0, Math.PI / 2], [d, -w / 2, 0, -Math.PI / 2]]) {
     const m = new Mesh(new PlaneGeometry(len * 1.05, .34), mat); m.position.set(x * 1.012, y, z * 1.012); m.rotation.y = ry; g.add(m);
   }
+  mat.uniforms.uColour.value.set('#fbff78');
   g.renderOrder = 20; g.children.forEach(m => (m.renderOrder = 20));
   return { group: g, power: mat.uniforms.uPower };
 }
+// a line of light where the sash meets the seal
+export function makeLine(w) {
+  const mat = glowMat('float up = (vUv.y - .5) * 2.0; float ends = smoothstep(0.0, .10, vUv.x) * smoothstep(0.0, .10, 1.0 - vUv.x); float a = (exp(-up * up * 420.0) * .95 + exp(-abs(up) * 7.0) * .30 * (1.0 - abs(up))) * ends * uPower; gl_FragColor = vec4(uColour * a, 1.0);');
+  mat.uniforms.uColour.value.set('#b9ee5a');
+  const m = new Mesh(new PlaneGeometry(w, .16), mat); m.renderOrder = 21; m.visible = false;
+  return { mesh: m, power: mat.uniforms.uPower };
+}
 export function makeHalo(size = 2.6) {
-  const mat = glowMat('float r = length(vUv - .5) * 2.0; float a = pow(max(0.0, 1.0 - r), 2.4) * uPower; gl_FragColor = vec4(uColour * a, 1.0);');
+  const mat = glowMat('float r = length(vUv - .5) * 2.0; float a = pow(max(0.0, 1.0 - r), 2.4) * smoothstep(.34, .54, vUv.y) * uPower; gl_FragColor = vec4(uColour * a, 1.0);');   // gone before it reaches the floor
   const m = new Mesh(new PlaneGeometry(size, size), mat); m.renderOrder = 15;
   return { mesh: m, power: mat.uniforms.uPower, colour: mat.uniforms.uColour };
 }
