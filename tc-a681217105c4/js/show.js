@@ -1,0 +1,153 @@
+// Runs the picture behind the interface. Normally that is the live 3D stage. If the stage is late or
+// cannot run, still pictures take its place with the same calls, so the game, the gift and the form
+// never wait for 3D.
+const WINDOW = 'img/window-still.webp';
+const STOP = { open: 1150, tilt: 1500, glass: 1400, lock: 900, seal: 1200, grid: 1050 };   // when each part stops, ms
+const BOX_LIMIT = 3500, LIVE_LIMIT = 8000;   // after the tap: open with pictures; stay with pictures
+
+const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'hold', 'quality'];
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// a promise that cannot hang the page
+const within = (promise, ms, fallback) => Promise.race([Promise.resolve(promise).catch(() => fallback), sleep(ms).then(() => fallback)]);
+
+export function createShow({ canvas, scene, root, reduced, debug }) {
+  const heard = {};
+  const on = (name, fn) => { (heard[name] = heard[name] || []).push(fn); };
+  const say = (name, detail = {}) => (heard[name] || []).forEach(fn => fn(detail));
+
+  let live = null, using = null, insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let boxIn = false, windowIn = false, busy = 0, screen = 'gift', endWait = null, swapUntil = Infinity, paused = false;
+  let gotBox, gotWindow;
+  const box = new Promise(r => { gotBox = r; }), win = new Promise(r => { gotWindow = r; });
+
+  /* ---- still pictures ---- */
+  let still = null;
+  const middle = () => ({ x: (insets.left + innerWidth - insets.right) / 2, y: (insets.top + innerHeight - insets.bottom) / 2 });
+  const stills = {
+    setInsets() {
+      if (!still) return;
+      const w = innerWidth - insets.left - insets.right, h = innerHeight - insets.top - insets.bottom;
+      Object.assign(still.style, { left: insets.left + w * .04 + 'px', top: insets.top + h * .02 + 'px', width: w * .92 + 'px', height: h * .96 + 'px' });
+    },
+    showGift() { if (still) { still.remove(); still = null; } root.dataset.room = 'night'; },
+    showWindow() {
+      root.dataset.room = 'day';
+      if (!still) { still = new Image(); still.className = 'still'; still.alt = ''; still.onerror = () => still && still.remove(); still.src = WINDOW; scene.append(still); }
+      stills.setInsets();
+    },
+    async open() { say('cue', { name: 'pop' }); await sleep(reduced() ? 0 : 250); stills.showWindow(); say('windowInView'); await sleep(reduced() ? 400 : 900); say('cue', { name: 'land' }); },
+    skipOpen() {},
+    async play(f) { await sleep(reduced() ? 250 : Math.min(700, STOP[f])); return middle(); },
+    setControl() {}, dim() { root.dataset.room = 'night'; }, burst() {}, daylight() { root.dataset.room = 'day'; }, pause() {}, resume() {}, reset() {}
+  };
+  using = stills;
+
+  function goLive() {
+    using = live; live.setInsets(insets);
+    root.classList.add('live'); root.classList.toggle('pictures', live.kind === 'pictures');
+    if (paused) call('pause');
+  }
+  const call = (name, ...a) => { try { return using[name] && using[name](...a); } catch (e) { console.warn(e); return undefined; } };
+
+  async function make() {
+    const options = { canvas, reducedMotion: reduced(), quality: 'auto', debug };
+    try { return await (await import('./stage/index.js')).createStage(options); } catch (e) { say('no3d', { reason: String(e && e.message || e) }); }
+    return pictures();
+  }
+  // the pictures count as ready only when the two that matter are really here
+  const there = src => new Promise(r => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src; });
+  async function pictures(place = canvas) {
+    const both = await within(Promise.all([there('img/still/gift.webp'), there('img/still/window.webp')]), 12000, [false]);
+    if (!both.every(Boolean)) return null;
+    try { return await (await import('./stage/pictures.js')).createPictures({ canvas: place, reducedMotion: reduced() }); } catch { return null; }
+  }
+  const listen = stage => { for (const name of HEARD) stage.on(name, d => { if (using === stage) say(name, d); }); };
+
+  // the live stage came too late, or this phone draws it too slowly: pictures from here on
+  let swapping = false;
+  async function toPictures() {
+    if (swapping || !live || live.kind === 'pictures') return; swapping = true;
+    while (busy) await sleep(200);
+    // the pictures get a place of their own; the live window stays until they are ready, and for good if they never are
+    const place = document.createElement('canvas'), old = live; canvas.after(place);
+    const made = await pictures(place);
+    if (!made) { place.remove(); return; }
+    listen(made); made.setInsets(insets);
+    await Promise.all([made.loadBox(), made.loadWindow()]); boxIn = windowIn = true;
+    while (busy) await sleep(200);
+    live = made;
+    if (screen === 'gift') made.showGift(); else made.showWindow({ instant: true });
+    goLive(); gotBox(); gotWindow(); old.dispose(); canvas.remove();
+  }
+
+  async function start(first) {
+    screen = first;
+    if (first === 'window') stills.showWindow(); else root.dataset.room = 'night';
+    const made = await make();
+    if (!made) { gotBox(); say('loaded'); return; }   // no 3D and no picture set: the plain pictures carry on, with no waiting
+    live = made;
+    listen(live); live.on('toolate', toPictures); live.on('tooslow', toPictures);
+    live.setInsets(insets);
+    const loadBox = () => live.loadBox().then(() => {
+      boxIn = true; gotBox();
+      if (screen === 'gift' && using !== live && !busy) { live.showGift(); goLive(); }
+    });
+    const loadWindow = () => live.loadWindow().then(() => { windowIn = true; gotWindow(); if (screen === 'window') swap(); });
+    try { if (first === 'window') { await loadWindow(); await loadBox(); } else { await loadBox(); say('boxReady'); await loadWindow(); } } catch (e) { console.warn(e); }
+    say('loaded');
+  }
+  // the live window takes over from the picture, between movements
+  function swap() {
+    if (using === live || !live || busy || performance.now() > swapUntil) return;
+    live.showWindow({ instant: true }); goLive();
+  }
+
+  async function open(next, tapped) {
+    busy++;
+    const since = performance.now() - tapped;
+    if (!boxIn) {
+      root.classList.add('tapped');
+      await Promise.race([box, sleep(Math.max(0, BOX_LIMIT - since)), new Promise(r => { endWait = r; })]);
+      endWait = null;
+    }
+    root.classList.remove('tapped');
+    screen = 'window';
+    if (boxIn) {
+      if (using !== live) { live.showGift(); goLive(); }
+      const opened = live.open();
+      insets = next; live.setInsets(insets);
+      await within(opened, 14000);
+      busy--;
+    } else {
+      insets = next;
+      await stills.open();
+      swapUntil = tapped + LIVE_LIMIT;
+      busy--; if (windowIn) swap();
+    }
+  }
+
+  async function play(f) {
+    busy++;
+    const at = await within(call('play', f), STOP[f] + 2500, null);
+    busy--;
+    if (using !== live && windowIn && screen === 'window') swap();
+    return at && Number.isFinite(at.x) && Number.isFinite(at.y) ? at : middle();
+  }
+
+  return {
+    on, start, open, play,
+    skipOpen() { if (endWait) endWait(); else call('skipOpen'); },
+    setInsets(i) { insets = i; call('setInsets', i); },
+    setControl(f, v) { call('setControl', f, v); },
+    dim() { call('dim'); }, burst() { call('burst'); }, daylight() { call('daylight'); },
+    pause() { paused = true; call('pause'); }, resume() { paused = false; call('resume'); },
+    reset() {
+      screen = 'gift'; swapUntil = Infinity; stills.showGift();
+      if (live && boxIn) { live.reset(); live.showGift(); if (using !== live) goLive(); } else { using = stills; root.classList.remove('live'); }
+    },
+    get middle() { return middle(); },
+    get live() { return using === live ? live : null; },
+    get canSkip() { return !live || windowIn; }
+  };
+}

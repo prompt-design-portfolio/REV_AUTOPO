@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-screen="gift">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A gift for your home | Thompson Creek</title>
+<meta name="description" content="Tap the box to open your gift from Thompson Creek.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#002d61">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A gift for your home | Thompson Creek">
+<meta property="og:description" content="Tap the box to open your gift from Thompson Creek.">
+<!-- The next line is the only full web address on this site. Change it when the site moves to a new address. -->
+<meta property="og:image" content="https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-a681217105c4/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wrapped gift box with a Thompson Creek tag">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/montserrat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+
+<style>
+/* First view only. Everything after the first tap is styled in css/app.css. */
+@font-face{font-family:Montserrat;font-weight:700;font-display:swap;src:url(fonts/montserrat-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Montserrat;font-weight:600;font-display:swap;src:url(fonts/montserrat-latin-600-normal.woff2) format("woff2")}
+/* the phone's own font, sized to take the same room, so nothing jumps when Montserrat arrives */
+@font-face{font-family:"Montserrat stand-in";font-weight:600 700;src:local("Arial Bold"),local("Arial-BoldMT"),local("Roboto Bold"),local("Helvetica-Bold");size-adjust:108%;ascent-override:90%;descent-override:23%;line-gap-override:0%}
+:root{color-scheme:light;
+ --navy:#002d61;--ink:#0c2340;--blue:#0164b4;--green:#8dc640;--ground:#f5f7fa;--soft:#c9d8ea;
+ --head:Montserrat,"Montserrat stand-in",system-ui,sans-serif;
+ --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+ --st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);
+ --day:linear-gradient(124deg,transparent 20%,rgba(255,248,226,.26) 24% 31%,transparent 35% 37%,rgba(255,248,226,.26) 41% 49%,transparent 54%),radial-gradient(100vmax 118vmax at 45% 34%,#a3bed9 0,#93b2d0 22%,#789cc1 52%,#5f86b0 80%,#4c719d 115%);
+ --banner:0px;--ease:cubic-bezier(.22,.8,.24,1)}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;background:var(--navy);color:#fff;font:16px/1.45 var(--body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus{outline:none}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px var(--navy)}
+
+/* the room behind everything, until the live picture covers it */
+#room{position:absolute;inset:0;--at:50% 47%;--low:50% 64%;background:radial-gradient(52vmax 24vmax at var(--low),rgba(36,128,214,.36) 0,rgba(36,128,214,.2) 45%,transparent 100%),radial-gradient(100vmax 111vmax at var(--at),#0e529e 0,#135593 10%,#1b577c 20%,#0c3b64 30%,#012652 40%,#001d41 60%,#00122b 92%)}
+#room::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .5s;background:var(--day)}
+[data-room=day] #room::after,[data-screen=window]:not([data-room]) #room::after{opacity:1}
+#scene{position:absolute;inset:0;cursor:pointer}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s;touch-action:none;outline-offset:-6px}
+.live #view{opacity:1}
+
+#banner{position:absolute;z-index:60;top:0;left:0;right:0;padding:calc(var(--st) + 6px) 12px 6px;min-height:calc(var(--st) + 32px);background:var(--blue);color:#fff;font:600 13px/20px var(--body);text-align:center}
+
+#top{position:absolute;z-index:20;top:calc(var(--st) + var(--banner) + 12px);left:calc(var(--sl) + 16px);right:calc(var(--sr) + 16px);display:flex;align-items:center;gap:8px;pointer-events:none}
+.plate{background:#fff;border-radius:8px;padding:9px 12px;margin-right:auto;line-height:0;min-width:0;flex:0 1 auto;transition:opacity .3s;box-shadow:0 1px 0 rgba(0,20,50,.25),0 6px 18px rgba(0,20,50,.18)}
+.plate img{display:block;width:146px;height:auto;aspect-ratio:360/64;max-width:100%}
+.chip{pointer-events:auto;white-space:nowrap;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(0,33,73,.86);color:#fff;font:600 14px/1 var(--body);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.chip svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.chip:active{background:#001c40}
+#sound[data-on=false] .waves,#sound[data-on=true] .cross{display:none}
+
+/* gift screen: words under the box on a phone, beside it when there is room */
+#gift{position:absolute;z-index:10;inset:0;display:flex;flex-direction:column;pointer-events:none;padding:calc(var(--st) + var(--banner) + 56px) calc(var(--sr) + 16px) calc(var(--sb) + 24px) calc(var(--sl) + 16px)}
+[data-screen=window] #gift{visibility:hidden}
+#zone{flex:1;min-height:0;position:relative;margin:0 calc(-16px - var(--sr)) 8px calc(-16px - var(--sl))}
+#poster{position:absolute;left:-15%;top:-15%;width:130%;height:130%;max-width:none;object-fit:contain;transition:opacity .25s}
+.live #poster{opacity:0}
+#words{position:relative;transition:opacity .25s,transform .25s var(--ease)}
+.opening #words{opacity:0;transform:translateY(12px)}
+.opening #open{pointer-events:none}
+#gift h1{font:700 clamp(28px,min(9.3vw,5.6vh),42px)/1.1 var(--head);letter-spacing:-.01em;max-width:9.2em}
+#line{margin-top:8px;font-size:17px;line-height:1.4;color:#dbe6f3}
+#line b{display:block;font:700 22px/1.3 var(--head);color:var(--green)}
+.go{display:block;width:100%;min-height:56px;padding:12px 24px;border-radius:12px;background:linear-gradient(180deg,#9ad24e,#8dc640 45%,#82ba36);color:var(--navy);font:700 18px/1.2 var(--head);text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,45,97,.12),0 5px 0 #5a8a20,0 12px 22px rgba(0,14,36,.34);transition:transform .09s,box-shadow .09s,filter .15s}
+.go:active,.go.down,.tapped #open{transform:translateY(4px);box-shadow:inset 0 2px 3px rgba(0,45,97,.25),0 1px 0 #5a8a20,0 3px 6px rgba(0,14,36,.34)}
+.noscript{margin-top:12px;font:600 17px/1.4 var(--body)}
+#open{pointer-events:auto;margin:16px 0 5px}
+#fine{margin-top:12px;font-size:13px;line-height:1.4;color:#b9cbe1}
+.tapped #poster{animation:knock .7s cubic-bezier(.3,0,.3,1) infinite;transform-origin:50% 88%}
+@keyframes knock{0%{transform:none}18%{transform:scale(1.03,.95)}30%{transform:scale(.99,1.03) rotate(-1.2deg)}42%{transform:scale(1.02,.98) rotate(1deg)}58%{transform:scale(.99,1.03) rotate(1.4deg)}72%{transform:scale(1.02,.98) rotate(-.8deg)}100%{transform:none}}
+@media (hover:hover){.go:hover{filter:brightness(1.05)}.chip:hover{background:#003a7c}}
+@media (min-width:640px) and (orientation:landscape),(min-width:1000px){
+ #gift{flex-direction:row-reverse;align-items:center;gap:24px;padding:calc(var(--st) + var(--banner) + 56px) calc(var(--sr) + 24px) calc(var(--sb) + 24px) calc(var(--sl) + clamp(24px,6vw,96px))}
+ #room{--at:76% 60%;--low:76% 74%}
+ #zone{align-self:stretch;margin:0 calc(-24px - var(--sr)) 0 0}
+ #words{width:min(46vw,600px)}
+ #gift h1{font-size:clamp(32px,min(4.7vw,10vh),66px)}
+ #line{font-size:clamp(17px,1.5vw,21px)}#line b{font-size:clamp(22px,2.4vw,34px)}
+ #open{max-width:320px}
+}
+@media (min-width:1000px) and (min-height:600px){
+ #top{left:calc(var(--sl) + 32px);right:calc(var(--sr) + 32px);top:calc(var(--st) + var(--banner) + 24px)}
+ .plate{padding:14px 20px;border-radius:12px}.plate img{width:214px}
+ #open{margin-top:24px;min-height:62px;font-size:20px}
+}
+@media (max-width:359px){.plate img{width:118px}.chip{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}.tapped #poster{opacity:.8}}
+</style>
+<script>
+/* Runs before anything is drawn: go straight back to the window if the box was already opened,
+   and remember a tap that lands before the rest of the page is ready. */
+(function(d,w){var r=d.documentElement;
+ try{if(JSON.parse(localStorage.getItem('tc-gift')||'{}').opened)r.dataset.screen='window'}catch(e){}
+ w.giftEarly={tap:0,ready:false};
+ d.addEventListener('click',function(e){var g=w.giftEarly;if(g.ready||g.tap||r.dataset.screen!=='gift')return;
+  if(e.target.closest&&e.target.closest('#open,#scene')){g.tap=performance.now();r.classList.add('tapped')}});
+})(document,window);
+</script>
+<link rel="preload" href="css/app.css" as="style">
+<link rel="stylesheet" href="css/app.css" media="print" onload="this.media='all'">
+<script type="module" src="js/main.js"></script>
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/events.js">
+<link rel="modulepreload" href="js/dock.js">
+<link rel="modulepreload" href="js/keys.js">
+<link rel="modulepreload" href="js/labels.js">
+<link rel="modulepreload" href="js/unlock.js">
+<link rel="modulepreload" href="js/form.js">
+<link rel="modulepreload" href="js/show.js">
+<link rel="modulepreload" href="js/audio.js">
+</head>
+<body>
+<p id="banner" hidden>Preview: the estimate form is not connected yet.</p>
+
+<div id="app">
+<div id="room"></div>
+<div id="scene" role="img" aria-label="A wrapped gift box. Use the Open your gift button to open it."><canvas id="view"></canvas></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header id="top">
+ <div class="plate"><img src="img/logo-h.webp" width="146" height="26" alt="Thompson Creek Window Company"></div>
+ <button class="chip" id="again" type="button" hidden>Start over</button>
+ <button class="chip" id="sound" type="button" data-on="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.6v4.8h3l4 3.4V4.2L6 7.6z"/><path class="waves" d="M12.8 7.4a3.7 3.7 0 0 1 0 5.2M15.2 5a7 7 0 0 1 0 10"/><path class="cross" d="m13.4 7.8 4.2 4.4m0-4.4-4.2 4.4"/></svg><span>Sound on</span></button>
+</header>
+
+<main>
+<section id="gift">
+ <div id="zone"><img id="poster" src="img/box.webp" alt="" decoding="async" fetchpriority="high"></div>
+ <div id="words">
+  <h1>Improving your home this year?</h1>
+  <p id="line"><b>This one's on us.</b> Tap the box to open your gift.</p>
+  <noscript><p class="noscript">Please turn on JavaScript to open your gift.</p><style>#open,#sound{display:none!important}</style></noscript>
+  <button class="go" id="open" type="button">Open your gift</button>
+  <p id="fine" hidden></p>
+ </div>
+</section>
+
+<!-- The panel under the window: the lock with its three keyholes, the six features, and the way to the form -->
+<section id="dock" data-phase="off" aria-label="Try the window" hidden>
+ <div class="surface"></div>
+ <div class="rail" id="rail" role="img" aria-label="Three key slots"></div>
+ <div class="tag" id="offer"><span class="tag-hole"></span><strong>Buy one, get one 40% off</strong></div>
+ <div class="say" id="say" tabindex="-1"></div>
+ <div class="tiles" id="tiles" role="group" aria-label="Window features">
+  <button class="tile" type="button" data-f="open"><svg aria-hidden="true"><use href="#i-open"/></svg><span>Open</span></button>
+  <button class="tile" type="button" data-f="tilt"><svg aria-hidden="true"><use href="#i-tilt"/></svg><span>Tilt</span></button>
+  <button class="tile" type="button" data-f="lock"><svg aria-hidden="true"><use href="#i-lock"/></svg><span>Lock</span></button>
+  <button class="tile" type="button" data-f="glass"><svg aria-hidden="true"><use href="#i-glass"/></svg><span>Glass</span></button>
+  <button class="tile" type="button" data-f="seal"><svg aria-hidden="true"><use href="#i-seal"/></svg><span>Seal</span></button>
+  <button class="tile" type="button" data-f="grid"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>Grid</span></button>
+ </div>
+ <div class="control" id="control"></div>
+ <button class="go" id="claim2" type="button">Claim my gift</button>
+ <button class="link" id="shortcut" type="button"><span>Get my free estimate</span></button>
+</section>
+</main>
+</div>
+
+<!-- The reward: the gift tag, grown up -->
+<div id="reward" role="dialog" aria-modal="true" aria-labelledby="r-title" hidden>
+ <div class="card" id="card">
+  <div class="paper">
+   <span class="eyelet"></span>
+   <div class="deal">
+    <img src="img/logo-v.webp" width="400" height="182" alt="Thompson Creek Window Company">
+    <h2 id="r-title"><span class="r-small">Gift unlocked</span> <span class="r-big">Buy one, get one <b>40% off</b></span></h2>
+   </div>
+   <div class="act">
+    <p class="terms" id="r-terms" hidden></p>
+    <button class="go" id="claim" type="button">Claim my gift</button>
+    <button class="link on-paper" id="later" type="button"><span>Keep exploring the window</span></button>
+   </div>
+   <span class="shine" id="shine"></span>
+  </div>
+  <svg class="cord" viewBox="0 0 120 480" aria-hidden="true"><use href="#cord"/></svg>
+ </div>
+</div>
+
+<!-- The estimate form -->
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Get my free estimate" hidden>
+ <div class="strip">
+  <div class="tag" id="f-offer"><span class="tag-hole"></span><strong>Buy one, get one 40% off</strong></div>
+  <p id="f-ended" hidden>This offer has ended. You can still request a free estimate.</p>
+  <button id="close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+ </div>
+ <form id="form" novalidate>
+  <div class="fld"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" aria-describedby="e-name"><p class="err" id="e-name"></p></div>
+  <div class="fld"><label for="f-phone">Mobile number</label><input id="f-phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done" aria-describedby="e-phone"><p class="err" id="e-phone"></p></div>
+  <div class="fld" role="group" aria-labelledby="t-label"><p class="lab" id="t-label">Best time to call</p>
+   <div class="times" id="times"><button type="button" aria-pressed="false">Morning</button><button type="button" aria-pressed="false">Afternoon</button><button type="button" aria-pressed="false">Evening</button></div></div>
+  <p class="small" id="f-terms" hidden></p>
+  <p class="small" id="f-consent" hidden></p>
+  <p class="err" id="e-form" role="alert"></p>
+  <button class="go" id="send" type="submit">Get my free estimate</button>
+  <p class="call" id="f-call" hidden></p>
+  <footer id="f-foot"><img src="img/logo-h.webp" width="360" height="64" alt="" loading="lazy"><p class="small" id="f-lic" hidden></p></footer>
+ </form>
+</div>
+
+<div id="fx" aria-hidden="true"></div>
+<p class="sr" id="live" role="status" aria-live="polite"></p>
+
+<!-- Drawings used more than once -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="k-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6f8bd"/><stop offset=".28" stop-color="#b3df66"/><stop offset=".62" stop-color="#8dc640"/><stop offset="1" stop-color="#679a26"/></linearGradient>
+  <linearGradient id="k-edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8d22"/><stop offset="1" stop-color="#35570f"/></linearGradient>
+  <linearGradient id="k-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#2f5010" stop-opacity=".25"/><stop offset="1" stop-color="#2f5010" stop-opacity=".7"/></linearGradient>
+  <linearGradient id="k-shaft" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d7f0a4"/><stop offset=".35" stop-color="#a3d455"/><stop offset=".6" stop-color="#7fb636"/><stop offset="1" stop-color="#557f1d"/></linearGradient>
+  <linearGradient id="s-ring" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#001731"/><stop offset=".5" stop-color="#0a4381"/><stop offset="1" stop-color="#8fb6e2"/></linearGradient>
+  <linearGradient id="s-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00172f"/><stop offset=".45" stop-color="#022a57"/><stop offset="1" stop-color="#0a4583"/></linearGradient>
+  <radialGradient id="s-dark" cx=".5" cy=".2" r=".9"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#00112a"/></radialGradient>
+  <!-- the head of the key is an arched four-pane window, like the one in the logo -->
+  <path id="bow" fill-rule="evenodd" d="M6.5 14.6Q6.5 11.4 9.4 10Q24 3 38.6 10Q41.5 11.4 41.5 14.6V38.2Q41.5 42 37.7 42H10.3Q6.5 42 6.5 38.2ZM12.5 16.2V23H21.6V12.7Q17 13.1 13.5 14.6Q12.5 15 12.5 16.2ZM26.4 12.7V23H35.5V16.2Q35.5 15 34.5 14.6Q31 13.1 26.4 12.7ZM12.5 27.4V35Q12.5 36.3 13.8 36.3H21.6V27.4ZM26.4 27.4V36.3H34.2Q35.5 36.3 35.5 35V27.4Z"/>
+ </defs>
+ <symbol id="key-bow" viewBox="0 0 48 48"><use href="#bow" y="1.8" fill="url(#k-edge)"/><use href="#bow" fill="url(#k-face)"/><use href="#bow" fill="none" stroke="url(#k-rim)" stroke-width="1"/><path d="M9.6 12.6Q16 9 24 8.7" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></symbol>
+ <symbol id="key-blade" viewBox="0 0 48 56">
+  <path d="M20.2 6h9.4v32h7.2v5.6h-3.6v3h3.6v5.8h-7.2v1.8q0 1.6-1.6 1.6h-6.2q-1.6 0-1.6-1.6z" fill="url(#k-edge)"/>
+  <path d="M19.6 5h8.8v31.6h7.2v5.4h-3.4v3.4h3.4v5.4h-7.2v2.4q0 1.6-1.6 1.6h-5.6q-1.6 0-1.6-1.6z" fill="url(#k-shaft)"/>
+  <path d="M22.2 8v43" stroke="#4c7618" stroke-width="1.4" stroke-linecap="round" opacity=".55"/><path d="M20.4 8v44" stroke="#f4ffdc" stroke-width=".9" stroke-linecap="round" opacity=".85"/>
+  <rect x="15.4" y="0" width="17.4" height="6.6" rx="2.2" fill="url(#k-edge)"/><rect x="15" y="-1" width="17.4" height="6.4" rx="2.2" fill="url(#k-shaft)"/>
+ </symbol>
+ <symbol id="slot" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="url(#s-ring)"/><circle cx="28" cy="28" r="23.6" fill="url(#s-face)"/><path d="M6.6 24a21.8 21.8 0 0 1 42.8 0" fill="none" stroke="#000b1c" stroke-width="3" opacity=".55"/>
+  <path d="M28 16.4a6.6 6.6 0 0 1 3.7 12.1l1.9 10a1.2 1.2 0 0 1-1.2 1.4h-8.8a1.2 1.2 0 0 1-1.2-1.4l1.9-10A6.6 6.6 0 0 1 28 16.4z" fill="url(#s-dark)"/><path d="M22.5 39.4q.4.6 1.1.6h8.8q.7 0 1.1-.6" fill="none" stroke="#5f93cb" stroke-width="1" stroke-linecap="round" opacity=".8"/></symbol>
+ <symbol id="cord" viewBox="0 0 120 480"><path d="M60 474C52 430 30 380 34 300S52 120 46 0M60 474c8-44 30-94 26-174S70 120 76 0" fill="none" stroke="#557f1d" stroke-width="4.6" stroke-linecap="round"/><path d="M59.4 473C51.4 429 29.4 379 33.4 299S51.4 119 45.4-1M59.4 473c8-44 30-94 26-174S69.4 119 75.4-1" fill="none" stroke="#a9da5e" stroke-width="2.6" stroke-dasharray="3 .7"/></symbol>
+ <symbol id="i-open" viewBox="0 0 28 28"><path class="t" d="M7.8 7.5h12.4v7.5H7.8z"/><path d="M4.8 24.3V5.2a1.7 1.7 0 0 1 1.7-1.7h15a1.7 1.7 0 0 1 1.7 1.7v19.1M3 24.5h22M7.8 7.5h12.4v7.5H7.8zM14 22v-4m-2.2 1.7L14 17.5l2.2 2.2"/></symbol>
+ <symbol id="i-tilt" viewBox="0 0 28 28"><path class="t" d="M15.9 22.2 7.3 9.9 4.5 11.9l8.6 12.3z"/><path d="M18.8 24.3V3.5h4.4v20.8M3 24.5h22M15.9 22.2 7.3 9.9 4.5 11.9l8.3 12.4M15.2 4.6a16 16 0 0 0-6.3 1.9m2.5-2.9L8.7 6.6l3.4 1.5"/></symbol>
+ <symbol id="i-lock" viewBox="0 0 28 28"><path class="t" d="M5.2 20.3a8.8 5.6 0 0 1 17.6 0z"/><path d="M3 24.5h22M3 20.3h22M5.2 20.3a8.8 5.6 0 0 1 17.6 0M12.1 14.9 19 6.6a2.1 2.1 0 0 1 3.3 2.7l-6.2 7.2"/></symbol>
+ <symbol id="i-glass" viewBox="0 0 28 28"><path class="t" d="m3.5 8 6-3.7v15.7l-6 3.7z"/><path d="m3.5 8 6-3.7v15.7l-6 3.7zM11 8l6-3.7v15.7l-6 3.7zM18.5 8l6-3.7v15.7l-6 3.7z"/></symbol>
+ <symbol id="i-seal" viewBox="0 0 28 28"><path class="t" d="M4.5 3.5h19v7.2h-19z"/><path d="M4.5 3.5h19v7.2h-19zM14 10.7c5.6 0 8 1.7 8 4.2s-2.4 4.2-8 4.2-8-1.7-8-4.2 2.4-4.2 8-4.2zM10.5 14.9a3.5 1.5 0 1 0 7 0 3.5 1.5 0 1 0-7 0zM3 19.1h22M5.5 24.5h17M5.5 19.3v5m17-5v5"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 28 28"><path class="t" d="M4.8 3.5h9.2v10.5H4.8zM14 14h9.2v10.5H14z"/><path d="M6.5 3.5h15a1.7 1.7 0 0 1 1.7 1.7v17.6a1.7 1.7 0 0 1-1.7 1.7h-15a1.7 1.7 0 0 1-1.7-1.7V5.2a1.7 1.7 0 0 1 1.7-1.7zM12.9 3.5v9.4H4.8m10.3-9.4v9.4h8.1M12.9 24.5v-9.4H4.8m10.3 9.4v-9.4h8.1"/></symbol>
+</svg>
+</body>
+</html>

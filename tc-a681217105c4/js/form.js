@@ -1,0 +1,108 @@
+// The estimate form. Opens in place, in the same instant as the tap, so an iPhone brings up its keyboard.
+// It sends only when every live setting is filled in. Otherwise it is a preview and sends nothing.
+import { settings, code } from './state.js';
+import { step } from './events.js';
+
+const digits = text => { const d = text.replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; };
+
+export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
+  const $ = id => document.getElementById(id);
+  const form = $('form'), name = $('f-name'), phone = $('f-phone'), times = $('times'), send = $('send'), sendWords = send.textContent;
+  let time = '', sending = false, closedKeyboard = false, isOpen = false, mark = 0;
+
+  // what the settings put on the form; an empty setting shows nothing
+  const fill = (id, text) => { const el = $(id); el.hidden = !text; el.textContent = text; };
+  const callLine = () => {
+    const a = document.createElement('a'); a.href = 'tel:' + settings.phone.replace(/[^\d+]/g, ''); a.textContent = settings.phone;
+    const p = document.createDocumentFragment(); p.append('Or call us: ', a); return p;
+  };
+  fill('f-terms', settings.ended ? '' : [settings.terms, settings.endsLine].filter(Boolean).join(' '));
+  fill('f-consent', settings.consent);
+  fill('f-lic', settings.licence);
+  if (settings.privacy) {
+    const a = document.createElement('a'); a.href = settings.privacy; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Privacy policy';
+    $('f-consent').append(' ', a); $('f-consent').hidden = false;
+  }
+  if (settings.phone) { $('f-call').hidden = false; $('f-call').append(callLine()); }
+  $('f-offer').hidden = settings.ended; $('f-ended').hidden = !settings.ended;
+
+  const wrong = (input, id, text) => { $(id).textContent = text; input.toggleAttribute('aria-invalid', !!text); if (text) input.setAttribute('aria-invalid', 'true'); };
+  const checkName = () => { const ok = !!name.value.trim(); wrong(name, 'e-name', ok ? '' : 'Please enter your name.'); return ok; };
+  const checkPhone = () => { const ok = digits(phone.value).length === 10; wrong(phone, 'e-phone', ok ? '' : 'Please enter a 10-digit phone number.'); return ok; };
+  name.addEventListener('input', () => { if ($('e-name').textContent) checkName(); });
+  phone.addEventListener('input', () => {
+    if ($('e-phone').textContent) checkPhone();
+    // the number is complete: put the keyboard away once, so the rest of the form can be seen
+    if (!closedKeyboard && digits(phone.value).length === 10 && matchMedia('(pointer:coarse)').matches) {
+      closedKeyboard = true; phone.blur();
+      setTimeout(() => isOpen && send.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }), 250);
+    }
+  });
+  name.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); phone.focus(); } });
+  times.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    time = b.getAttribute('aria-pressed') === 'true' ? '' : b.textContent;
+    for (const x of times.children) x.setAttribute('aria-pressed', x.textContent === time);
+  });
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (sending) return;
+    const a = checkName(), b = checkPhone();
+    if (!a || !b) { (a ? phone : name).focus(); return; }
+    $('e-form').textContent = ''; $('f-call').hidden = !settings.phone;
+    if (!settings.live) { clear(); onEnd('preview'); return; }
+    sending = true; send.textContent = 'Sending…'; send.setAttribute('aria-busy', 'true'); announce('Sending…');
+    if (document.activeElement && document.activeElement !== send) document.activeElement.blur();
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+    let ok = false;
+    try {
+      const answer = await fetch(settings.leadEndpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: stop.signal,
+        body: JSON.stringify({ name: name.value.trim(), phone: digits(phone.value), bestTime: time, code, submittedAt: new Date().toISOString() })
+      });
+      ok = answer.ok;
+    } catch { ok = false; }
+    clearTimeout(timer); sending = false; send.textContent = sendWords; send.removeAttribute('aria-busy');
+    if (ok) { step('form_sent'); clear(); onEnd('sent'); buzz(40); return; }
+    $('e-form').textContent = "We couldn't confirm your request went through. Please try again.";
+    if (settings.phone) { const s = document.createElement('span'); s.append(callLine()); $('e-form').append(s); $('f-call').hidden = true; }
+    if (isOpen) send.focus({ preventScroll: true });
+    $('e-form').scrollIntoView({ block: 'center' });
+  });
+
+  function clear() {
+    form.reset(); time = ''; closedKeyboard = false;
+    for (const x of times.children) x.setAttribute('aria-pressed', 'false');
+    wrong(name, 'e-name', ''); wrong(phone, 'e-phone', ''); $('e-form').textContent = ''; $('f-call').hidden = !settings.phone;
+  }
+
+  /* keep the form inside what the keyboard leaves free */
+  const vv = window.visualViewport;
+  function fit() {
+    if (!isOpen || !vv) return;
+    const up = vv.scale < 1.05 && window.innerHeight - vv.height > 120, top = Math.max(vv.offsetTop, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--banner')) || 0);
+    sheet.classList.toggle('typing', up);
+    if (up) { sheet.style.setProperty('--vt', top + 'px'); sheet.style.setProperty('--vh', Math.max(160, vv.offsetTop + vv.height - top) + 'px'); }
+    else { sheet.style.removeProperty('--vt'); sheet.style.removeProperty('--vh'); }
+  }
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+
+  $('close').addEventListener('click', () => close());
+
+  function open() {          // everything up to focus() must stay inside the tap
+    if (isOpen) return;
+    isOpen = true; mark++;
+    sheet.classList.remove('leaving'); sheet.hidden = false; form.scrollTop = 0;
+    (name.value.trim() && digits(phone.value).length !== 10 ? phone : name).focus({ preventScroll: true });
+    fit(); step('form_opened'); onOpen();
+  }
+  function leave() {
+    isOpen = false; const mine = ++mark;
+    if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
+    sheet.classList.add('leaving');
+    setTimeout(() => { if (mine === mark) { sheet.hidden = true; sheet.classList.remove('leaving'); sheet.style.removeProperty('--vt'); sheet.style.removeProperty('--vh'); } }, 280);
+  }
+  function close() { if (!isOpen || sending) return; leave(); onClose(); }
+  return { open, close, leave, clear, get isOpen() { return isOpen; } };
+}
