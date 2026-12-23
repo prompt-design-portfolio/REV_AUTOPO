@@ -122,7 +122,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       Object.assign(win, { root, n, mats, low, up, all, rest, can, squash: keyOf(n.bulb_seal, 'squash'), travel: can.openTravel, lean: Math.min(.80, can.tiltMax - .06), line: look.makeLine((low.max.x - low.min.x) * 1.0) });
       win.line.mesh.position.set((low.min.x + low.max.x) / 2, low.min.y + .012, low.max.z + .004); root.add(win.line.mesh);
       lightRooms('day');
-      if (renderer.compileAsync) await renderer.compileAsync(root, rig.cam, scene).catch(() => {});
+      if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(root, rig.cam, scene).catch(() => {}); else renderer.compile(root, rig.cam, scene);
       Object.values(mats).forEach(m => m.aoMap && renderer.initTexture(m.aoMap));
       warm = true; win.ready = true; emit('windowReady'); invalidate();
     })();

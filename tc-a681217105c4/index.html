@@ -63,7 +63,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 #sound[data-on=false] .waves,#sound[data-on=true] .cross{display:none}
 
 /* gift screen: words under the box on a phone, beside it when there is room */
-#gift{position:absolute;z-index:10;inset:0;display:flex;flex-direction:column;pointer-events:none;padding:calc(var(--st) + var(--banner) + 56px) calc(var(--sr) + 16px) calc(var(--sb) + 24px) calc(var(--sl) + 16px)}
+#gift{position:absolute;z-index:10;inset:0;overflow:hidden;display:flex;flex-direction:column;pointer-events:none;padding:calc(var(--st) + var(--banner) + 56px) calc(var(--sr) + 16px) calc(var(--sb) + 24px) calc(var(--sl) + 16px)}
 [data-screen=window] #gift{visibility:hidden}
 #zone{flex:1;min-height:0;position:relative;margin:0 calc(-16px - var(--sr)) 8px calc(-16px - var(--sl))}
 #poster{position:absolute;left:-15%;top:-15%;width:130%;height:130%;max-width:none;object-fit:contain;transition:opacity .25s}

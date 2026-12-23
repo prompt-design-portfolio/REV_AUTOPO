@@ -31,6 +31,10 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); const b = box();
     if (before && blend < 1) { ctx.globalAlpha = 1 - blend; ctx.drawImage(before, b.x, b.y, b.w, b.h); }
     if (now) { ctx.globalAlpha = blend; ctx.drawImage(now, b.x, b.y, b.w, b.h); } ctx.globalAlpha = 1;
+    // the edges of the picture melt into the room, except where they reach the edge of the screen
+    ctx.globalCompositeOperation = 'destination-in';
+    const melt = (x0, y0, x1, y1, near, far) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, near ? 'transparent' : '#000'); g.addColorStop(.09, '#000'); g.addColorStop(.92, '#000'); g.addColorStop(1, far ? 'transparent' : '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+    melt(0, b.y, 0, b.y + b.h, b.y > 1, b.y + b.h < H - 1); melt(b.x, 0, b.x + b.w, 0, b.x > 1, b.x + b.w < W - 1); ctx.globalCompositeOperation = 'source-over';
     labels.forEach(l => emit('label', { ...l, x: b.x + l.u * b.w, y: b.y + l.v * b.h }));
   }
   const show = img => { if (img) { before = null; now = img; blend = 1; draw(); } };
