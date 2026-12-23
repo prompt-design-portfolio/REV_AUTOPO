@@ -398,9 +398,11 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const invalidate = () => { if (!raf && !stopped && !manual && !document.hidden) { raf = requestAnimationFrame(tick); } };
   function busy() { return mode === 'opening' || op.on || (mode === 'gift' && gift.ready && !reducedMotion && box.t < 47) || T.busy || rig.busy || !!fading || nudge.t < .5 || warm; }
   function tick(now) {
-    raf = 0; const real = last ? (now - last) / 1000 : 1 / 60; last = now; const dt = Math.min(.05, real);
-    if (real < .25) watch(real);
-    step(dt); draw();
+    raf = 0; const real = last ? (now - last) / 1000 : 1 / 60; last = now;
+    if (real < .5) watch(real);
+    // a slow phone draws fewer pictures, but everything still happens on time
+    let left = Math.min(.4, real); do { const dt = Math.min(.05, left); step(dt); left -= dt; } while (left > .001);
+    draw();
     if (busy()) invalidate(); else last = 0;
   }
   function step(dt) {
