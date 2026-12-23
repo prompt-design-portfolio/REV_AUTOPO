@@ -76,12 +76,18 @@ unlock the gift. `Get my free estimate` still goes straight to the form.
 
 - **Rick** tells the whole company story, 3 minutes 34 seconds. It starts at his first word,
   so the title card before it is left out. He stands in the room when he is on camera. The
-  old photographs and the factory film show on a screen in the same place. Nothing of the
+  old photographs and the factory film show on a screen in the same place. The original film
+  has four shots from a second camera at his side, where he looks past the customer. While he
+  says those words the screen shows what he is talking about instead, out of the same film.
+  His voice is untouched. Nothing of the
   film is loaded until someone taps his button, and he earns no key.
 - **The words under him** are in `video/rick-story.vtt`. They were written down from the
   film and are **not yet checked by a person** (number 14 below). To correct one, open the
   file on GitHub, choose the pencil and change only the words, not the lines with the times.
-- **The installation film** is 29 seconds with no sound.
+- **The installation film** is 29 seconds with no sound. It plays behind one of our windows:
+  the sash slides up to start it. The five tiles and the slider move through the work, and
+  the words over them are in `js/install.js`. At the end the first and the last moment of
+  the film lie over each other, and a round handle compares the two.
 - **The warranty page** is about one window only, the 7900 double-hung with the 50-year
   warranty. Its words are in `js/warranty.js` and come from the Warranty Quick Reference
   and the Buyer Protection Guarantee. If a term changes, change it there.
@@ -166,7 +172,7 @@ who opens it sees the `Preview` bar.
   number), `time` and `variant` (`a` or `b`). Never a name or phone number. The steps are
   `arrived`, `opened`, `key1`, `key2`, `key3`, `unlocked`, `form_opened`, `form_sent`,
   `skipped_to_form`, `no_3d`, `rick_played`, `rick_finished`, `rick_skipped`,
-  `install_opened` and `warranty_opened`.
+  `install_opened`, `install_finished` and `warranty_opened`.
 
 ## Move the page
 

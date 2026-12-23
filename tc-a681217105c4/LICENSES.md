@@ -27,7 +27,7 @@ These belong to Thompson Creek Window Company and are not free for others to use
 | What | Where it is |
 | --- | --- |
 | The Thompson Creek logos | `img/` |
-| The company story film, with Rick cut out from his office and nothing he says changed | `video/rick-story.mp4` |
+| The company story film, with Rick cut out from his office, four shots from the side replaced by other pictures from the film, and nothing he says changed | `video/rick-story.mp4` |
 | Two pictures of Rick from that film | `img/rick-face.webp`, `img/rick-card.webp` |
 | The installation film, made smaller, and two pictures from it | `video/installation.mp4`, `img/installation.webp`, `img/install-card.webp` |
 | The warranty and guarantee wording | `js/warranty.js` |
