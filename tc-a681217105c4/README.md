@@ -90,7 +90,7 @@ unlock the gift. `Get my free estimate` still goes straight to the form.
 the ones that do not, and see which of the two reach `form_sent` more often. That tells you
 whether hearing from Rick helps people ask for an estimate.
 
-During the game only Rick's button shows. All three show once the gift is unlocked, and
+During the game only Rick's button shows, at the top right. While he talks, the same button stops him. All three show once the gift is unlocked, and
 again, larger, after the form.
 
 ## Version B of the postcard

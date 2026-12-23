@@ -4,15 +4,12 @@
 //   audio.unlock()                 call inside the first tap. Phones allow no sound before one.
 //   audio.play(cue, options)       options: rate (1), gain (1), delay (seconds, 0)
 //   audio.stop(seconds)            fade out everything now playing, for a skipped film
-//   audio.setMuted(true or false)  remembered on this phone
-//   audio.muted                    what the Sound on / Sound off button should show
 //   audio.hit(cue)                 seconds from the start of a cue to the moment that meets
 //                                  the picture (the click in "turn", the top of "swell")
 //
 // Nothing here throws. If a file is missing the page is simply quiet.
 
 const FOLDER = new URL('../audio/', import.meta.url);
-const REMEMBER = 'tc-gift-sound';
 
 // How far a repeat may drift in speed, so the same sound never lands twice exactly alike.
 // Tuned sounds are left out: they have to stay in tune with each other.
@@ -32,14 +29,9 @@ let files = null;
 let decoding = null;
 let asked = false;       // the first tap has happened
 let opened = 0;          // when the sound system was started
-let muted = remembered();
 let waiting = [];        // sounds asked for in the moment before the file is ready
 const playing = new Set();
 const played = {};       // cue -> how many times, and which take was last
-
-function remembered() {
-  try { return localStorage.getItem(REMEMBER) === 'off'; } catch { return false; }
-}
 
 function get(name, how) {
   return fetch(new URL(name, FOLDER), { priority: 'low' })
@@ -71,7 +63,7 @@ function open() {
     try {
       ctx = new Context({ latencyHint: 'interactive' });
       master = ctx.createGain();
-      master.gain.value = muted ? 0 : 1;
+      master.gain.value = 1;
       master.connect(ctx.destination);
       opened = performance.now();
       ctx.onstatechange = () => { if (ctx.state !== 'running') setTimeout(wake, 300); };
@@ -128,7 +120,7 @@ function lateness(sound) {
 }
 
 function play(cue, { rate = 1, gain = 1, delay = 0 } = {}) {
-  if (muted || !ctx || document.hidden || !ready()) return;
+  if (!ctx || document.hidden || !ready()) return;
   const at = ctx.currentTime + Math.max(0, delay);
   if (buffer) start(cue, { rate, gain }, at);
   else if (waiting.length < 40) waiting.push({ cue, options: { rate, gain }, at });
@@ -144,7 +136,7 @@ function ready() {
 
 function start(cue, { rate, gain }, at) {
   const names = takes[cue];
-  if (!names || muted) return;
+  if (!names) return;
   const seen = (played[cue] ??= { times: 0, last: -1 });
   let pick = 0;
   if (names.length > 1 && seen.times) {
@@ -207,22 +199,10 @@ function stop(seconds = 0.08) {
   }
 }
 
-function setMuted(value) {
-  muted = Boolean(value);
-  try { localStorage.setItem(REMEMBER, muted ? 'off' : 'on'); } catch { /* not remembered */ }
-  if (muted) waiting = [];
-  else if (asked) open();                                // this is a tap too, so sound may begin
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  master.gain.cancelScheduledValues(now);
-  master.gain.setValueAtTime(master.gain.value, now);
-  master.gain.linearRampToValueAtTime(muted ? 0 : 1, now + 0.06);
-}
-
 function unlock() {
   asked = true;
   load();
-  if (!muted) open();
+  open();
 }
 
 // Phone calls, alarms and other apps can take the sound away, and iPhones do not always
@@ -246,12 +226,11 @@ function comeBack() {
 document.addEventListener('visibilitychange', comeBack);
 window.addEventListener('pageshow', (e) => { if (e.persisted) comeBack(); });
 for (const touch of ['pointerup', 'touchend', 'keydown']) {
-  window.addEventListener(touch, () => { if (asked && !muted) open(); }, { capture: true, passive: true });
+  window.addEventListener(touch, () => { if (asked) open(); }, { capture: true, passive: true });
 }
 
 export const audio = {
-  load, unlock, play, stop, setMuted,
-  hit: (cue) => table?.[cue]?.hit || 0,
-  get muted() { return muted; }
+  load, unlock, play, stop,
+  hit: (cue) => table?.[cue]?.hit || 0
 };
 export default audio;

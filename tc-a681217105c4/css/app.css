@@ -43,16 +43,18 @@
 #rick.in{opacity:1}
 #rick canvas{position:absolute;inset:0;width:100%;height:100%}
 #rick video{position:absolute;left:0;bottom:0;width:2px;height:2px;opacity:.01}
-.pill{position:absolute;z-index:16;right:calc(var(--dock-left,0px) + 12px);bottom:calc(var(--edge,300px) + 38px);height:52px;padding:0 18px 0 6px;border-radius:26px;display:flex;align-items:center;gap:10px;background:rgba(0,33,73,.95);color:#fff;font:600 15px/1.1 var(--head);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 8px 18px rgba(0,16,42,.35)}
-.pill img{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 2px var(--green)}
-#app:has(#dock.talking)>.pill{bottom:calc(var(--edge,300px) + min(var(--dock-wide,100vw),var(--free,400px)*1.28)*.585 + 10px)}      /* clear of the photographs */
-.pill:active{background:#001c40}
-/* little room: two short lines, so the button stays clear of the handle */
-@media (max-height:700px){.pill{height:46px;padding:0 12px 0 5px;gap:8px;font-size:14px;border-radius:23px;bottom:calc(var(--edge,300px) + 32px)}.pill img{width:36px;height:36px}.pill span{width:5.5em;text-align:left}}
-.pill[aria-pressed=true]:not(.busy){width:52px;padding:0;justify-content:center;background:var(--navy);box-shadow:inset 0 2px 5px rgba(0,8,26,.6),inset 0 0 0 2px #fff}
-.pill[aria-pressed=true]:not(.busy)>*{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.pill[aria-pressed=true]:not(.busy)::after{content:"";width:16px;height:16px;border-radius:3px;background:#fff}
-#app:not(:has(#dock:is([data-phase=game],.talking):not([hidden])))>.pill,.pill.tight,.no-rick .pill,.no-rick .cards>[data-rick],.no-film .cards>[data-more=install],.no-terms .cards>[data-more=warranty],.no-rick.no-film.no-terms .cards{display:none}
+/* his button: at the top right during the game, and while he talks, when it stops him */
+#pill{min-width:150px;max-width:190px;min-height:48px;padding:4px 14px 4px 6px;background:rgba(0,33,73,.94);font:600 14px/1.15 var(--head);white-space:normal;text-align:left;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 6px 18px rgba(0,20,50,.24)}
+#pill i{flex:none;position:relative;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px var(--green)}
+#pill img{display:block;width:36px;height:36px;border-radius:50%}
+#pill:active{background:#001c40}
+#pill.tight{min-width:0;padding:6px}
+#pill.tight span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pill[aria-pressed=true]:not(.busy){background:#00193a;box-shadow:inset 0 2px 5px rgba(0,8,26,.6),inset 0 0 0 1.5px #fff}
+#pill[aria-pressed=true]:not(.busy) i{box-shadow:none;background:#fff}
+#pill[aria-pressed=true]:not(.busy) img{visibility:hidden}
+#pill[aria-pressed=true]:not(.busy) i::after{content:"";position:absolute;inset:11px;border-radius:2px;background:var(--navy)}
+#app:not(:has(#dock:is([data-phase=game],.talking):not([hidden]))) #pill,.no-rick #pill,.no-rick .cards>[data-rick],.no-film .cards>[data-more=install],.no-terms .cards>[data-more=warranty],.no-rick.no-film.no-terms .cards{display:none}
 .talk{width:100%;max-width:440px;margin-top:10px}
 #dock:not(.talking)>.talk,#dock.talking>:is(.say,.control,.cards){display:none!important}
 #dock.talking>:is(.tag,.rail){opacity:0;visibility:hidden}   /* under the window they would cover his hands */
@@ -285,11 +287,8 @@
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 details p{font-size:14px!important;color:#40526d}
 
-/* two small buttons beside the logo on a phone */
-#again:not([hidden])+#sound svg{display:none}
-#top:has(#again:not([hidden])) .chip{padding:0 12px}
-#top:has(#again:not([hidden])) .plate{padding:8px 10px}
-#top:has(#again:not([hidden])) .plate img{width:118px}
+/* one button at a time beside the logo, except on a big screen */
+@media (max-width:999px){#app:has(#dock.talking) #again{display:none}}
 .lights-down .plate{opacity:0}
 #dock[data-phase=done]{padding-bottom:calc(var(--sb) + 16px)}
 
@@ -321,17 +320,13 @@ details p{font-size:14px!important;color:#40526d}
 @media (min-width:640px) and (orientation:landscape),(min-width:1000px){
  #dock.talking>:is(.tag,.rail){opacity:1;visibility:visible}
  #rick{left:0;bottom:0;width:min(calc(var(--dock-left,60vw) - 8px),86vh)}
- .pill,#app:has(#dock.talking)>.pill{right:calc(100% - var(--dock-left,60vw) + 14px);bottom:calc(var(--sb) + 20px)}
  #dock{left:auto;margin:0;right:calc(var(--sr) + 16px);width:360px;bottom:auto;top:calc((100% + var(--banner)) / 2);transform:translateY(-50%);padding:0 14px 6px}
  .on-window #top{right:calc(var(--sr) + 392px)}
  #dock[data-phase=unlocking]>.say{justify-content:flex-end}   /* "Key 3 of 3" keeps clear of the lock, which leaves to the left */
  .sheet{left:auto;margin:0;right:calc(var(--sr) + 16px);width:400px;top:var(--vt,calc(var(--banner) + 12px));height:auto;max-height:var(--vh,calc(100% - var(--banner) - 24px))}
 }
 @media (max-width:359px){.tiles{gap:6px}}
-@media (max-width:389px){#top:has(#again:not([hidden])){gap:6px}#top:has(#again:not([hidden])) .chip{padding:0 10px;font-size:13px}}
-@media (min-width:640px){#again:not([hidden])+#sound svg{display:block}#top:has(#again:not([hidden])) .chip{padding:0 14px}#top:has(#again:not([hidden])) .plate{padding:9px 12px}#top:has(#again:not([hidden])) .plate img{width:146px}}
 @media (min-width:1000px) and (min-height:600px){
- #top:has(#again:not([hidden])) .plate{padding:14px 20px}#top:has(#again:not([hidden])) .plate img{width:214px}
  #dock{width:440px;right:calc(var(--sr) + 48px);padding:0 24px 12px}
  .on-window #top{right:calc(var(--sr) + 48px)}
  .tile{height:72px;font-size:14px}.tile svg{width:32px;height:32px}
@@ -352,15 +347,8 @@ details p{font-size:14px!important;color:#40526d}
  .shine,.bloom,.flash{display:none}
 }
 
-/* a phone on its side: the panel leaves the top bar little room (less still beside a notch), so the Sound button shows only its picture there and the logo keeps its size */
+/* a small phone on its side: the panel leaves the top bar little room */
 @media (min-width:640px){
  #top{container-type:inline-size}
- @container (max-width:398px){
-  #again:not([hidden])+#sound span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- }
- @container (max-width:300px){
-  #top:has(#again:not([hidden])) .chip{padding:0 10px;font-size:13px}
-  #top:has(#again:not([hidden])) #sound{padding:0 13px}
-  #top:has(#again:not([hidden])) .plate{padding:7px 9px}
- }
+ @container (max-width:300px){#pill{min-width:0;max-width:126px;padding-right:8px;gap:7px;font-size:13px}}
 }
