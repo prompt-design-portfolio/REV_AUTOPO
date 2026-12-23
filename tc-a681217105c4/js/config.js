@@ -52,6 +52,24 @@ export default {
     grid:  "TO BE CONFIRMED: The grid sits between the panes, inside the sealed glass."
   },
 
+  // HEAR FROM RICK: the company story, told by Rick beside the window.
+  // Change enabled to false (no quote marks) to take his button away. Nothing of his film is loaded then.
+  // The words under him are in the file named after "captions". They can be corrected there.
+  rick: {
+    enabled: true,
+    label: "Rick Wuest, President",
+    buttonText: "Hear from Rick",
+    clip: "video/rick-story.mp4",
+    captions: "video/rick-story.vtt"
+  },
+
+  // The film of an installation. Leave empty to take its button away.
+  installVideo: "video/installation.mp4",
+
+  // The warranty page. Change to false (no quote marks) to take its button away.
+  // Its words are in js/warranty.js.
+  warranty: true,
+
   // VERSION B, for comparing two printings of the postcard.
   // A card whose link ends in ?v=b shows the words below instead of the normal ones.
   // Anything left empty shows the normal (version A) words.

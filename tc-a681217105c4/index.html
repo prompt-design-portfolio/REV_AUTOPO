@@ -138,7 +138,9 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <link rel="modulepreload" href="js/events.js">
 <link rel="modulepreload" href="js/dock.js">
 <link rel="modulepreload" href="js/keys.js">
+<link rel="modulepreload" href="js/hands.js">
 <link rel="modulepreload" href="js/labels.js">
+<link rel="modulepreload" href="js/rick.js">
 <link rel="modulepreload" href="js/unlock.js">
 <link rel="modulepreload" href="js/form.js">
 <link rel="modulepreload" href="js/show.js">
@@ -151,6 +153,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <div id="room"></div>
 <div id="scene" role="img" aria-label="A wrapped gift box. Use the Open your gift button to open it."><canvas id="view"></canvas></div>
 <div id="labels" aria-hidden="true"></div>
+<div id="rick" aria-hidden="true" hidden></div>
 
 <header id="top">
  <div class="plate"><img src="img/logo-h.webp" width="146" height="26" alt="Thompson Creek Window Company"></div>
@@ -176,6 +179,15 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  <div class="rail" id="rail" role="img" aria-label="Three key slots"></div>
  <div class="tag" id="offer"><span class="tag-hole"></span><strong>Buy one, get one 40% off</strong></div>
  <div class="say" id="say" tabindex="-1"></div>
+ <div class="talk" id="talk" role="group" aria-label="Rick is speaking">
+  <p><b class="who"></b><span class="line"></span></p>
+  <div class="row"><button class="hold" type="button" aria-label="Pause"></button><input type="range" min="0" max="100" step="1" value="0" aria-label="Place in the story"><button class="skip" type="button">Skip</button></div>
+ </div>
+ <div class="cards" id="cards" role="group" aria-label="More from Thompson Creek">
+  <button type="button" data-rick aria-pressed="false"><i class="pic"><img src="img/rick-card.webp" width="240" height="132" alt="" loading="lazy"></i><span>Hear from Rick</span></button>
+  <button type="button" data-more="install"><i class="pic"><img src="img/install-card.webp" width="240" height="132" alt="" loading="lazy"></i><span>Watch an installation</span></button>
+  <button type="button" data-more="warranty"><i class="pic"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="t" d="M24 5 40 11v12c0 10-7 17-16 20C15 40 8 33 8 23V11z"/><path d="M24 5 40 11v12c0 10-7 17-16 20C15 40 8 33 8 23V11zM17 24l5 5 10-11"/></svg></i><span>Our warranty</span></button>
+ </div>
  <div class="tiles" id="tiles" role="group" aria-label="Window features">
   <button class="tile" type="button" data-f="open"><svg aria-hidden="true"><use href="#i-open"/></svg><span>Open</span></button>
   <button class="tile" type="button" data-f="tilt"><svg aria-hidden="true"><use href="#i-tilt"/></svg><span>Tilt</span></button>
@@ -189,6 +201,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  <button class="link" id="shortcut" type="button"><span>Get my free estimate</span></button>
 </section>
 </main>
+<button class="pill" id="pill" type="button" data-rick aria-pressed="false"><img src="img/rick-face.webp" width="40" height="40" alt="" loading="lazy"><span>Hear from Rick</span></button>
 </div>
 
 <!-- The reward: the gift tag, grown up. The holder scrolls when large text makes the card taller than the screen -->
@@ -197,7 +210,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <div class="paper">
    <span class="eyelet"></span>
    <div class="deal">
-    <img src="img/logo-v.webp" width="400" height="182" alt="Thompson Creek Window Company">
+    <img id="r-logo" src="img/logo-v.webp" width="400" height="182" alt="Thompson Creek Window Company" loading="lazy">
     <h2 id="r-title"><span class="r-small">Gift unlocked</span> <span class="r-big">Buy one, get one <b>40% off</b></span></h2>
    </div>
    <div class="act">
@@ -212,11 +225,11 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 </div>
 
 <!-- The estimate form -->
-<div id="sheet" role="dialog" aria-modal="true" aria-label="Get my free estimate" hidden>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Get my free estimate" hidden>
  <div class="strip">
   <div class="tag" id="f-offer"><span class="tag-hole"></span><strong>Buy one, get one 40% off</strong></div>
   <p id="f-ended" hidden>This offer has ended. You can still request a free estimate.</p>
-  <button id="close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <button id="close" class="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
  </div>
  <form id="form" novalidate>
   <div class="fld"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" aria-describedby="e-name"><p class="err" id="e-name"></p></div>

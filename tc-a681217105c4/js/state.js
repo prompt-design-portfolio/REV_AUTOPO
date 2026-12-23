@@ -46,7 +46,10 @@ export const settings = {
   leadEndpoint: words(config.leadEndpoint), eventsEndpoint: words(config.eventsEndpoint), phone: words(config.phone),
   terms: words(config.offerTerms), consent: words(config.consentText), licence: words(config.licenseLine), privacy: words(config.privacyUrl),
   endsLine: ends ? `Offer ends ${ends.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : '',
-  ended: !!ends && Date.now() > ends.getTime()
+  ended: !!ends && Date.now() > ends.getTime(),
+  // the extras beside the window. Each is there only if its setting is
+  rick: config.rick && config.rick.enabled !== false && words(config.rick.clip) ? { label: words(config.rick.label), buttonText: words(config.rick.buttonText) || 'Hear from Rick', clip: words(config.rick.clip), captions: words(config.rick.captions) } : null,
+  installVideo: words(config.installVideo), warranty: config.warranty === true
 };
 settings.live = !!(settings.leadEndpoint && settings.consent && settings.terms && ends && settings.privacy);
 

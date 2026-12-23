@@ -2,10 +2,9 @@
 // cannot run, still pictures take its place with the same calls, so the game, the gift and the form
 // never wait for 3D.
 const WINDOW = 'img/window-still.webp';
-const STOP = { open: 1150, tilt: 1500, glass: 1400, lock: 900, seal: 1200, grid: 1050 };   // when each part stops, ms
 const BOX_LIMIT = 3500;   // after the tap: open with a picture
 
-const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'hold', 'quality'];
+const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'quality', 'view'];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a promise that cannot hang the page
@@ -16,6 +15,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
   const on = (name, fn) => { (heard[name] = heard[name] || []).push(fn); };
   const say = (name, detail = {}) => (heard[name] || []).forEach(fn => fn(detail));
 
+  let held = null;      // the part in the customer's hand and how far it is, for whichever picture is showing
   let live = null, using = null, insets = { top: 0, right: 0, bottom: 0, left: 0 };
   let boxIn = false, windowIn = false, busy = 0, screen = 'gift', endWait = null, paused = false, dark = false;
   let gotBox, gotWindow;
@@ -38,17 +38,17 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     },
     async open() { say('cue', { name: 'pop' }); await sleep(reduced() ? 0 : 250); stills.showWindow(); say('windowInView'); await sleep(reduced() ? 400 : 900); say('cue', { name: 'land' }); },
     skipOpen() {},
-    async play(f) { await sleep(reduced() ? 250 : Math.min(700, STOP[f])); return middle(); },
-    setControl() {}, dim() { root.dataset.room = 'night'; }, burst() {}, daylight() { root.dataset.room = 'day'; }, pause() {}, resume() {}, reset() {}
+    dim() { root.dataset.room = 'night'; }, burst() {}, daylight() { root.dataset.room = 'day'; }, pause() {}, resume() {}, reset() {}
   };
   using = stills;
 
   function goLive() {
     using = live; live.setInsets(insets);
     root.classList.add('live'); root.classList.toggle('pictures', live.kind === 'pictures');
+    if (held) call('hold', held.f, held.x);
     if (paused) call('pause');
   }
-  const call = (name, ...a) => { try { return using[name] && using[name](...a); } catch (e) { console.warn(e); return undefined; } };
+  const call = (name, ...a) => { try { const r = using[name] && using[name](...a); if (r && r.catch) r.catch(e => console.warn(e)); return r; } catch (e) { console.warn(e); return undefined; } };
 
   async function make() {
     const options = { canvas, reducedMotion: reduced(), quality: 'auto', debug };
@@ -65,8 +65,8 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
   const listen = stage => { for (const name of HEARD) stage.on(name, d => { if (using === stage) say(name, d); }); };
 
   // the live stage came too late or not at all, or this phone cannot draw it: pictures from here on. True if they are there
-  let swapping = false;
-  const lull = async () => { while (busy && !endWait) await sleep(200); };      // between movements, or while a tap waits for the box
+  let swapping = false, grabbed = false;
+  const lull = async () => { while ((busy && !endWait) || grabbed) await sleep(200); };      // between movements, or while a tap waits for the box
   async function toPictures() {
     if (swapping || !live || live.kind === 'pictures') return false; swapping = true;
     await lull();
@@ -80,7 +80,8 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     for (const id of ['outer', 'lowe', 'space', 'inner', 'seal']) say('label', { id, show: false });      // the words belonged to the old window
     if (screen === 'gift') made.showGift(); else made.showWindow({ instant: true });
     if (dark) made.dim();
-    goLive(); gotBox(); gotWindow(); old.dispose(); canvas.remove();
+    goLive(); gotBox(); gotWindow();
+    old.pause(); setTimeout(() => { old.dispose(); canvas.remove(); }, 700);      // the old window stays behind the new one until that has faded in
     return true;
   }
 
@@ -135,23 +136,18 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     }
   }
 
-  async function play(f) {
-    busy++;
-    const at = await within(call('play', f), STOP[f] + (windowIn ? 2500 : 0), null);      // while the window is still on its way, its key comes on time all the same
-    busy--;
-    swap();
-    return at && Number.isFinite(at.x) && Number.isFinite(at.y) ? at : middle();
-  }
-
   return {
-    on, start, open, play,
+    on, start, open,
     skipOpen() { if (endWait) endWait(); else call('skipOpen'); },
     setInsets(i) { insets = i; call('setInsets', i); },
-    setControl(f, v) { call('setControl', f, v); },
-    dim() { dark = true; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },
+    // one part at a time: hold it at x, move it, let it go. path() is the handle's way over the screen, if there is one yet
+    hold(f, x = 0) { held = { f, x }; call('hold', f, x); }, drive(x) { if (held) { held.x = x; call('drive', x); } }, rest() { if (held) { held = null; call('rest'); } },
+    grab(yes) { grabbed = yes; },
+    path() { return call('path') || null; }, partAt(x, y) { return call('partAt', x, y) || null; },
+    dim() { dark = true; held = null; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },
     pause() { paused = true; call('pause'); }, resume() { paused = false; call('resume'); swap(); },
     reset() {
-      screen = 'gift'; dark = false; stills.showGift();
+      screen = 'gift'; dark = false; held = null; stills.showGift();
       if (live && boxIn) { live.reset(); live.showGift(); if (using !== live) goLive(); } else { using = stills; root.classList.remove('live'); if (live) needBox(); }
     },
     get middle() { return middle(); },

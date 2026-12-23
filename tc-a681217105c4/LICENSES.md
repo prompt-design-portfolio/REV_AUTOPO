@@ -18,10 +18,22 @@ this file in the folder.
 The 3D models, the textures, the lighting, the pictures rendered from the models and
 the sounds. No outside models, photos or recordings are in them.
 
+The captions in `video/rick-story.vtt`, written down from the film.
+
 ## Supplied by Thompson Creek
 
-The Thompson Creek logos in `img/`. They belong to Thompson Creek Window Company and
-are not free for others to use.
+These belong to Thompson Creek Window Company and are not free for others to use.
+
+| What | Where it is |
+| --- | --- |
+| The Thompson Creek logos | `img/` |
+| The company story film, with Rick cut out from his office and nothing he says changed | `video/rick-story.mp4` |
+| Two pictures of Rick from that film | `img/rick-face.webp`, `img/rick-card.webp` |
+| The installation film, made smaller, and two pictures from it | `video/installation.mp4`, `img/installation.webp`, `img/install-card.webp` |
+| The warranty and guarantee wording | `js/warranty.js` |
+
+Thompson Creek has confirmed that Rick has approved this use of the company story, and that
+it may show the house and the people in the installation film.
 
 ---
 

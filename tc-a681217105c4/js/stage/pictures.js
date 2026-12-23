@@ -1,14 +1,11 @@
 // The same stage without 3D: pictures made ahead of time from the same models. Same calls, same messages.
-// img/still/set.json says which pictures exist: { w, h, open: how many gift-00 pictures, features: { open: n, ... }, spots: { open: [x, y], ... } }
+// img/still/set.json says which pictures exist: { w, h, open: how many gift-00 pictures, features: { open: n, ... },
+// paths: { open: [[x, y], ...], ... } } A path is the round handle's way over the picture, from waiting to all the way.
+import { clamp } from './motion.js';
+import { LABELS, listen, words } from './parts.js';
+
 const here = path => new URL('../../img/still/' + path, import.meta.url).href;
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const STOP = { open: 1.15, tilt: 1.5, glass: 1.4, lock: .9, seal: 1.2, grid: 1.05 };
-const LABELS = { glass: [['outer', 'Outer pane'], ['lowe', 'Low-E coating'], ['space', 'Insulating space'], ['inner', 'Inner pane']], seal: [['seal', 'Bulb seal']] };
-const CUES = {
-  open: [[.04, 'lock_open'], [.34, 'slide'], [1.13, 'seat']], tilt: [[.03, 'lock_open'], [.36, 'unlatch'], [.55, 'tilt']],
-  glass: [[.42, 'glass1'], [.62, 'glass2'], [.82, 'glass3'], [1.02, 'glass4']], lock: [[.08, 'lock_open'], [.80, 'lock_snap']],
-  seal: [[.1, 'slide'], [1, 'seal']], grid: [[.02, 'grid'], [.45, 'grid']]
-};
 const OPEN = [[.02, 'crouch'], [.25, 'breath'], [.25, 'knock'], [.43, 'knock'], [.58, 'knock'], [.7, 'knock'], [.795, 'knock'], [.875, 'knock'], [.95, 'freeze'], [1.1, 'pop'], [1.14, 'whoosh'], [1.15, 'swell'], [1.56, 'pat'], [1.6, 'pat'], [1.64, 'pat'], [1.68, 'pat'], [2.2, 'land']];
 
 export async function createPictures({ canvas, reducedMotion = false } = {}) {
@@ -17,7 +14,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   frame.innerHTML = '<div class="still-room still-day"></div><canvas></canvas><div class="still-dark"></div>';
   canvas.replaceWith(frame);
   const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark');
-  let set = { w: 780, h: 1000, open: 0, features: {}, spots: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [];
+  let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [];
   const cache = new Map();
   const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = here(name + '.webp'); })); return cache.get(name); };
   try { set = { ...set, ...(await (await fetch(here('set.json'))).json()) }; } catch { /* the words and the game still work without pictures */ }
@@ -35,16 +32,22 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     ctx.globalCompositeOperation = 'destination-in';
     const melt = (x0, y0, x1, y1, near, far) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, near ? 'transparent' : '#000'); g.addColorStop(.09, '#000'); g.addColorStop(.92, '#000'); g.addColorStop(1, far ? 'transparent' : '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
     melt(0, b.y, 0, b.y + b.h, b.y > 1, b.y + b.h < H - 1); melt(b.x, 0, b.x + b.w, 0, b.x > 1, b.x + b.w < W - 1); ctx.globalCompositeOperation = 'source-over';
-    labels.forEach(l => emit('label', { ...l, x: b.x + l.u * b.w, y: b.y + l.v * b.h }));
+    labels.forEach(l => emit('label', { ...l, x: b.x + l.u * b.w, y: b.y + l.v * b.h })); emit('view');
   }
   const show = img => { if (img) { before = null; now = img; blend = 1; draw(); } };
   function fade(img, ms) {
     if (!img || img === now) return wait(ms); before = now; now = img; blend = 0; const t0 = performance.now();
     return new Promise(done => { const go = t => { blend = Math.min(1, (t - t0) / ms); draw(); if (blend < 1) requestAnimationFrame(go); else { before = null; done(); } }; requestAnimationFrame(go); });
   }
-  const spot = f => { const b = box(), [u, v] = set.spots[f] || [.5, .5]; return { x: b.x + u * b.w, y: b.y + v * b.h }; };
   const cues = (list, id) => list.forEach(([t, name]) => setTimeout(() => { if (run === id) emit('cue', { name }); }, t * 1000));
   const clearLabels = () => { labels.forEach(l => emit('label', { ...l, x: 0, y: 0, show: false })); labels = []; };
+  const heard = listen((name, how) => emit('cue', { name, ...how }));
+  let hand = null;      // the part being moved: { name, x, frames }
+  const at = (h, x) => h.frames[Math.round(clamp(x) * (h.frames.length - 1))];
+  function place() {
+    const n = words(hand.name, hand.x); labels = (LABELS[hand.name] || []).slice(0, n).map(([id, text]) => ({ id, text, u: (set.labels[id] || [.5, .5])[0], v: (set.labels[id] || [.5, .5])[1], show: true }));
+    (LABELS[hand.name] || []).slice(n).forEach(([id, text]) => emit('label', { id, text, x: 0, y: 0, show: false }));
+  }
   const seen = new ResizeObserver(draw); seen.observe(frame);
   frame.addEventListener('click', () => emit('tap', { mode, feature: null }));
 
@@ -53,8 +56,8 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     kind: 'pictures',
     loadBox: () => get('gift').then(() => {}), loadWindow: () => get('window').then(() => { many('gift', set.open); emit('windowReady'); }),
     setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; draw(); },
-    async showGift() { mode = 'gift'; run++; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
-    async showWindow() { mode = 'window'; run++; day.classList.add('on'); show(await get('window')); },
+    async showGift() { mode = 'gift'; run++; hand = null; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
+    async showWindow() { mode = 'window'; run++; hand = null; day.classList.add('on'); show(await get('window')); },
     async open() {
       if (mode !== 'gift') return; mode = 'opening'; const id = ++run, frames = await Promise.race([many('gift', set.open), wait(2400).then(() => [])]), good = frames.length > 0 && frames.every(Boolean);
       if (reducedMotion || !good) { emit('windowInView'); day.classList.add('on'); emit('cue', { name: 'pop' }); await fade(await get('window'), reducedMotion ? 400 : 600); mode = 'window'; return; }
@@ -64,17 +67,17 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
       if (run !== id && !cut) return; if (!shown) { emit('windowInView'); day.classList.add('on'); } skipping = null; mode = 'window'; show(await get('window'));
     },
     skipOpen() { skipping?.(); },
-    async play(f) {
-      const id = ++run, n = set.features[f] || 0, frames = await Promise.race([many(f, n), wait(1500).then(() => [])]); if (run !== id) return spot(f); clearLabels();
-      const good = frames.length > 0 && frames.every(Boolean); if (!reducedMotion) cues(CUES[f] || [], id);
-      const place = () => { labels = (LABELS[f] || []).map(([key, text], i) => ({ id: key, text, u: (set.labels?.[key] || [.5, .3 + i * .1])[0], v: (set.labels?.[key] || [.5, .3 + i * .1])[1], show: true })); draw(); };
-      if (reducedMotion) { if (good) await fade(frames[frames.length - 1], 250); place(); return spot(f); }
-      const t0 = performance.now(), ms = STOP[f] * 1000;
-      await new Promise(done => { const go = t => { if (run !== id) return done(); const k = Math.min(1, (t - t0) / ms); if (good) show(frames[Math.min(frames.length - 1, Math.floor(k * frames.length))]); if (k < 1) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); });
-      if (run === id) place(); return spot(f);
+    async hold(name, x = 0) {
+      const id = ++run, h = hand = { name, x, frames: null }; clearLabels();
+      const frames = await many(name, set.features[name] || 0); if (run !== id) return;
+      if (!frames.length || !frames.every(Boolean)) { await fade(await get('window'), 250); return; }      // the slider still works without its pictures
+      await fade(at({ frames }, h.x), 250); if (run !== id) return;
+      h.frames = frames; place(); show(at(h, h.x));
     },
-    setControl(f, x) { const n = set.features[f] || 0; if (!n) return; run++; clearLabels(); const at = Math.round(x * (n - 1)); get(`${f}-${String(at).padStart(2, '0')}`).then(show); },
-    async dim() { run++; clearLabels(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },
+    drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); place(); show(at(hand, hand.x)); },
+    path() { if (!hand || !hand.frames || !set.paths[hand.name]) return null; const b = box(); return set.paths[hand.name].map(([u, v]) => ({ x: b.x + u * b.w, y: b.y + v * b.h })); },
+    async rest() { const id = ++run; hand = null; clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },
+    async dim() { run++; hand = null; clearLabels(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },
     nudge() {}, pause() {}, resume() { draw(); }, reset() { this.showGift(); },
     on(n, fn) { (listeners[n] ||= []).push(fn); return () => (listeners[n] = listeners[n].filter(x => x !== fn)); },
     stats: () => ({ fps: 0, level: 'pictures', drawCalls: 0, triangles: 0 }), dispose() { run++; seen.disconnect(); frame.remove(); }
