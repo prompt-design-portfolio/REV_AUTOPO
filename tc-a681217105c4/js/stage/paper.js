@@ -31,7 +31,7 @@ export class Paper {
         const a = r() * Math.PI * 2, out = .35 + r() * 1.5, up = 2.2 + r() * 2.7;
         bits.push({
           v: new Vector3(Math.cos(a) * out * 1.25, up, Math.sin(a) * out * .7 - .15), p: new Vector3((r() - .5) * .5, .45 + r() * .15, (r() - .5) * .5),
-          axis: new Vector3(r() - .5, r() - .5, r() - .5).normalize(), spin: 6 + r() * 12, phase: r() * 7, drag: 1.5 + r() * 1.3, sway: .10 + r() * .22, wait: r() * .10, size: .75 + r() * .75, fade: 1.45 + r() * .4
+          axis: new Vector3(r() - .5, r() - .5, r() - .5).normalize(), spin: 6 + r() * 12, phase: r() * 7, drag: 1.5 + r() * 1.3, sway: .10 + r() * .22, wait: r() * .10, size: .75 + r() * .75, fade: 1.10 + r() * .4
         });
       }
       return { m, bits };

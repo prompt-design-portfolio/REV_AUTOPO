@@ -64,22 +64,32 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
   }
   const listen = stage => { for (const name of HEARD) stage.on(name, d => { if (using === stage) say(name, d); }); };
 
-  // the live stage came too late, or this phone draws it too slowly: pictures from here on
+  // the live stage came too late or not at all, or this phone cannot draw it: pictures from here on. True if they are there
   let swapping = false;
+  const lull = async () => { while (busy && !endWait) await sleep(200); };      // between movements, or while a tap waits for the box
   async function toPictures() {
-    if (swapping || !live || live.kind === 'pictures') return; swapping = true;
-    while (busy) await sleep(200);
+    if (swapping || !live || live.kind === 'pictures') return false; swapping = true;
+    await lull();
     // the pictures get a place of their own; the live window stays until they are ready, and for good if they never are
     const place = document.createElement('canvas'), old = live; canvas.after(place);
     const made = await pictures(place);
-    if (!made) { place.remove(); return; }
+    if (!made) { place.remove(); return false; }
     listen(made); made.setInsets(insets);
-    await Promise.all([made.loadBox(), made.loadWindow()]); boxIn = windowIn = true;
-    while (busy) await sleep(200);
-    live = made;
+    await Promise.all([made.loadBox(), made.loadWindow()]); await lull();
+    live = made; boxIn = windowIn = true;
     if (screen === 'gift') made.showGift(); else made.showWindow({ instant: true });
     goLive(); gotBox(); gotWindow(); old.dispose(); canvas.remove();
+    return true;
   }
+
+  // the stage asks for each model twice before it gives up. True if it came
+  const came = load => load().then(() => true, e => { console.warn(e); return false; });
+  const loadBox = () => live.loadBox().then(() => {
+    boxIn = true; gotBox();
+    if (screen === 'gift' && using !== live && !busy) { live.showGift(); goLive(); }
+  });
+  const needBox = async () => { if (await came(loadBox)) say('boxReady'); else if (!await toPictures()) gotBox(); };      // no pictures either: nothing left to wait for
+  const loadWindow = () => live.loadWindow().then(() => { windowIn = true; gotWindow(); if (screen === 'window') swap(); });
 
   async function start(first) {
     screen = first;
@@ -89,12 +99,9 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     live = made;
     listen(live); live.on('toolate', toPictures); live.on('tooslow', toPictures);
     live.setInsets(insets);
-    const loadBox = () => live.loadBox().then(() => {
-      boxIn = true; gotBox();
-      if (screen === 'gift' && using !== live && !busy) { live.showGift(); goLive(); }
-    });
-    const loadWindow = () => live.loadWindow().then(() => { windowIn = true; gotWindow(); if (screen === 'window') swap(); });
-    try { if (first === 'window') { await loadWindow(); await loadBox(); } else { await loadBox(); say('boxReady'); await loadWindow(); } } catch (e) { console.warn(e); }
+    if (first === 'gift') await needBox();
+    if (!await came(loadWindow)) await toPictures();
+    if (first === 'window') await came(loadBox);      // for starting over, which asks again if it did not come: the live window is worth keeping
     say('loaded');
   }
   // the live window takes over from the picture, between movements
@@ -129,7 +136,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
 
   async function play(f) {
     busy++;
-    const at = await within(call('play', f), STOP[f] + 2500, null);
+    const at = await within(call('play', f), STOP[f] + (windowIn ? 2500 : 0), null);      // while the window is still on its way, its key comes on time all the same
     busy--;
     if (using !== live && windowIn && screen === 'window') swap();
     return at && Number.isFinite(at.x) && Number.isFinite(at.y) ? at : middle();
@@ -144,7 +151,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
     pause() { paused = true; call('pause'); }, resume() { paused = false; call('resume'); },
     reset() {
       screen = 'gift'; swapUntil = Infinity; stills.showGift();
-      if (live && boxIn) { live.reset(); live.showGift(); if (using !== live) goLive(); } else { using = stills; root.classList.remove('live'); }
+      if (live && boxIn) { live.reset(); live.showGift(); if (using !== live) goLive(); } else { using = stills; root.classList.remove('live'); if (live) needBox(); }
     },
     get middle() { return middle(); },
     get live() { return using === live ? live : null; },

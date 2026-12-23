@@ -1,7 +1,8 @@
 // The unlock, second by second. Times are from the landing of the third key.
 //   0.00 lights go down, the lock rises to the middle     0.50 stillness
-//   0.95 a hair back, strain, snap: three keys as one     1.26 light runs along the bar
-//   1.36 the bar splits, the reward card comes forward    1.90 the button works     2.05 one sweep of light
+//   0.95 a hair back, strain, snap: three keys as one     1.21 the click: all three light up
+//   1.26 light runs along the bar
+//   1.36 a flash, the bar splits, the reward card comes forward     1.90 the button works     2.05 one sweep of light
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function createUnlock({ dock, lock, fx, reward, card, shine, show, audio, buzz, reduced }) {
@@ -32,9 +33,11 @@ export function createUnlock({ dock, lock, fx, reward, card, shine, show, audio,
       if (!skipped) {
         audio.play('turn');
         if (!calm) for (const s of slots) move(s.querySelector('.bow'), [
-          { transform: 'rotate(0)', easing: 'ease-out' }, { transform: 'rotate(-9deg)', offset: .3, easing: 'linear' }, { transform: 'rotate(-6deg)', offset: .42 }, { transform: 'rotate(-9deg)', offset: .52, easing: 'cubic-bezier(.7,0,.9,.6)' },
+          { transform: 'rotate(0)', easing: 'ease-out' }, { transform: 'rotate(-9deg)', offset: .26, easing: 'linear' }, { transform: 'rotate(-6deg)', offset: .36 }, { transform: 'rotate(-9deg)', offset: .46, easing: 'cubic-bezier(.7,0,.9,.6)' },
           { transform: 'rotate(97deg)', offset: .84, easing: 'ease-out' }, { transform: 'rotate(90deg)' }], { duration: 310 });
       }
+      await until(1210); if (ended) return;
+      if (!skipped && !calm) slots.forEach(s => s.classList.add('lit'));
       await until(1260); if (ended) return;
       const R = rail.getBoundingClientRect(), midY = R.top + R.height / 2, midX = R.left + R.width / 2;
       if (!skipped && !calm) {
@@ -53,8 +56,10 @@ export function createUnlock({ dock, lock, fx, reward, card, shine, show, audio,
         else {
           fx.replaceChildren();
           split(rail, R, size, move);
-          const bloom = document.createElement('div'); bloom.className = 'bloom'; Object.assign(bloom.style, { left: midX + 'px', top: midY + 'px' }); reward.prepend(bloom);
-          move(bloom, [{ opacity: 1, transform: 'scale(.08)' }, { opacity: 1, transform: 'scale(.62)', offset: .13, easing: 'ease-out' }, { opacity: .82, transform: 'scale(.86)', offset: .3, easing: 'ease-in-out' }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 950 }).finished.then(() => bloom.remove(), () => bloom.remove());
+          // the light comes with the sound: the whole screen at once, then the bloom around the lock
+          const bloom = document.createElement('div'), flash = document.createElement('div'); bloom.className = 'bloom'; flash.className = 'flash'; Object.assign(bloom.style, { left: midX + 'px', top: midY + 'px' }); reward.prepend(bloom, flash);
+          move(flash, [{ opacity: .95 }, { opacity: .95, offset: .24, easing: 'ease-out' }, { opacity: 0 }], { duration: 250 }).finished.then(() => flash.remove(), () => flash.remove());
+          move(bloom, [{ opacity: 1, transform: 'scale(.55)' }, { opacity: 1, transform: 'scale(.62)', offset: .05, easing: 'ease-out' }, { opacity: .82, transform: 'scale(.86)', offset: .3, easing: 'ease-in-out' }, { opacity: 0, transform: 'scale(1.05)' }], { duration: 950 }).finished.then(() => bloom.remove(), () => bloom.remove());
           move(card, [
             { transform: 'translate3d(0,24px,-2600px) rotateX(24deg)', opacity: 0, easing: 'cubic-bezier(.1,.7,.25,1)' },
             { opacity: 0, offset: .1 }, { opacity: 1, offset: .24 },
@@ -78,7 +83,8 @@ export function createUnlock({ dock, lock, fx, reward, card, shine, show, audio,
     const part = (clip, keep) => {
       const holder = document.createElement('div'); holder.className = 'half';
       Object.assign(holder.style, { left: R.left + 'px', top: R.top + 'px', width: R.width + 'px', height: R.height + 'px' });
-      const c = rail.cloneNode(true); c.removeAttribute('id'); c.getAnimations && c.getAnimations().forEach(a => a.cancel());
+      const c = rail.cloneNode(true); c.removeAttribute('id');
+      c.classList.remove('bump'); c.querySelectorAll('.slot').forEach(s => s.classList.remove('pulse', 'lit'));   // or they would play again in the copy
       Object.assign(c.style, { visibility: 'visible', transform: `scale(${size})`, transformOrigin: '0 0', width: R.width / size + 'px', clipPath: clip });
       c.querySelectorAll('.bow').forEach(b => { b.style.transform = 'rotate(90deg)'; if (!keep) b.remove(); });
       if (keep) { c.style.background = 'none'; c.style.boxShadow = 'none'; c.classList.add('bare'); c.querySelectorAll('svg:not(.bow)').forEach(s => s.remove()); }

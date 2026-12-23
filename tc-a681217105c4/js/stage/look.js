@@ -14,7 +14,7 @@ const ROOM = /* glsl */`
     vec3 col = mix(vec3(.050,.318,.620), vec3(.012,.205,.430), smoothstep(0.0, .26, r));
     col = mix(col, vec3(0.0,.140,.310), smoothstep(.16, .46, r));
     col = mix(col, vec3(0.0,.070,.170), smoothstep(.36, .92, r));
-    float halo = exp(-pow((r - .20) / .11, 2.0));
+    float h = (r - .20) / .11, halo = exp(-h * h);      // not pow(): some graphics chips draw a negative number to a power as black
     return col + vec3(.553,.776,.251) * halo * uRim;
   }
   float bandAt(float x, float a, float b, float s){ return smoothstep(a - s, a + s, x) * (1.0 - smoothstep(b - s, b + s, x)); }
@@ -40,12 +40,14 @@ const ROOM = /* glsl */`
       float d = length(p * vec2(1.0, .92));
       float k = 1.0 - smoothstep(edge - .34, edge, d);
       col = mix(night, day, k);
-      col += vec3(.95,.97,.80) * exp(-pow((d - edge + .16) / .085, 2.0)) * .30 * (1.0 - smoothstep(.55, 1.0, uDay)) * step(.001, uDay);
+      float s = (d - edge + .16) / .085;
+      col += vec3(.95,.97,.80) * exp(-s * s) * .30 * (1.0 - smoothstep(.55, 1.0, uDay)) * step(.001, uDay);
     }
     col = mix(col, vec3(0.0,.052,.130) + nightRoom(p) * .35, uDim);
     float g = length(p * vec2(1.0, .78));
     float glow = (exp(-g * g / .020) * .85 + exp(-g / .115) * .62) * uGlow;
-    vec3 lit = mix(uGlowColour, vec3(1.0), smoothstep(.35, 1.25, glow)) * (1.0 - exp(-glow * 1.35));     // whiter toward its heart, never a hard edge
+    vec3 tone = mix(uGlowColour, vec3(.55,.77,1.0), uDim);     // moonlight in the dark: green over navy would turn murky
+    vec3 lit = mix(tone, vec3(1.0), smoothstep(.35, 1.25, glow)) * (1.0 - exp(-glow * 1.35));     // whiter toward its heart, never a hard edge
     col = 1.0 - (1.0 - col) * (1.0 - clamp(lit, 0.0, 1.0));
     return col + (hash(frag) - .5) / 255.0;
   }`;
@@ -150,9 +152,9 @@ export function daylightStudio() {
 export function nightStudio() {
   const s = new Scene();
   shell(s, new Color(.030, .075, .170), new Color(.012, .045, .110), new Color(.006, .020, .050));
-  panel(s, 1.7, 9.0, '#eaffc0', 11, -8.2, 2.2, -2.6);
-  panel(s, 1.7, 9.0, '#ffffff', 11, 8.2, 2.2, -2.2);
-  panel(s, 8.0, 1.6, '#f4ffe0', 8, 0, 8.6, -1.0);
+  panel(s, 3.4, 9.0, '#e4f4ff', 7, -8.2, 2.2, -2.0);
+  for (let i = 0; i < 6; i++) panel(s, 2.4, 1.5, '#ffffff', 7 * (i + 1) / 6, 8.2, -2.2 + i * 1.5, -1.6);      // fades downward, so the side of the frame is never one flat grey
+  panel(s, 8.0, 1.6, '#eef8ff', 8, 0, 8.6, -1.0);
   panel(s, 2.6, 6.0, '#7fb2ff', .50, -7.5, 1.0, 6.0);
   panel(s, 9.0, 5.0, '#12406f', .8, 0, 1.0, 9.0);
   return s;
@@ -168,13 +170,19 @@ export function makeKey() {
   key.position.set(-2.1, 3.6, 3.0);
   key.shadow.camera.left = -1.5; key.shadow.camera.right = 1.5; key.shadow.camera.top = 2.1; key.shadow.camera.bottom = -1.2;
   key.shadow.camera.near = .5; key.shadow.camera.far = 9;
-  key.shadow.bias = -.0004; key.shadow.normalBias = .006; key.shadow.radius = 5;
+  key.shadow.bias = -.0004; key.shadow.radius = 1.8;     // wider than this and the few samples show as a weave
   return key;
 }
 
 /* ---------- materials, matched to the models by name ---------- */
 const c = hex => new Color(hex);
 
+// marks how far across a sheet each point is, -1 to 1 both ways
+export function markOutline(geometry) {
+  geometry.computeBoundingBox(); const { min, max } = geometry.boundingBox, p = geometry.attributes.position, at = [];
+  for (let i = 0; i < p.count; i++) at.push((p.getX(i) * 2 - min.x - max.x) / (max.x - min.x), (p.getY(i) * 2 - min.y - max.y) / (max.y - min.y));
+  geometry.setAttribute('outline', new Float32BufferAttribute(at, 2));
+}
 // glass: clear when faced, reflective at a glancing angle, green at the cut edge
 function glass({ tint = '#cfe0e6', haze = .05, edge = '#7fb8a4', shine = .8 } = {}) {
   const m = new MeshStandardMaterial({ color: 0x000000, roughness: .02, metalness: 0, envMapIntensity: 1.15, transparent: true, depthWrite: false, side: FrontSide });
@@ -182,13 +190,14 @@ function glass({ tint = '#cfe0e6', haze = .05, edge = '#7fb8a4', shine = .8 } = 
   m.userData.u = { uTint: { value: c(tint) }, uEdge: { value: c(edge) }, uHaze: { value: haze }, uShine: { value: shine }, uShow: { value: 1 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, m.userData.u);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjN;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvObjN = objectNormal;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjN; uniform vec3 uTint; uniform vec3 uEdge; uniform float uHaze; uniform float uShine; uniform float uShow;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 outline; varying vec3 vObjN; varying vec2 vOut;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvObjN = objectNormal; vOut = outline;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjN; varying vec2 vOut; uniform vec3 uTint; uniform vec3 uEdge; uniform float uHaze; uniform float uShine; uniform float uShow;')
       .replace('#include <opaque_fragment>', 'gl_FragColor = vec4(totalSpecular, 1.0);')
       .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
         float facing = abs(dot(normalize(vViewPosition), normal));
-        float fres = .04 + .96 * pow(1.0 - facing, 5.0);
-        float rim = 1.0 - smoothstep(.55, .9, abs(normalize(vObjN).z));
+        float fres = .04 + .96 * pow(max(0.0, 1.0 - facing), 5.0);
+        vec2 away = (1.0 - abs(vOut)) / max(fwidth(vOut), 1e-5);     // pixels in from the outline: a fine line all the way round, so a clear sheet can be seen
+        float rim = max(1.0 - smoothstep(.55, .9, abs(normalize(vObjN).z)), (1.0 - smoothstep(.8, 2.2, min(away.x, away.y))) * .5);
         vec3 shine = max(gl_FragColor.rgb - .10, 0.0) * uShine;
         float haze = mix(uHaze + fres * .22, .80, rim);
         float cover = 1.0 - (1.0 - haze) * (1.0 - max(max(shine.r, shine.g), shine.b) * .92);
@@ -204,7 +213,7 @@ function coating() {
 // a soft light close by: faces nearer the upper left are brighter than faces at the lower right, so large flat sides never look like paint
 const NEAR = 'float nearK = smoothstep(-.75, .95, dot(vW - uNearAt, vec3(-.46, .84, .29))); ';
 function near(m, low, high, x = 0, y = .35) {
-  const u = { uNearAt: { value: new Vector3(x, y, 0) }, uNear: { value: new Vector2(low, high) } };
+  const u = { uNearAt: { value: new Vector3(x, y, 0) }, uNear: { value: new Vector2(low, high) } }; m.userData.near = u.uNear.value;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -241,6 +250,12 @@ function gridBars(ao) {
   return m;
 }
 
+// the soft seal: darker and barely lit while it is being shown, so that its round shape can be seen
+function bulb() {
+  const rest = c('#d9d8d2'), shown = c('#a9b79a'), m = new MeshStandardMaterial({ color: rest.clone(), roughness: .8, emissive: c('#8dc640'), emissiveIntensity: 0 });
+  m.userData.show = k => { m.color.lerpColors(rest, shown, k); m.emissiveIntensity = k * .15; };
+  return m;
+}
 export function windowMaterials({ ao }) {
   const a = ao ? { aoMap: ao, aoMapIntensity: 1 } : {};
   return {
@@ -250,12 +265,17 @@ export function windowMaterials({ ao }) {
     pile: new MeshStandardMaterial({ color: c('#dcdcd8'), roughness: .95, ...a }),
     metal_track: new MeshStandardMaterial({ color: c('#a5a8a8'), roughness: .5, metalness: .25, ...a }),
     metal_spacer: new MeshStandardMaterial({ color: c('#c9cdce'), roughness: .45, metalness: .35 }),
-    hardware: new MeshStandardMaterial({ color: c('#f0eee8'), roughness: .24, ...a }),
-    seal: new MeshStandardMaterial({ color: c('#d9d8d2'), roughness: .8, emissive: c('#8dc640'), emissiveIntensity: 0 }),
+    hardware: new MeshStandardMaterial({ color: c('#d6d9da'), roughness: .24, ...a }),
+    seal: bulb(),
     grid: gridBars({}),
     glass: glass(),
     lowe: coating()
   };
+}
+// as daylight goes, the white parts take on the navy of the room, so the change from the day studio to the night one is not seen
+export function duskFor(mats) {
+  const parts = Object.keys(mats).filter(k => !['glass', 'lowe', 'seal'].includes(k)).map(k => [mats[k].color, mats[k].color.clone()]);
+  return k => parts.forEach(([now, own]) => now.setRGB(own.r * Math.pow(.08, k), own.g * Math.pow(.35, k), own.b * Math.pow(.90, k)));
 }
 export function giftMaterials({ ao, paperNormal, paperRough, satinNormal, tag }) {
   const a = ao ? { aoMap: ao, aoMapIntensity: 1 } : {};
@@ -281,9 +301,9 @@ const glowMat = (body, extra = {}) => new ShaderMaterial({
 // four soft skirts of light around the lid seam
 export function makeSeam(w, d, y) {
   const g = new Group();
-  const mat = glowMat('float up = abs(vUv.y - .5) * 2.0; float ends = smoothstep(0.0, .06, vUv.x) * smoothstep(0.0, .06, 1.0 - vUv.x); float a = (exp(-up * up * 26.0) * 1.1 + exp(-up * 3.4) * .42 * (1.0 - up)) * ends * uPower; gl_FragColor = vec4(uColour * a, 1.0);');
+  const mat = glowMat('float up = abs(vUv.y - .5) * 2.0; float ends = smoothstep(0.0, .12, vUv.x) * smoothstep(0.0, .12, 1.0 - vUv.x); float a = (exp(-up * up * 26.0) * 1.1 + exp(-up * 3.4) * .42 * (1.0 - up)) * ends * uPower; gl_FragColor = vec4(uColour * a, 1.0);');
   for (const [len, x, z, ry] of [[w, 0, d / 2, 0], [w, 0, -d / 2, Math.PI], [d, w / 2, 0, Math.PI / 2], [d, -w / 2, 0, -Math.PI / 2]]) {
-    const m = new Mesh(new PlaneGeometry(len * 1.05, .34), mat); m.position.set(x * 1.012, y, z * 1.012); m.rotation.y = ry; g.add(m);
+    const m = new Mesh(new PlaneGeometry(len * .98, .34), mat); m.position.set(x * 1.012, y, z * 1.012); m.rotation.y = ry; g.add(m);
   }
   mat.uniforms.uColour.value.set('#fbff78');
   g.renderOrder = 20; g.children.forEach(m => (m.renderOrder = 20));
@@ -302,7 +322,7 @@ export function makeHalo(size = 2.6) {
   return { mesh: m, power: mat.uniforms.uPower, colour: mat.uniforms.uColour };
 }
 export function makeBeam() {
-  const mat = glowMat('float side = abs(vUv.x - .5) * 2.0; float w = mix(.42, 1.0, vUv.y); float a = smoothstep(w, w * .15, side) * pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, .05, vUv.y) * uPower; gl_FragColor = vec4(uColour * a, 1.0);');
+  const mat = glowMat('float side = abs(vUv.x - .5) * 2.0; float w = mix(.42, 1.0, vUv.y); float a = (1.0 - smoothstep(w * .15, w, side)) * pow(max(0.0, 1.0 - vUv.y), 1.6) * smoothstep(0.0, .05, vUv.y) * uPower; gl_FragColor = vec4(uColour * a, 1.0);');
   const m = new Mesh(new PlaneGeometry(2.0, 2.6).translate(0, 1.3, 0), mat); m.renderOrder = 16;
   return { mesh: m, power: mat.uniforms.uPower };
 }

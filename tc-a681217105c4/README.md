@@ -25,9 +25,10 @@ Every setting is in one file, `js/config.js`.
    the `main` branch.
 5. Wait up to 10 minutes, then open the page again to check it.
 
-If the page stops working after a change, a quotation mark or comma is usually missing.
-Open `config.js`, choose **History**, open the version before yours, copy all of it, and
-paste it over the current one.
+If the blue `Preview` bar comes back after a change, or your change does not show, a
+quotation mark or comma is usually missing. The page then ignores the whole file, and **no
+request is sent until it is fixed**. Open `config.js`, choose **History**, open the version
+before yours, copy all of it, and paste it over the current one.
 
 | Setting | What it does | If it is empty |
 | --- | --- | --- |
@@ -45,11 +46,16 @@ paste it over the current one.
 **Feature lines.** Each one starts with `TO BE CONFIRMED:` and shows only in preview.
 When Thompson Creek approves a line, delete `TO BE CONFIRMED: ` and customers will see it.
 
-**After the last day of the offer**, the offer disappears by itself. The estimate form
-keeps working, so an old postcard can still bring in a request.
+**After the last day of the offer**, the page skips the gift box and opens on the window
+with `This offer has ended. You can still request a free estimate.` The estimate form keeps
+working, so an old postcard can still bring in a request.
+
+**If a file does not arrive** on a weak connection, the page loads itself again once. If
+that does not help, it says `Something didn't load. Please try again.` with a `Try again`
+button.
 
 The heading, the offer and the other button names are the approved wording. They are not
-in this file.
+in `config.js`.
 
 ## Version B of the postcard
 
@@ -88,7 +94,8 @@ who opens it sees the `Preview` bar.
 - [ ] 3. **Offer terms, what "one" means, and the expiry date.** The same words on the page
   and the card.
 - [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek.
-- [ ] 5. **Final approval of the wording** on the page and the card.
+- [ ] 5. **Final approval of the wording** on the page and the card, `Something didn't load.
+  Please try again.` included.
 - [ ] 6. **License line and phone number.**
 - [ ] 7. **A confirmed line for each window feature.**
 - [ ] 8. **Real window dimensions** for the 3D window. Until then it is drawn by eye.
@@ -113,17 +120,24 @@ who opens it sees the `Preview` bar.
 
 1. Copy this whole folder, with everything in it, to the new address. The address must
    start with `https://`.
-2. In `index.html`, find `og:image`. It is the only full web address in the file. It is the
+2. Give this to whoever runs the new address, and ask them to confirm both points:
+   - Send `Cache-Control: no-cache` with every `.html`, `.js`, `.css` and `.json` file.
+     Without it, phones that have seen the page can keep old terms, dates or consent wording
+     for days after you change them.
+   - Check that `.glb`, `.webp`, `.woff2` and `.m4a` files open at the new address. Some
+     company servers refuse file types they do not know. The page then loses its 3D,
+     pictures, lettering or sound.
+3. In `index.html`, find `og:image`. It is the only full web address in the file. It is the
    picture that shows when someone shares the link. Change the first part to the new
    address and keep the ending, `img/share.jpg`.
-3. Replace the test QR code, `img/qr-test.svg`. The one there opens the old address. The
+4. Replace the test QR code, `img/qr-test.svg`. The one there opens the old address. The
    steps are under "One code on its own" in `tools/gift-qr/README.md`.
-4. Tell whoever receives the requests and step counts that the page has moved. They may
+5. Tell whoever receives the requests and step counts that the page has moved. They may
    need to allow the new address.
-5. From then on, change words and settings in the copy at the new address. Changes made
+6. From then on, change words and settings in the copy at the new address. Changes made
    here on GitHub will not reach it, unless the new address is set up to use this repository.
-6. Leave `leadEndpoint` empty in the old copy, so it stays in preview.
-7. Send a test request from the new address and check that it arrived.
+7. Leave `leadEndpoint` empty in the old copy, so it stays in preview.
+8. Send a test request from the new address and check that it arrived.
 
 ## Check speed on a phone
 

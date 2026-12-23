@@ -58,10 +58,10 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     async open() {
       if (mode !== 'gift') return; mode = 'opening'; const id = ++run, frames = await Promise.race([many('gift', set.open), wait(2400).then(() => [])]), good = frames.length > 0 && frames.every(Boolean);
       if (reducedMotion || !good) { emit('windowInView'); day.classList.add('on'); emit('cue', { name: 'pop' }); await fade(await get('window'), reducedMotion ? 400 : 600); mode = 'window'; return; }
-      cues(OPEN, id); const skipped = new Promise(r => (skipping = r));
+      cues(OPEN, id); let cut = false; const skipped = new Promise(r => (skipping = () => { cut = true; run++; r(); }));      // a skip ends the film's pictures and its sounds
       const t0 = performance.now(), dur = 2400, from = .95; let shown = false;
       await Promise.race([skipped, new Promise(done => { const go = t => { if (run !== id) return done(); const k = (t - t0) / 1000; if (k > 1.15 && !shown) { shown = true; emit('windowInView'); day.classList.add('on'); } if (k >= from) show(frames[Math.min(frames.length - 1, Math.floor((k - from) / (dur / 1000 - from) * frames.length))]); if (k * 1000 < dur) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); })]);
-      if (run !== id) return; if (!shown) { emit('windowInView'); day.classList.add('on'); } skipping = null; mode = 'window'; show(await get('window'));
+      if (run !== id && !cut) return; if (!shown) { emit('windowInView'); day.classList.add('on'); } skipping = null; mode = 'window'; show(await get('window'));
     },
     skipOpen() { skipping?.(); },
     async play(f) {

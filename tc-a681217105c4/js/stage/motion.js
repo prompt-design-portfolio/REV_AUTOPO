@@ -41,11 +41,12 @@ export class Tracks {
     this.moves.push({ name, target, start: this.t + at, dur: Math.max(dur, 1e-4), curve, from: null });
     return this;
   }
-  call(at, fn) { this.calls.push({ at: this.t + at, fn }); return this; }
+  call(at, fn, keep = false) { this.calls.push({ at: this.t + at, fn, keep }); return this; }
   clear(names) {
     this.moves = names ? this.moves.filter(m => !names.includes(m.name)) : [];
     if (!names) this.calls = [];
   }
+  drop(names) { this.clear(names); this.calls = this.calls.filter(c => c.keep); }      // these moves and the calls that go with them, but not the ones marked to keep
   set(values) { Object.assign(this.v, values); }
   get busy() { return this.moves.length > 0 || this.calls.length > 0; }
   step(dt) {

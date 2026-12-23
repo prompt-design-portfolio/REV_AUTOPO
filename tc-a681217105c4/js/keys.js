@@ -12,7 +12,7 @@ export function createLock(rail, fx, reduced) {
   const slots = [...rail.children];
 
   function show(count) {
-    slots.forEach((s, i) => { s.classList.toggle('has', i < count); s.classList.remove('pulse'); s.querySelector('.bow').style.transform = ''; });
+    slots.forEach((s, i) => { s.classList.toggle('has', i < count); s.classList.remove('pulse', 'lit'); s.querySelector('.bow').style.transform = ''; });
     rail.setAttribute('aria-label', `Three key slots. ${count} filled.`);
   }
   function seat(i) {

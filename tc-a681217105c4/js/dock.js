@@ -19,6 +19,7 @@ export function createDock(dock, { onFeature, onControl }) {
       if (kind && kind !== 'strong') el.className = kind;
       el.textContent = text; return el;
     }));
+    if (say.firstChild && say.firstChild.isEqualNode(p)) return;   // already there: no second entrance
     say.replaceChildren(p);
     say.classList.remove('in'); void say.offsetWidth; say.classList.add('in');
   }
@@ -28,7 +29,10 @@ export function createDock(dock, { onFeature, onControl }) {
     phase(name) { if (name) { dock.dataset.phase = name; api.quiet(); } return dock.dataset.phase; },
     lead(text) { write([text, 'lead']); },
     message(text) { write([text, 'big']); },
-    key(n, feature) { write([`Key ${n} of 3`, 'strong'], [' '], [featureLine(feature)]); },
+    key(n, feature) {
+      if (n < 3) { write([`Key ${n} of 3`, 'strong'], [' '], [featureLine(feature)]); return; }
+      write(['Key 3 of 3', 'strong']); say.classList.remove('in');   // the lights go down at once: only this can be read, and it cannot wait to fade in
+    },
 
     down(f, yes) { tile(f).classList.toggle('down', yes); },
     tried(list) { all.forEach(b => { const yes = list.includes(b.dataset.f); b.classList.toggle('tried', yes); b.setAttribute('aria-label', NAMES[b.dataset.f] + (yes ? ', key earned' : '')); }); },

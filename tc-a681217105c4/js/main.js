@@ -31,6 +31,7 @@ paintSound();
 const soundReady = import('./audio.js').then(m => { sounds = m.audio || m.default || null; if (sounds && sounds.muted === sound.on) sounds.setMuted(!sound.on); }).catch(() => {});
 
 /* ---- the words that depend on the settings ---- */
+root.classList.toggle('ended', settings.ended);
 if (versionB) { if (versionB.line) $('line').textContent = versionB.line; if (versionB.button) $('open').textContent = versionB.button; }
 if (!settings.live) { $('banner').hidden = false; root.style.setProperty('--banner', '32px'); }
 if (settings.licence) { $('fine').textContent = settings.licence; $('fine').hidden = false; }
@@ -53,7 +54,22 @@ show.on('no3d', () => step('no_3d'));
 
 /* ---- how much of the screen the interface covers ---- */
 const wide = () => matchMedia('(min-width:640px) and (orientation:landscape),(min-width:1000px)').matches;
+// Large text: the heading gives way until the button is on the screen, the box can be seen and nothing touches the logo.
+function fitWords() {
+  const words = $('words'), title = words.querySelector('h1'), roof = $('top').getBoundingClientRect().bottom;
+  for (let fit = 1; fit > .45; fit -= .05) {
+    words.style.setProperty('--fit', fit);
+    if (title.scrollWidth <= title.clientWidth && title.getBoundingClientRect().top >= roof && $('zone').clientHeight >= innerHeight * .1 && $('open').getBoundingClientRect().bottom < innerHeight - 8) break;
+  }
+}
+// and "40% off" stays whole on its card. The holder has a size only while the card is showing.
+new ResizeObserver(() => {
+  const big = $('card').querySelector('.r-big b');
+  big.style.setProperty('--fit', 1);
+  if (big.scrollWidth > big.clientWidth) big.style.setProperty('--fit', .99 * big.clientWidth / big.scrollWidth);
+}).observe($('holder'));
 function giftSpace() {
+  fitWords();
   const r = $('zone').getBoundingClientRect();   // the live box stands exactly where its picture was
   return { top: r.top, right: innerWidth - r.right, bottom: innerHeight - r.bottom, left: r.left };
 }
@@ -62,17 +78,22 @@ function windowSpace() {
   if (!box.width) return { top, right: 0, bottom: 240, left: 0 };
   return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12 } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0 };
 }
-const fitScene = () => show.setInsets(phase === 'gift' ? giftSpace() : windowSpace());
+function fitScene() {
+  if (phase === 'gift') { show.setInsets(giftSpace()); return; }
+  const space = windowSpace();
+  if (phase === 'unlocking' || phase === 'reward') space.left = space.right = 0;   // no panel now: the window, the lock and the card share the middle
+  show.setInsets(space);
+}
 let fitting = 0;
 addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(() => { if (!form.isOpen && phase !== 'opening') fitScene(); }); });
 
 /* ---- the visit ---- */
 // gift -> opening -> game -> unlocking -> reward -> explore -> done.   ended: the offer is over
 let phase = 'gift', tapped = 0, inView = 0, raised = false, skipOK = false, night = false;
-const cssReady = new Promise(r => { const l = document.querySelector('link[href="css/app.css"][rel=stylesheet]'); if (l.sheet && l.media !== 'print') r(); else { l.addEventListener('load', r); l.addEventListener('error', r); } }).then(() => { dockEl.hidden = false; });
+const cssReady = new Promise(r => { const l = document.querySelector('link[href="css/app.css"][rel=stylesheet]'); if (l.sheet && l.media !== 'print') r(); else l.addEventListener('load', r); }).then(() => { dockEl.hidden = false; });
 const WINDOW_WORDS = 'A white double-hung window. Drag to turn it, or use the buttons to try each feature.';
 
-function restPhase() { return settings.ended ? 'ended' : progress.sent ? 'done' : progress.unlocked ? 'explore' : 'game'; }
+function restPhase() { return progress.sent ? 'done' : settings.ended ? 'ended' : progress.unlocked ? 'explore' : 'game'; }
 
 function toWindow() {
   root.dataset.screen = 'window'; root.classList.add('on-window');
@@ -84,7 +105,7 @@ function settle({ quiet = false } = {}) {
   phase = restPhase(); raised = true; $('tiles').classList.remove('wait');
   dock.phase(phase);
   lock.show(progress.unlocked ? 3 : progress.keys.length);
-  $('again').hidden = phase === 'game';
+  $('again').hidden = phase === 'game' || settings.ended;   // no way back to a gift that is over
   $('claim2').textContent = phase === 'ended' ? 'Get my free estimate' : 'Claim my gift';
   if (phase === 'game') {
     dock.leaveExplore(); dock.tried(progress.keys);
@@ -101,8 +122,8 @@ function settle({ quiet = false } = {}) {
 /* arrive */
 async function arrive() {
   step('arrived');
-  if (progress.opened) {
-    phase = 'window'; toWindow(); show.start('window');
+  if (progress.opened || settings.ended) {
+    phase = 'window'; root.classList.remove('tapped'); toWindow(); show.start('window');
     await cssReady; settle(); fitScene();
   } else {
     root.dataset.screen = 'gift';
@@ -116,24 +137,28 @@ Promise.race([loaded, wait(6000)]).then(() => soundReady).then(() => { try { if 
 async function openGift(when) {
   if (phase !== 'gift') return;
   phase = 'opening'; tapped = when; inView = 0; raised = false; skipOK = false;
-  root.classList.add('opening'); $('open').classList.add('down'); audio.play('tap');
-  remember({ opened: true }); step('opened');
+  root.classList.add('opening'); $('open').classList.add('down'); audio.play('tap'); step('opened');
   setTimeout(() => { skipOK = true; }, Math.max(0, 600 - (performance.now() - when)));
   setTimeout(() => showWayOut(), 2900);           // a slow connection: 1.8 s into the wait
-  await cssReady;
+  await cssReady; remember({ opened: true });
   await show.open(windowSpace(), when);
   if (phase !== 'opening') return;                 // they went to the form, or started over
   skipOK = false; toWindow(); labels.clear();
   root.classList.remove('opening');
   raise(); settle(); fitScene();
+  // the button that had the focus is gone: go on from the panel's first line, so it is read aloud
+  if (!form.isOpen && [document.body, $('open')].includes(document.activeElement)) $('say').focus({ preventScroll: true });
 }
 function showWayOut() { if (phase === 'opening' && dock.phase() === 'off') { toWindow(); dock.phase('link'); } }
-function raise() { if (!raised && phase === 'opening') { raised = true; toWindow(); dock.lead(settings.ended ? '' : 'Try 3 things on the window to unlock your gift.'); lock.show(0); dockEl.dataset.phase = settings.ended ? 'link' : 'game'; $('tiles').classList.add('wait'); } }
+function raise() { if (!raised && phase === 'opening') { raised = true; toWindow(); dock.lead('Try 3 things on the window to unlock your gift.'); lock.show(0); dockEl.dataset.phase = 'game'; $('tiles').classList.add('wait'); } }
 show.on('windowInView', () => { if (phase !== 'opening') return; inView = performance.now(); showWayOut(); setTimeout(raise, reduced() ? 0 : 950); });
 
 function skipOpen() {
   if (phase !== 'opening' || !skipOK || (inView && performance.now() - inView > 750)) return;
-  if (show.canSkip) { skipOK = false; audio.hush(); showWayOut(); setTimeout(raise, 60); }
+  if (show.canSkip) {
+    skipOK = false; audio.hush(); showWayOut(); setTimeout(raise, 60);
+    if (show.live) setTimeout(() => { if (!form.isOpen) audio.play('land', { gain: .6 }); }, 150);   // the window still lands
+  }
   show.skipOpen();
 }
 
@@ -158,9 +183,9 @@ async function pay(f, at) {
   const visit = tapped;
   await lock.fly(n - 1, at);
   if (visit !== tapped) return;
-  step('key' + n); audio.play('key' + n); buzz(18); announce(`Key ${n} of 3`);
+  step('key' + n); audio.play('key' + n); buzz(18);
   dock.tried(keys);
-  if (phase === 'game' || phase === 'last') dock.key(n, f);
+  if (phase === 'game' || phase === 'last') { dock.key(n, f); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
   if (n > 2) { if (phase === 'last') startUnlock(); return; }
   await wait(150);
   if (phase === 'game' && !playing && !form.isOpen && progress.keys.length === n) dock.next(progress.keys);
@@ -170,7 +195,7 @@ async function pay(f, at) {
 let act = null, ready = false;
 function startUnlock() {
   phase = 'unlocking'; ready = false; night = true; labels.clear(); root.classList.add('lights-down');
-  dock.phase('unlocking'); step('unlocked');
+  dock.phase('unlocking'); fitScene(); step('unlocked');
   act = unlock.run({
     onReadable() { announce(['Gift unlocked.', OFFER + '.', $('r-terms').textContent].join(' ')); },
     onReady() {
@@ -181,7 +206,15 @@ function startUnlock() {
   });
 }
 function closeReward() {
-  app.inert = false; root.classList.remove('lights-down'); reward.hidden = true; reward.classList.remove('leaving'); ready = false;
+  app.inert = form.isOpen; root.classList.remove('lights-down'); reward.hidden = true; reward.classList.remove('leaving'); ready = false;
+}
+// the card shrinks onto a small tag
+function fold(tag, ms) {
+  const from = $('card').getBoundingClientRect(), to = tag.getBoundingClientRect();
+  reward.classList.add('leaving');
+  return $('card').animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .6 },
+    { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.width / from.width},${to.height / from.height})`, opacity: 0 }],
+  { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.catch(() => {});
 }
 function daylight() { if (night) { night = false; show.daylight(); } }
 
@@ -189,16 +222,11 @@ $('later').addEventListener('click', keepExploring);
 function keepExploring() {
   if (!ready) return;
   ready = false; audio.play('tap');
-  const from = $('card').getBoundingClientRect();
   settle(); fitScene(); daylight();
   app.inert = false; $('claim2').focus({ preventScroll: true });
-  const to = $('offer').getBoundingClientRect();
   if (reduced()) { closeReward(); return; }
-  reward.classList.add('leaving');
   $('offer').animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], 420);
-  $('card').animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .6 },
-    { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px,${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.width / from.width},${to.height / from.height})`, opacity: 0 }],
-  { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.catch(() => {}).then(() => { if (!ready) closeReward(); });
+  fold($('offer'), 420).then(() => { if (!ready) closeReward(); });
 }
 
 /* the form. These handlers open it in the same instant as the tap. */
@@ -207,25 +235,34 @@ $('claim').addEventListener('click', () => { if (ready) { cameFrom = $('claim2')
 $('claim2').addEventListener('click', () => { cameFrom = $('claim2'); form.open(); });
 $('shortcut').addEventListener('click', () => { step('skipped_to_form'); cameFrom = $('claim2'); form.open(); });
 
+// the card becomes the form: it goes to the tag at the top while the form comes up, and only then is it put away
+let folding = false;
+function cardToForm() {
+  ready = false; folding = true;
+  if (reduced()) folded(); else fold($('f-offer'), 300).then(folded);
+}
+function folded() { if (folding) { folding = false; closeReward(); settle(); } }
+
 function formOpened() {
   if (['opening', 'last', 'unlocking'].includes(phase)) audio.hush();
   audio.play('tap'); labels.clear();
   if (phase === 'opening') { show.skipOpen(); root.classList.remove('opening'); toWindow(); }
   if (act) { act.cancel(); act = null; }
   if (!settings.ended) remember({ unlocked: true, opened: true });
-  if (['opening', 'game', 'last', 'unlocking', 'reward'].includes(phase)) { closeReward(); settle(); }
+  if (night) show.setInsets(windowSpace());         // beside the form again, on a wide screen
+  if (phase === 'reward') cardToForm(); else if (['opening', 'game', 'last', 'unlocking'].includes(phase)) { closeReward(); settle(); }
   app.inert = true; app.classList.add('back');
   const mine = tapped; setTimeout(() => { if (form.isOpen && mine === tapped) show.pause(); }, 350);
 }
 function backToWindow() {
-  app.inert = false; app.classList.remove('back');
+  folded(); app.inert = false; app.classList.remove('back');
   show.resume(); fitScene(); daylight();
 }
 function formClosed() { backToWindow(); (cameFrom || $('claim2')).focus({ preventScroll: true }); }
 function formEnded(how) {
   form.leave(); backToWindow();
   const words = how === 'sent' ? "Thank you. We'll call you to set up your free estimate." : 'This is a preview. Nothing was sent.';
-  if (how === 'sent') remember({ sent: true });
+  if (how === 'sent') remember({ opened: true, sent: true });
   phase = 'done'; dock.phase('done'); dock.message(words); fitScene(); announce(words);
   $('say').focus({ preventScroll: true });
 }
@@ -267,6 +304,6 @@ document.addEventListener('keydown', e => {
 if (test) import('./testview.js').then(m => m.start(show)).catch(() => {});
 
 /* go. A tap that came before this file was ready counts from the moment it was made. */
-const early = window.giftEarly || {}; early.ready = true;
+const early = window.giftEarly; early.ready = true; cssReady.then(early.done);
 arrive();
 if (early.tap && phase === 'gift') openGift(early.tap);

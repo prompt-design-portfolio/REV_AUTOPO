@@ -1,7 +1,12 @@
 // What the page remembers on this phone, and what the settings add up to.
 // Only progress is kept: box opened, which features were tried, unlocked, request sent.
 // Nothing a customer types is ever stored.
-import config from './config.js';
+
+// index.html loads js/config.js. If it did not arrive, stop: the page loads itself once more. If it still
+// cannot be read after that, a comma or quotation mark is missing in it, and the page runs as a preview.
+const early = window.giftEarly;
+if (!early.settings && (early.failed || !early.again)) throw new Error('js/config.js did not load');
+const config = early.settings || {};
 
 const PLACE = 'tc-gift', SOUND = 'tc-gift-sound';
 export const ORDER = ['open', 'tilt', 'glass', 'lock', 'seal', 'grid'];   // the suggested order

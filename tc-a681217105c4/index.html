@@ -52,7 +52,8 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 #view{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s;touch-action:none;outline-offset:-6px}
 .live #view{opacity:1}
 
-#banner{position:absolute;z-index:60;top:0;left:0;right:0;padding:calc(var(--st) + 6px) 12px 6px;min-height:calc(var(--st) + 32px);background:var(--blue);color:#fff;font:600 13px/20px var(--body);text-align:center}
+/* not quite solid: behind a solid bar Chrome leaves out a strip of the 3D picture */
+#banner{position:absolute;z-index:60;top:0;left:0;right:0;padding:calc(var(--st) + 6px) 12px 6px;min-height:calc(var(--st) + 32px);background:rgba(1,100,180,.99);color:#fff;font:600 13px/20px var(--body);text-align:center}
 
 #top{position:absolute;z-index:20;top:calc(var(--st) + var(--banner) + 12px);left:calc(var(--sl) + 16px);right:calc(var(--sr) + 16px);display:flex;align-items:center;gap:8px;pointer-events:none}
 .plate{background:#fff;border-radius:8px;padding:9px 12px;margin-right:auto;line-height:0;min-width:0;flex:0 1 auto;transition:opacity .3s;box-shadow:0 1px 0 rgba(0,20,50,.25),0 6px 18px rgba(0,20,50,.18)}
@@ -71,11 +72,17 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 #words{position:relative;transition:opacity .25s,transform .25s var(--ease)}
 .opening #words{opacity:0;transform:translateY(12px)}
 .opening #open{pointer-events:none}
-#gift h1{font:700 clamp(28px,min(9.3vw,5.6vh),42px)/1.1 var(--head);letter-spacing:-.01em;max-width:9.2em}
+#gift h1{font:700 calc(clamp(28px,min(9.3vw,5.6vh),42px)*var(--fit,1))/1.1 var(--head);letter-spacing:-.01em;max-width:9.2em}
 #line{margin-top:8px;font-size:17px;line-height:1.4;color:#dbe6f3}
-#line b{display:block;font:700 22px/1.3 var(--head);color:var(--green)}
+#line b{display:block;font:700 calc(22px*var(--fit,1))/1.3 var(--head);color:var(--green)}
 .go{display:block;width:100%;min-height:56px;padding:12px 24px;border-radius:12px;background:linear-gradient(180deg,#9ad24e,#8dc640 45%,#82ba36);color:var(--navy);font:700 18px/1.2 var(--head);text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,45,97,.12),0 5px 0 #5a8a20,0 12px 22px rgba(0,14,36,.34);transition:transform .09s,box-shadow .09s,filter .15s}
 .go:active,.go.down,.tapped #open{transform:translateY(4px);box-shadow:inset 0 2px 3px rgba(0,45,97,.25),0 1px 0 #5a8a20,0 3px 6px rgba(0,14,36,.34)}
+/* a file did not arrive. This has to look right without css/app.css */
+#lost{display:none;position:absolute;z-index:70;left:0;right:0;bottom:0;max-width:480px;margin:auto;padding:24px calc(var(--sr) + 16px) calc(var(--sb) + 29px) calc(var(--sl) + 16px);border-radius:20px 20px 0 0;background:linear-gradient(180deg,#073f7e,#00224d);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 -10px 34px rgba(0,14,40,.4);font:700 19px/1.35 var(--head);text-align:center}
+#lost span{display:inline-block}
+#lost .go{margin-top:16px}
+.lost #lost{display:block}
+.lost #words,.lost .still{visibility:hidden}
 .noscript{margin-top:12px;font:600 17px/1.4 var(--body)}
 #open{pointer-events:auto;margin:16px 0 5px}
 #fine{margin-top:12px;font-size:13px;line-height:1.4;color:#b9cbe1}
@@ -87,9 +94,10 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  #room{--at:76% 60%;--low:76% 74%}
  #zone{align-self:stretch;margin:0 calc(-24px - var(--sr)) 0 0}
  #words{width:min(46vw,600px)}
- #gift h1{font-size:clamp(32px,min(4.7vw,10vh),66px)}
- #line{font-size:clamp(17px,1.5vw,21px)}#line b{font-size:clamp(22px,2.4vw,34px)}
+ #gift h1{font-size:calc(clamp(32px,min(4.7vw,10vh),66px)*var(--fit,1))}
+ #line{font-size:clamp(17px,1.5vw,21px)}#line b{font-size:calc(clamp(22px,2.4vw,34px)*var(--fit,1))}
  #open{max-width:320px}
+ #lost{left:calc(var(--sl) + clamp(24px,6vw,96px));right:auto;top:50%;bottom:auto;width:min(46vw,440px);transform:translateY(-50%);border-radius:20px}
 }
 @media (min-width:1000px) and (min-height:600px){
  #top{left:calc(var(--sl) + 32px);right:calc(var(--sr) + 32px);top:calc(var(--st) + var(--banner) + 24px)}
@@ -101,17 +109,30 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 </style>
 <script>
 /* Runs before anything is drawn: go straight back to the window if the box was already opened,
-   and remember a tap that lands before the rest of the page is ready. */
-(function(d,w){var r=d.documentElement;
+   remember a tap that lands before the rest of the page is ready, and never leave a dead page
+   when a file does not arrive: load once more by itself, and after that say so. */
+(function(d,w){var r=d.documentElement,KEY='tc-gift-again',before,clock,g=w.giftEarly={tap:0,ready:false};
  try{if(JSON.parse(localStorage.getItem('tc-gift')||'{}').opened)r.dataset.screen='window'}catch(e){}
- w.giftEarly={tap:0,ready:false};
- d.addEventListener('click',function(e){var g=w.giftEarly;if(g.ready||g.tap||r.dataset.screen!=='gift')return;
-  if(e.target.closest&&e.target.closest('#open,#scene')){g.tap=performance.now();r.classList.add('tapped')}});
+ try{before=sessionStorage.getItem(KEY)}catch(e){}
+ g.again=!!before;
+ function say(){r.classList.remove('tapped');r.classList.add('lost')}
+ function wait(){clock=clock||setTimeout(function(){if(!g.whole)say()},8000)}   /* still on its way? say so, but leave it running */
+ function tap(){g.tap=performance.now();r.classList.add('tapped')}
+ g.lost=function(){if(g.failed)return;g.failed=true;
+  if(!g.again)try{sessionStorage.setItem(KEY,g.tap?'tap':'1');return location.reload()}catch(e){}
+  say()};
+ g.done=function(){g.whole=true;r.classList.remove('lost');try{sessionStorage.removeItem(KEY)}catch(e){}};
+ if(r.dataset.screen==='window')wait();else if(before==='tap'){tap();wait()}
+ d.addEventListener('click',function(e){if(g.failed||r.dataset.screen!=='gift'||!e.target.closest||!e.target.closest('#open,#scene'))return;
+  wait();if(!g.ready&&!g.tap)tap()});
+ w.addEventListener('error',function(e){if(!g.ready&&/\/js\/(?!config)/.test(e.filename||''))g.lost()});
 })(document,window);
 </script>
 <link rel="preload" href="css/app.css" as="style">
-<link rel="stylesheet" href="css/app.css" media="print" onload="this.media='all'">
-<script type="module" src="js/main.js"></script>
+<link rel="stylesheet" href="css/app.css" media="print" onload="this.media='all'" onerror="giftEarly.lost()">
+<!-- The settings come on their own, so a typing mistake in them cannot stop the page -->
+<script type="module" onerror="giftEarly.lost()">import settings from './js/config.js';giftEarly.settings=settings</script>
+<script type="module" src="js/main.js" onerror="giftEarly.lost()"></script>
 <link rel="modulepreload" href="js/config.js">
 <link rel="modulepreload" href="js/state.js">
 <link rel="modulepreload" href="js/events.js">
@@ -170,9 +191,9 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 </main>
 </div>
 
-<!-- The reward: the gift tag, grown up -->
+<!-- The reward: the gift tag, grown up. The holder scrolls when large text makes the card taller than the screen -->
 <div id="reward" role="dialog" aria-modal="true" aria-labelledby="r-title" hidden>
- <div class="card" id="card">
+ <div class="holder" id="holder"><div class="card" id="card">
   <div class="paper">
    <span class="eyelet"></span>
    <div class="deal">
@@ -187,7 +208,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
    <span class="shine" id="shine"></span>
   </div>
   <svg class="cord" viewBox="0 0 120 480" aria-hidden="true"><use href="#cord"/></svg>
- </div>
+ </div></div>
 </div>
 
 <!-- The estimate form -->
@@ -210,6 +231,8 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <footer id="f-foot"><img src="img/logo-h.webp" width="360" height="64" alt="" loading="lazy"><p class="small" id="f-lic" hidden></p></footer>
  </form>
 </div>
+
+<div id="lost" role="alert"><p><span>Something didn't load.</span> <span>Please try again.</span></p><button class="go" type="button" onclick="location.reload()">Try again</button></div>
 
 <div id="fx" aria-hidden="true"></div>
 <p class="sr" id="live" role="status" aria-live="polite"></p>

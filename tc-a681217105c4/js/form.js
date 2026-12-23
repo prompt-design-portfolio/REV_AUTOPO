@@ -3,7 +3,9 @@
 import { settings, code } from './state.js';
 import { step } from './events.js';
 
-const digits = text => { const d = text.replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? d.slice(1) : d; };
+// no area code starts with 0 or 1, so a 1 in front is always the country's
+const digits = text => text.replace(/\D/g, '').replace(/^1/, '');
+const complete = text => /^[2-9]\d{9}$/.test(digits(text));
 
 export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
   const $ = id => document.getElementById(id);
@@ -28,12 +30,12 @@ export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
 
   const wrong = (input, id, text) => { $(id).textContent = text; input.toggleAttribute('aria-invalid', !!text); if (text) input.setAttribute('aria-invalid', 'true'); };
   const checkName = () => { const ok = !!name.value.trim(); wrong(name, 'e-name', ok ? '' : 'Please enter your name.'); return ok; };
-  const checkPhone = () => { const ok = digits(phone.value).length === 10; wrong(phone, 'e-phone', ok ? '' : 'Please enter a 10-digit phone number.'); return ok; };
+  const checkPhone = () => { const ok = complete(phone.value); wrong(phone, 'e-phone', ok ? '' : 'Please enter a 10-digit phone number.'); return ok; };
   name.addEventListener('input', () => { if ($('e-name').textContent) checkName(); });
   phone.addEventListener('input', () => {
     if ($('e-phone').textContent) checkPhone();
     // the number is complete: put the keyboard away once, so the rest of the form can be seen
-    if (!closedKeyboard && digits(phone.value).length === 10 && matchMedia('(pointer:coarse)').matches) {
+    if (!closedKeyboard && complete(phone.value) && matchMedia('(pointer:coarse)').matches) {
       closedKeyboard = true; phone.blur();
       setTimeout(() => isOpen && send.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }), 250);
     }
@@ -90,15 +92,25 @@ export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
 
   $('close').addEventListener('click', () => close());
 
+  /* the phone's Back button closes the form and stays on the page: the open form has a step of its own */
+  let stepping = false;   // our own step back is on its way
+  const held = () => !!(history.state && history.state.form);
+  const hold = () => { if (!stepping && !held()) history.pushState({ form: 1 }, ''); };
+  const release = () => { if (!stepping && held()) { stepping = true; history.back(); } };
+  addEventListener('popstate', () => {
+    if (stepping) { stepping = false; if (isOpen) hold(); }   // opened again in the meantime
+    else if (sending) hold(); else close();
+  });
+
   function open() {          // everything up to focus() must stay inside the tap
     if (isOpen) return;
     isOpen = true; mark++;
     sheet.classList.remove('leaving'); sheet.hidden = false; form.scrollTop = 0;
-    (name.value.trim() && digits(phone.value).length !== 10 ? phone : name).focus({ preventScroll: true });
-    fit(); step('form_opened'); onOpen();
+    (name.value.trim() && !complete(phone.value) ? phone : name).focus({ preventScroll: true });
+    fit(); hold(); step('form_opened'); onOpen();
   }
   function leave() {
-    isOpen = false; const mine = ++mark;
+    isOpen = false; const mine = ++mark; release();
     if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
     sheet.classList.add('leaving');
     setTimeout(() => { if (mine === mark) { sheet.hidden = true; sheet.classList.remove('leaving'); sheet.style.removeProperty('--vt'); sheet.style.removeProperty('--vh'); } }, 280);
