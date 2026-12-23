@@ -194,6 +194,18 @@ body.won #cta{background:var(--green);border-color:var(--green)}
   <button class="later" id="later">Keep exploring the window</button>
  </div>
 </div>
+<style>
+#rv{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#cap{position:fixed;left:50%;bottom:150px;transform:translate(-50%,8px);z-index:3;width:min(520px,calc(100% - 32px));background:rgba(0,45,97,.94);color:#fff;border-radius:12px;padding:10px 12px 10px 14px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;box-shadow:0 8px 24px rgba(0,21,47,.25)}
+body.rick #cap{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#cap div{flex:1;min-width:0}
+#cap b{display:block;font:600 13px var(--display);color:#cfe6a6;margin-bottom:2px}
+#capt{display:block;font-size:15px;line-height:1.35;min-height:2.7em}
+#skip{flex:none;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:20px;padding:6px 14px;min-height:44px;font-weight:600;cursor:pointer}
+@media (min-width:900px){#cap{left:34%;bottom:32px;width:min(460px,40vw)}}
+</style>
+<video id="rv" src="video/rick.mp4" playsinline webkit-playsinline preload="auto"></video>
+<div id="cap"><div><b>Rick Wuest, President</b><span id="capt"></span></div><button id="skip" type="button">Skip</button></div>
 <div id="nogl"><div><h1>This demo needs 3D graphics</h1><p>Your browser could not start the 3D view. Try opening the link in Safari or Chrome.</p></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -341,7 +353,7 @@ const tweens=[];const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,out=k=>1-Math.
 const tw=(delay,dur,fn,e)=>tweens.push({t:-delay,dur,fn,e:e||ease});
 win.visible=false;win.scale.setScalar(.2);
 
-function openGift(){if(state!=='gift')return;state='opening';document.body.classList.add('opening');
+function openGift(){if(state!=='gift')return;rickUnlock();state='opening';document.body.classList.add('opening');
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
  if(reduce){gift.visible=false;win.visible=true;win.scale.setScalar(1);win.position.y=0;shadow.material.opacity=1;finish();return}
  sfx.open();buzz([20,60,20,60,40]);const D=.55,flash=$('#flash');
@@ -358,8 +370,8 @@ function openGift(){if(state!=='gift')return;state='opening';document.body.class
  tw(D+1.7,.01,()=>{gift.visible=false;beamM.opacity=0;finish()});
  const h=home();goal.yaw=h.yaw;goal.pitch=h.pitch;goal.dist=h.dist;goal.ty=h.ty}
 function burst(y){confT=0;conf.visible=true;conf.material.opacity=1;for(let i=0;i<N;i++){cpos[i*3]=0;cpos[i*3+1]=y;cpos[i*3+2]=0;cvel[i][0]=(Math.random()-.5)*2.6;cvel[i][1]=1.6+Math.random()*2.6;cvel[i][2]=(Math.random()-.5)*2.6}}
-function finish(){state='demo';document.body.classList.add('open');document.body.classList.remove('opening');const h=home();Object.assign(goal,h);if(reduce)Object.assign(cam,h);hint()}
-function restart(){if(feature)setFeature(feature);Object.assign(t,{slide:0,tilt:0,ex:0,lock:1,up:0,grid:1,seal:0});Object.assign(v,t);
+function finish(){state='demo';document.body.classList.add('open');document.body.classList.remove('opening');const h=home();Object.assign(goal,h);if(reduce)Object.assign(cam,h);hint();setTimeout(rickStart,450)}
+function restart(){rickStop();rmat.uniforms.op.value=0;rick.visible=false;if(feature)setFeature(feature);Object.assign(t,{slide:0,tilt:0,ex:0,lock:1,up:0,grid:1,seal:0});Object.assign(v,t);
  tweens.length=0;state='gift';document.body.classList.remove('open','opening');$('#sheet').classList.remove('on');$('#reward').classList.remove('on');
  gift.visible=true;gift.scale.set(1,1,1);gift.position.y=0;gift.rotation.z=0;lid.position.y=BH/2;lid.rotation.set(0,0,0);lid.scale.setScalar(1);walls.forEach(w=>w.rotation.x=0);
  win.visible=false;win.scale.setScalar(.2);win.position.y=0;win.rotation.y=0;shadow.material.opacity=0;beamM.opacity=0;beam.scale.set(1,1,1);$('#flash').style.opacity='0';
@@ -398,7 +410,7 @@ function sync(val){rng.value=val}
 function setFeature(name){
  feature=feature===name?null:name;Object.assign(t,{slide:0,tilt:0,ex:0,lock:1,up:0,seal:0});
  document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===feature));
- const f=F[feature];document.body.classList.toggle('feat',!!f);
+ const f=F[feature];if(f)rickStop();document.body.classList.toggle('feat',!!f);
  if(!f){$('#ft').textContent='Your new window';$('#fd').textContent='Drag to turn it around. Pick a feature to try it.';$('#ctl-range').hidden=$('#ctl-btn').hidden=true;Object.assign(goal,home());hint();return}
  $('#ft').textContent=f.t;$('#fd').textContent=f.d;$('#ctl-range').hidden=!f.range;$('#ctl-btn').hidden=!f.btn;
  if(f.range){$('#rlab').textContent=f.range;rng.value=0}
@@ -430,6 +442,24 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();const n=$('#f-name')
  if(!n||p.length<10){m.textContent='Add your name and a 10-digit mobile number.';return}
  m.textContent='Thanks, '+n.split(' ')[0]+'. This is a prototype, so nothing was sent.';$('#form').reset()});
 
+/* ---------- presenter test: a cut-out video standing in the scene ---------- */
+const rv=$('#rv'),rtex=new THREE.VideoTexture(rv);rtex.minFilter=rtex.magFilter=THREE.LinearFilter;rtex.generateMipmaps=false;
+const rmat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{map:{value:rtex},op:{value:0}},
+ vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform sampler2D map;uniform float op;varying vec2 vUv;void main(){vec3 c=texture2D(map,vec2(vUv.x,.502+vUv.y*.496)).rgb;float a=texture2D(map,vec2(vUv.x,.002+vUv.y*.496)).g;a=smoothstep(.06,.94,a)*smoothstep(0.,.16,vUv.y)*op;gl_FragColor=vec4(c,a);}'});
+const RH=1.0,rick=new THREE.Mesh(new THREE.PlaneGeometry(RH*808/720,RH),rmat);rick.visible=false;rick.renderOrder=5;scene.add(rick);
+const CAPS=[[.15,1.5,'So when people ask me,'],[1.7,3.3,'\u201CWhy should I choose Thompson Creek?\u201D'],[3.45,4.45,'The bottom line is,'],[4.5,6.4,'you get more for your money with Thompson Creek'],[6.55,9.2,'because we discovered a better way of meeting your needs.'],[9.35,12.7,'By eliminating the middleman, we pass the value directly to you.']];
+let rickOn=false,capLast='';
+function placeCap(){$('#cap').style.bottom=(innerWidth>=900?32:$('#demo').offsetHeight+8)+'px'}
+function rickStart(){if(state!=='demo'||feature)return;rickOn=true;rick.visible=true;capLast='';$('#capt').textContent='';placeCap();document.body.classList.add('rick');try{rv.currentTime=0}catch(e){}rv.muted=muted;const p=rv.play();if(p&&p.catch)p.catch(()=>{rv.muted=true;const q=rv.play();if(q&&q.catch)q.catch(()=>{})})}
+function rickStop(){if(!rickOn)return;rickOn=false;document.body.classList.remove('rick');try{rv.pause()}catch(e){}}
+function rickUnlock(){try{rv.muted=muted;const p=rv.play();if(p&&p.then)p.then(()=>{if(!rickOn){rv.pause();rv.currentTime=0}}).catch(()=>{})}catch(e){}}
+rv.addEventListener('ended',rickStop);$('#skip').addEventListener('click',rickStop);$('#mute').addEventListener('click',()=>{rv.muted=muted});addEventListener('resize',placeCap);
+function rickFrame(dt){const u=rmat.uniforms.op;u.value+=((rickOn?1:0)-u.value)*Math.min(1,dt*6);if(!rickOn&&u.value<.01){rick.visible=false;return}
+ const wide=innerWidth>=900,sc=wide?.86:.66,sx=wide?-.74:-.2,sz=wide?.1:.36,cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw);
+ rick.scale.setScalar(sc);rick.position.set(cy*sx+sy*sz,-(OH/2+FT)+RH*sc/2+(wide?-.03:.13),-sy*sx+cy*sz);rick.rotation.y=cam.yaw;
+ if(rickOn){const ct=rv.currentTime;for(const c of CAPS)if(ct>=c[0]&&ct<=c[1]&&c[2]!==capLast){capLast=c[2];$('#capt').textContent=c[2]}}}
+
 /* ---------- frame loop ---------- */
 const labs=[0,1,2,3].map(i=>$('#l'+i)),tmp=new THREE.Vector3();let last=performance.now();
 function frame(now){
@@ -451,9 +481,9 @@ function frame(now){
  const show=feature==='glass'&&v.ex>.55&&state==='demo';
  if(show||labs[0].style.opacity==='1'){const pts=[[lower.outer,.26],[lower.lowE,.08],[lower.spacer,-.1],[lower.inner,-.26]];
   pts.forEach(([o,dy],i)=>{o.getWorldPosition(tmp);tmp.y+=dy;tmp.project(camera);labs[i].style.left=((tmp.x+1)/2*innerWidth)+'px';labs[i].style.top=((1-tmp.y)/2*innerHeight)+'px';labs[i].style.opacity=show?'1':'0'})}
- renderer.render(scene,camera);requestAnimationFrame(frame)}
+ rickFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame)}
 fit();cam.dist=goal.dist=giftDist();cam.ty=goal.ty=giftTy();requestAnimationFrame(frame);
-window.__demo={openGift,setFeature,credit,state:()=>state};paintQuest();
+window.__demo={rick:()=>({on:rickOn,t:rv.currentTime,err:rv.error&&rv.error.code,rs:rv.readyState}),openGift,setFeature,credit,state:()=>state};paintQuest();
 })();
 </script>
 </body>
