@@ -1,0 +1,124 @@
+// Rick stands beside the window and tells the company's story, only when he is asked to. Nothing of his film
+// is loaded before that.
+// The film is an ordinary video, twice as tall as the picture: his picture above, and below it his outline in
+// black and white. Here the two are put back together on a see-through canvas. While old photographs and
+// factory film are shown, the outline is the shape of a screen, so the same canvas shows those too.
+import { step } from './events.js';
+
+const VERTEX = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const FRAGMENT = 'precision mediump float;uniform sampler2D t;varying vec2 v;void main(){float y=clamp(v.y,.002,.998)*.5;vec3 c=texture2D(t,vec2(v.x,y+.5)).rgb;float a=smoothstep(.05,.95,texture2D(t,vec2(v.x,y)).g);gl_FragColor=vec4(c*a,a);}';
+
+function painter(canvas, video) {
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false, depth: false });
+  if (gl) {
+    const shader = (kind, text) => { const s = gl.createShader(kind); gl.shaderSource(s, text); gl.compileShader(s); return s; };
+    const ready = () => {
+      const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(p); gl.useProgram(p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const at = gl.getAttribLocation(p, 'p'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    };
+    ready(); canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', ready);
+    return () => { gl.viewport(0, 0, canvas.width, canvas.height); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  }
+  // no graphics chip: the same by hand, at a quarter of the points
+  const ctx = canvas.getContext('2d'), side = document.createElement('canvas'), s = side.getContext('2d', { willReadFrequently: true });
+  return () => {
+    const w = side.width = Math.min(480, video.videoWidth), h = Math.round(w * video.videoHeight / video.videoWidth / 2); side.height = h * 2;
+    s.drawImage(video, 0, 0, w, h * 2);
+    const top = s.getImageData(0, 0, w, h), low = s.getImageData(0, h, w, h).data, d = top.data;
+    for (let i = 0; i < d.length; i += 4) d[i + 3] = Math.max(0, Math.min(255, (low[i + 1] - 13) * 1.12));
+    side.height = h; s.putImageData(top, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(side, 0, 0, canvas.width, canvas.height);
+  };
+}
+
+const seconds = t => t.split(':').reduce((sum, n) => sum * 60 + parseFloat(n), 0);
+function readCaptions(text) {
+  return text.replace(/\r/g, '').split('\n\n').map(b => {
+    const l = b.split('\n'), i = l.findIndex(x => x.includes('-->')); if (i < 0) return null;
+    const [from, to] = l[i].split('-->').map(t => seconds(t.trim().split(' ')[0])); return { from, to, text: l.slice(i + 1).join(' ') };
+  }).filter(Boolean);
+}
+
+export function createRick({ stand, pill, talk, dock, settings, sound, onStart, onStop, onFail }) {
+  const q = s => talk.querySelector(s), line = q('.line'), hold = q('.hold'), bar = q('input'), skip = q('.skip'), words = pill.querySelector('span');
+  const buttons = () => document.querySelectorAll('[data-rick]');
+  let video = null, paint = null, on = false, shown = false, captions = [], tick = 0;
+  q('.who').textContent = settings.label; words.textContent = settings.buttonText;
+
+  function make() {
+    if (video) return;
+    video = document.createElement('video'); video.playsInline = true; video.preload = 'auto'; video.setAttribute('playsinline', ''); video.src = settings.clip;
+    const canvas = document.createElement('canvas'); stand.append(video, canvas);
+    video.addEventListener('playing', () => { if (on) { paint = paint || painter(canvas, video); draw(); } });
+    video.addEventListener('ended', () => stop('rick_finished'));
+    video.addEventListener('error', () => fail());
+    for (const e of ['play', 'pause']) video.addEventListener(e, paintButtons);
+    // a hidden page falls silent, and stays paused when the customer comes back
+    document.addEventListener('visibilitychange', () => { if (document.hidden && on) video.pause(); });
+    if (settings.captions) fetch(settings.captions).then(r => r.ok ? r.text() : '').then(t => { captions = readCaptions(t); write(); }).catch(() => {});
+  }
+  const fail = () => { if (on) stop(); onFail(); };
+
+  function draw() {
+    if (!on || !paint) return;
+    cancelAnimationFrame(tick);
+    if (video.readyState > 1) {
+      const c = stand.lastElementChild, w = Math.round(Math.min(stand.clientWidth * Math.min(3, devicePixelRatio || 1), video.videoWidth)), h = Math.round(w * video.videoHeight / video.videoWidth / 2);
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      try { paint(); } catch { fail(); return; }
+      if (!shown) { shown = true; stand.classList.add('in'); buttons().forEach(b => b.classList.remove('busy')); words.textContent = settings.buttonText; }
+    }
+    write();
+    if (!video.paused) tick = requestAnimationFrame(draw);
+  }
+  function write() {
+    if (!on) return;
+    const t = video.currentTime, now = captions.find(c => t >= c.from && t < c.to), text = shown ? (now ? now.text : '') : 'Loading…';
+    if (line.textContent !== text) line.textContent = text;
+    if (video.duration && document.activeElement !== bar) bar.value = Math.round(t);
+    if (video.duration) { bar.max = Math.floor(video.duration); bar.style.setProperty('--at', t / video.duration * 100 + '%'); }
+    const say = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; if (bar.getAttribute('aria-valuetext') !== say) bar.setAttribute('aria-valuetext', say);
+  }
+  function paintButtons() {
+    buttons().forEach(b => b.setAttribute('aria-pressed', on));
+    hold.dataset.on = !!video && !video.paused; hold.setAttribute('aria-label', video && !video.paused ? 'Pause' : 'Play');
+  }
+
+  function start() {          // straight from the tap: phones only allow sound then
+    if (on) return;
+    make(); on = true; shown = false; stand.hidden = false; stand.classList.remove('in'); dock.classList.add('talking');
+    buttons().forEach(b => b.classList.add('busy')); words.textContent = 'Loading…';
+    try { video.currentTime = 0; } catch { /* nothing loaded yet: it begins at the beginning */ }
+    bar.value = 0; video.muted = !sound.on;
+    play(); paintButtons(); write(); step('rick_played'); onStart();
+  }
+  function play() {
+    const p = video.play();
+    if (p) p.catch(e => {
+      if (!on || e.name === 'AbortError') return;
+      if (e.name === 'NotAllowedError' && !video.muted) { video.muted = true; play(); } else if (e.name !== 'NotAllowedError') fail();      // sound refused: with captions only
+    });
+  }
+  let leaving = 0;
+  function stop(how) {
+    if (!on) return;
+    on = false; cancelAnimationFrame(tick); video.pause(); if (how) step(how);
+    stand.classList.remove('in'); dock.classList.remove('talking'); line.textContent = '';
+    clearTimeout(leaving); leaving = setTimeout(() => { if (!on) stand.hidden = true; }, 350);
+    buttons().forEach(b => b.classList.remove('busy')); words.textContent = settings.buttonText;
+    paintButtons(); onStop(how);
+  }
+
+  hold.addEventListener('click', () => { if (video.paused) play(); else video.pause(); });
+  skip.addEventListener('click', () => stop('rick_skipped'));
+  bar.addEventListener('input', () => { if (video && video.duration) { video.currentTime = Math.min(+bar.value, video.duration - .1); write(); } });
+  const api = {
+    toggle() { if (on) stop('rick_skipped'); else start(); }, stop,
+    mute() { if (video) video.muted = !sound.on; },
+    get on() { return on; }
+  };
+  pill.addEventListener('click', api.toggle);
+  return api;
+}

@@ -1,8 +1,9 @@
 # Thompson Creek gift page
 
 This is the page a homeowner sees after scanning the QR code on the postcard. They open
-a gift box, try three things on a window, unlock **Buy one, get one 40% off**, and ask
-for a free estimate.
+a gift box, move three parts of a window with a finger, unlock **Buy one, get one 40%
+off**, and ask for a free estimate. After that they are back at the window, where they can
+hear from Rick, watch an installation and read the warranty.
 
 The link: https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-a681217105c4/
 
@@ -40,6 +41,9 @@ before yours, copy all of it, and paste it over the current one.
 | `phone` | Shows "Or call us" under the form | Shows nothing |
 | `licenseLine` | Contractor license numbers | Shows nothing |
 | `eventsEndpoint` | Where step counts are sent | Nothing is counted |
+| `rick` | The `Hear from Rick` button. Change `enabled` to `false` to take it away | No button |
+| `installVideo` | The film behind `Watch an installation` | No button |
+| `warranty` | The `Our warranty` button. Change it to `false` to take it away | No button |
 | `features` | One line for each window feature, 12 words or fewer | Shows nothing |
 | `variantB` | The words for version B of the postcard | Version A words show |
 
@@ -60,6 +64,35 @@ button.
 The heading, the offer and the other button names are the approved wording. They are not
 in `config.js`.
 
+## The keys
+
+Tapping a button no longer earns a key. It brings that part of the window up close, and the
+customer moves it all the way, with the round handle on the window or with the slider under
+the buttons: slide the sash up, pull it in to tilt, slide across both locks, pull the glass
+apart, close the sash onto its seal, or swipe across to add the grid. Any three of the six
+unlock the gift. `Get my free estimate` still goes straight to the form.
+
+## Hear from Rick, the installation film and the warranty
+
+- **Rick** tells the whole company story, 3 minutes 34 seconds. It starts at his first word,
+  so the title card before it is left out. He stands in the room when he is on camera. The
+  old photographs and the factory film show on a screen in the same place. Nothing of the
+  film is loaded until someone taps his button, and he earns no key.
+- **The words under him** are in `video/rick-story.vtt`. They were written down from the
+  film and are **not yet checked by a person** (number 14 below). To correct one, open the
+  file on GitHub, choose the pencil and change only the words, not the lines with the times.
+- **The installation film** is 29 seconds with no sound.
+- **The warranty page** is about one window only, the 7900 double-hung with the 50-year
+  warranty. Its words are in `js/warranty.js` and come from the Warranty Quick Reference
+  and the Buyer Protection Guarantee. If a term changes, change it there.
+
+**What to look at once step counts are on:** compare the visits that have `rick_played` with
+the ones that do not, and see which of the two reach `form_sent` more often. That tells you
+whether hearing from Rick helps people ask for an estimate.
+
+During the game only Rick's button shows. All three show once the gift is unlocked, and
+again, larger, after the form.
+
 ## Version B of the postcard
 
 Use this to print two versions of the card and see which one does better.
@@ -75,7 +108,7 @@ version A.
 
 ## Go live
 
-1. Get the answers for numbers 1 to 9 and 12 on the launch checklist below.
+1. Get the answers for numbers 1 to 9, 12 and 14 to 17 on the launch checklist below.
 2. Move the page to its Thompson Creek address (see "Move the page").
 3. Fill in the settings at the new address. The blue `Preview` bar disappears by itself once the first five
    in the table are all there.
@@ -109,7 +142,18 @@ who opens it sees the `Preview` bar.
   for testing only.
 - [ ] 11. **New box and window pictures for the card**, so it matches the finished page.
 - [ ] 12. **How the caller will know which offer to honor**, and who calls.
-- [ ] 13. **Tests on your own phone and one Android phone.**
+- [ ] 13. **Tests on your own phone and one Android phone**, Rick's sound included.
+- [ ] 14. **Rick's captions: not yet checked by a person.** Someone should watch the film
+  once and read along in `video/rick-story.vtt`. Three places to listen closely: `they'd buy
+  from us` at 0:49, `Thompson Creek has been committed` at 2:05 and `low cost` at 3:07.
+- [ ] 15. **The warranty page**, read by whoever looks after the warranty. Confirm that it is
+  meant for customers, that the 7900 double-hung carries every 50-year line on it, and that
+  the claim address is current.
+- [ ] 16. **The Buyer Protection Guarantee beside this offer.** It promises every consumer
+  `the same applicable discounts and rebates on the same scope of work on the same day`.
+  Marketing or legal should confirm that this fits an offer that is mailed to some homes.
+- [ ] 17. **The end of Rick's film** shows a phone number and `thompsoncreek.com`. Confirm
+  that both are the ones you want postcard customers to see.
 
 **For the person who sets up numbers 1 and 2:**
 
@@ -119,7 +163,10 @@ who opens it sees the `Preview` bar.
   `Content-Type` header included. Any reply in the 200s within 15 seconds counts as
   received.
 - Step counts arrive as JSON text sent with `sendBeacon`: `step`, `code`, `visit` (a random
-  number), `time` and `variant` (`a` or `b`). Never a name or phone number.
+  number), `time` and `variant` (`a` or `b`). Never a name or phone number. The steps are
+  `arrived`, `opened`, `key1`, `key2`, `key3`, `unlocked`, `form_opened`, `form_sent`,
+  `skipped_to_form`, `no_3d`, `rick_played`, `rick_finished`, `rick_skipped`,
+  `install_opened` and `warranty_opened`.
 
 ## Move the page
 
@@ -129,9 +176,10 @@ who opens it sees the `Preview` bar.
    - Send `Cache-Control: no-cache` with every `.html`, `.js`, `.css` and `.json` file.
      Without it, phones that have seen the page can keep old terms, dates or consent wording
      for days after you change them.
-   - Check that `.glb`, `.webp`, `.woff2` and `.m4a` files open at the new address. Some
+   - Check that `.glb`, `.webp`, `.woff2`, `.m4a`, `.mp4` and `.vtt` files open at the new address. Some
      company servers refuse file types they do not know. The page then loses its 3D,
-     pictures, lettering or sound.
+     pictures, lettering, sound or films. The server must also let a film be read in parts
+     (`Accept-Ranges: bytes`), or iPhones will not play it.
 3. In `index.html`, find `og:image`. It is the only full web address in the file. It is the
    picture that shows when someone shares the link. Change the first part to the new
    address and keep the ending, `img/share.jpg`.

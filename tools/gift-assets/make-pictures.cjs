@@ -7,7 +7,7 @@ const site = path.resolve(process.argv[2]), only = process.argv.slice(3), want =
 const TYPES = { '.woff2': 'font/woff2', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.png': 'image/png' };
 const PAGE = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:transparent}canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="c"></canvas><script type="module">import{createStage}from"./js/stage/index.js";const s=window.s=await createStage({canvas:document.getElementById("c"),quality:"high",manual:true});await s.loadBox();await s.loadWindow();window.ready=1</script>';
 const server = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/make.html') { a.writeHead(200, { 'content-type': 'text/html' }); return a.end(PAGE); } const f = path.join(site, u); if (!f.startsWith(site) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(a); });
-const FEATURES = { open: 1.4, tilt: 1.8, glass: 1.6, lock: 1.0, seal: 1.35, grid: 1.2 }, STEPS = 8, OPEN_STEPS = 20;
+const FEATURES = { open: 11, tilt: 12, glass: 11, lock: 9, seal: 10, grid: 9 }, OPEN_STEPS = 20;      // how many pictures for each part's way
 
 (async () => {
   await new Promise(r => server.listen(0, r)); const base = `http://localhost:${server.address().port}`;
@@ -30,7 +30,7 @@ const FEATURES = { open: 1.4, tilt: 1.8, glass: 1.6, lock: 1.0, seal: 1.35, grid
     await run(p, 's._.cutout(true);s.setInsets({});s.showWindow();s._.advance(1/60,2)'); console.log('window picture', await save(await sharp(await shot(p, true)).composite([{ input: Buffer.from('<svg width="1521" height="3291"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".13" stop-color="#fff"/><stop offset=".87" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>'), blend: 'dest-in' }]).png().toBuffer(), 'window-still.webp', 560, 72)); await p.close();
   }
   if (want('open') || want('features')) {
-    const W = 390, H = 500, p = await open(W, H, 2), file = path.join(site, 'img/still/set.json'), set = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}; Object.assign(set, { w: W * 2, h: H * 2, open: OPEN_STEPS }); set.features ||= {}; set.spots ||= {}; set.labels ||= {};
+    const W = 390, H = 500, p = await open(W, H, 2), file = path.join(site, 'img/still/set.json'), set = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {}; Object.assign(set, { w: W * 2, h: H * 2, open: OPEN_STEPS }); set.features ||= {}; delete set.spots; set.paths ||= {}; set.labels ||= {};
     // The box, the window and the features are cut out, so they stand in the page's own room. The opening has light in the air, so those keep their room and fade at the edges.
     const fade = Buffer.from(`<svg width="${W * 2}" height="${H * 2}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
     const put = async (name, q = 66, clear = true) => { let b = await shot(p, true); if (!clear) b = await sharp(b).ensureAlpha().composite([{ input: fade, blend: 'dest-in' }]).png().toBuffer(); total += await save(b, `still/${name}.webp`, 640, q); };
@@ -40,10 +40,12 @@ const FEATURES = { open: 1.4, tilt: 1.8, glass: 1.6, lock: 1.0, seal: 1.35, grid
       await run(p, 's.open();s._.advance(1/60,57)'); for (let i = 0; i < OPEN_STEPS; i++) { await put('gift-' + String(i).padStart(2, '0'), 52, false); await run(p, `s._.advance(${1.45 / OPEN_STEPS / 4},4)`); }
     }
     await run(p, 's._.cutout(true);s.setInsets({});s.showWindow();s._.advance(1/60,4)'); await put('window', 74);
-    if (want('features')) for (const [f, dur] of Object.entries(FEATURES)) {
-      await run(p, `window.lab={};window.off&&off();window.off=s.on("label",l=>{if(l.show)lab[l.id]=[l.x/${W},l.y/${H}]});window.spot=null;s.showWindow();s.play("${f}").then(q=>spot=[q.x/${W},q.y/${H}]);await 0;s._.advance(1/60,Math.round(.45*60))`);
-      for (let i = 0; i < STEPS; i++) { await put(`${f}-${String(i).padStart(2, '0')}`, 62); await run(p, `s._.advance(${(dur - .45) / (STEPS - 1) / 6},6)`); }
-      await run(p, 's._.advance(1/60,20)'); const r = await p.evaluate('({spot,lab})'), round = a => a.map(v => +v.toFixed(3)); set.features[f] = STEPS; if (r.spot) set.spots[f] = round(r.spot); for (const k in r.lab) set.labels[k] = round(r.lab[k]);
+    // every part as it stands while a hand moves it from one end to the other, and the way its handle takes over the picture
+    if (want('features')) for (const [f, steps] of Object.entries(FEATURES)) {
+      await run(p, `window.lab={};window.off&&off();window.off=s.on("label",l=>{if(l.show)lab[l.id]=[l.x/${W},l.y/${H}]});s.showWindow();s.hold("${f}",0);await 0;s._.advance(1/60,60)`);
+      const way = await p.evaluate('s.path()');
+      for (let i = 0; i < steps; i++) { await run(p, `s.drive(${i / (steps - 1)});s._.advance(1/60,45)`); await put(`${f}-${String(i).padStart(2, '0')}`, 60); }
+      const lab = await p.evaluate('lab'), round = a => a.map(v => +v.toFixed(3)); set.features[f] = steps; set.paths[f] = way.map(q => round([q.x / W, q.y / H])); for (const k in lab) set.labels[k] = round(lab[k]);
     }
     fs.writeFileSync(file, JSON.stringify(set)); console.log('picture version, total', total); await p.close();
   }

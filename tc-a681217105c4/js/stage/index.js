@@ -1,4 +1,4 @@
-// The 3D stage: loads the models, runs the opening and the six features, and draws only when something moves.
+// The 3D stage: loads the models, runs the opening, lets a hand move the six features, and draws only when something moves.
 import {
   WebGLRenderer, Scene, Group, Mesh, Box3, Color, Vector2, Vector3, Raycaster, TextureLoader, SRGBColorSpace, NoColorSpace, NeutralToneMapping, PCFShadowMap,
   RepeatWrapping, PlaneGeometry, MeshBasicMaterial, GLTFLoader, MeshoptDecoder
@@ -6,6 +6,7 @@ import {
 import { clamp, lerp, part, smooth, ease, ring, fall, Tracks } from './motion.js';
 import { CameraRig, corners } from './camera.js';
 import { Paper, paperCount } from './paper.js';
+import { LABELS, listen, words } from './parts.js';
 import * as look from './look.js';
 
 const LEVELS = ['low', 'mid', 'high'];
@@ -142,17 +143,17 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
 
   /* ---------- the window's parts ---------- */
   const T = new Tracks({
-    lowY: 0, upY: 0, tilt: 0, lock: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, wipe: 2, wipeGlow: 0, seal: 0, sealShow: 0, line: 0,
+    lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, wipe: 2, wipeGlow: 0, seal: 0, sealShow: 0, line: 0,
     day: 0, dim: 0, dusk: 0, halo: 0, haloZ: 0, sun: 1, envLight: 1, keyLight: 1.5, rim: .16, veil: 0, turn: 0, bob: 0
   });
-  const REST = { lowY: 0, upY: 0, tilt: 0, lock: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, seal: 0, sealShow: 0, line: 0, wipeGlow: 0 };
+  const REST = { lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, seal: 0, sealShow: 0, line: 0, wipeGlow: 0 };
   const PARTS = Object.keys(REST);
   function poseWindow() {
     const { n, rest } = win, v = T.v; if (!n) return;
     n.sash_lower.position.y = rest.sash_lower.y + v.lowY; n.sash_upper.position.y = rest.sash_upper.y - v.upY;
     n.sash_lower_tilt.rotation.x = v.tilt;
     if (n.lock_lever_L) n.lock_lever_L.rotation.y = -v.lock * win.can.leverOpen;
-    if (n.lock_lever_R) n.lock_lever_R.rotation.y = v.lock * win.can.leverOpen;
+    if (n.lock_lever_R) n.lock_lever_R.rotation.y = Math.max(v.lock, v.late) * win.can.leverOpen;
     if (n.latch_L) n.latch_L.position.x = rest.latch_L.x + v.latch * win.can.latchSlide;
     if (n.latch_R) n.latch_R.position.x = rest.latch_R.x - v.latch * win.can.latchSlide;
     const put = (k, e, z) => { const o = n[k]; if (!o) return; o.position.z = rest[k].z + e * z; o.scale.setScalar(1 - .035 * clamp(e * 3)); };
@@ -175,74 +176,77 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     tilt: () => { const h = win.low.max.y - win.low.min.y; return { yaw: 48, pitch: 14, margin: .93, points: [...frame(), [win.low.min.x, win.low.min.y + h * .72, h * .80], [win.low.max.x, win.low.min.y + h * .72, h * .80]] }; },
     glass: () => { const b = win.low, h = b.max.y - b.min.y; return { yaw: 58, pitch: 14, margin: .92, points: corners(b.min.x, b.min.y + h * .02, 0, b.max.x, b.max.y - h * .02, .50) }; },
     lock: () => { const y = win.low.max.y - .012; return { yaw: 47, pitch: 33, margin: .87, points: corners(-.20, y - .03, -.02, .20, y + .03, .05) }; },
-    seal: () => ({ yaw: 38, pitch: 17, margin: .95, points: corners(win.all.min.x * .55, 0, 0, win.all.max.x, .27, .06) }),
+    seal: () => ({ yaw: 38, pitch: 17, margin: .95, points: corners(win.all.min.x * .55, 0, 0, win.all.max.x, .36, .06) }),
     grid: () => { const b = win.up; return { yaw: 14, pitch: 4, margin: .95, points: corners(b.min.x, b.min.y, 0, b.max.x, b.max.y, .02) }; },
     unlock: () => ({ yaw: 13, pitch: 4, margin: .84, points: frame() })
   };
   const frame = () => { const b = win.all; return corners(b.min.x, 0, b.min.z, b.max.x, b.max.y, b.max.z); };
-  const anchor = {
-    open: () => new Vector3(0, win.low.max.y + T.v.lowY, .05),
-    tilt: () => tiltTop(), glass: () => new Vector3(0, (win.low.min.y + win.low.max.y) / 2, .3),
-    lock: () => new Vector3(win.low.max.x * .47, win.low.max.y + .02, .04), seal: () => new Vector3(win.all.max.x * .35, win.low.min.y, .06),
-    grid: () => new Vector3(0, (win.up.min.y + win.up.max.y) / 2, 0)
+  /* ---------- the six features, moved by hand: x goes from 0, where the part waits, to 1, all the way ---------- */
+  let active = null, hand = null, turn = 0;
+  const RAISED = .20, SIDE = .47;
+  const POSE = {
+    open: x => ({ lock: 1, lowY: x * win.travel }),
+    tilt: x => ({ lock: 1, latch: 1, lowY: .055, tilt: x * win.lean }),
+    glass: x => ({ e1: x, e2: x, e3: x, e4: x }),
+    lock: x => ({ lock: 1 - smooth(part(x, .04, .38)), late: 1 - smooth(part(x, .60, .94)) }),      // one lock, then the other
+    seal: x => ({ lock: 1, lowY: RAISED * (1 - part(x, 0, .9)), sealShow: 1, seal: smooth(part(x, .84, 1)), line: .45 }),
+    grid: x => ({ wipe: lerp(win.sweep[0], win.sweep[1], x), wipeGlow: 1 - part(x, .97, 1) })
   };
-  const tiltTop = () => { const h = win.low.max.y - win.low.min.y, a = T.v.tilt; return new Vector3(0, win.low.min.y + T.v.lowY + h * Math.cos(a), h * Math.sin(a)); };
-
-  /* ---------- the six features: times are seconds from the tap ---------- */
-  let active = null, pending = null;
-  const F = {
-    open: { stop: 1.15, keep: ['lock'], run() { T.to('lock', 1, { at: 0, dur: .30, curve: ease.inOut2 }).to('lowY', win.travel, { at: .35, dur: .80, curve: ease.glide }); say(.04, 'lock_open'); say(.34, 'slide'); say(1.13, 'seat'); settle('lowY', 1.15, win.travel, .006); } },
-    tilt: { stop: 1.50, keep: ['lock', 'lowY'], run() { T.to('lock', 1, { at: 0, dur: .26, curve: ease.inOut2 }).to('lowY', .055, { at: .10, dur: .38, curve: ease.inOut2 }).to('latch', 1, { at: .34, dur: .20, curve: ease.out3 }).to('tilt', win.lean + .04, { at: .55, dur: .95, curve: ease.swing }); say(.03, 'lock_open'); say(.36, 'unlatch'); say(.55, 'tilt'); settle('tilt', 1.50, win.lean, -.035); } },
-    glass: { stop: 1.40, run() { ['e1', 'e2', 'e3', 'e4'].forEach((k, i) => { T.to(k, 1, { at: .40 + i * .20, dur: .42, curve: ease.out3 }); say(.42 + i * .20, 'glass' + (i + 1)); T.call(.52 + i * .20, () => (labels.shown = i + 1)); }); } },
-    lock: { stop: .90, keep: ['lock'], run() { T.to('lock', 1, { at: .05, dur: .40, curve: ease.inOut3 }).to('lock', 0, { at: .50, dur: .40, curve: ease.snap }); say(.08, 'lock_open'); say(.80, 'lock_snap'); T.call(.83, () => { nudge.t = 0; nudge.s = .0035; }); } },
-    seal: { stop: 1.20, keep: ['lock', 'lowY'], run() { T.to('lock', 1, { at: 0, dur: .22, curve: ease.inOut2 }).to('lowY', .20, { at: .10, dur: .45, curve: ease.inOut3 }).to('sealShow', 1, { at: .10, dur: .35 }).to('lowY', .014, { at: .58, dur: .42, curve: ease.in2 }).to('lowY', 0, { at: 1.0, dur: .20, curve: ease.out3 }).to('seal', 1, { at: .98, dur: .22, curve: ease.out3 }).to('line', .45, { at: 1.14, dur: .22, curve: ease.out2 }); say(.10, 'slide', { gain: .5 }); say(1.0, 'seal'); T.call(.40, () => (labels.shown = 1)); } },
-    grid: { stop: 1.05, run() { const [gone, back] = win.sweep; T.set({ wipe: back, wipeGlow: 1 }); T.to('wipe', gone, { at: .10, dur: .32, curve: ease.inOut2 }).to('wipe', back, { at: .45, dur: .60, curve: ease.linear }).to('wipeGlow', 0, { at: 1.05, dur: .4 }); say(.02, 'grid', { rate: .84 }); say(.45, 'grid'); } }
+  // where the round handle sits on the part
+  const GRIP = {
+    open: x => new Vector3(0, win.low.min.y + .05 + x * win.travel, win.low.max.z + .01),
+    tilt: x => { const h = win.low.max.y - win.low.min.y, a = x * win.lean; return new Vector3(0, win.low.min.y + .055 + h * .95 * Math.cos(a), h * .95 * Math.sin(a) + .02); },
+    glass: x => new Vector3((win.low.min.x + win.low.max.x) / 2, win.low.min.y - .015, paneAt('lower_glass_inner') + .03 + x * .43),      // under the words on the glass
+    lock: x => new Vector3(win.low.max.x * lerp(-SIDE, SIDE, x) * 1.12, win.low.max.y + .02, .045),
+    seal: x => new Vector3(0, win.low.min.y + .05 + RAISED * (1 - part(x, 0, .9)), win.low.max.z + .01),
+    grid: x => new Vector3(lerp(win.up.min.x, win.up.max.x, lerp(.17, .83, x)), (win.up.min.y + win.up.max.y) / 2, win.up.max.z)
   };
-  const say = (at, name, opts) => T.call(at, () => cue(name, opts));
-  const settle = (name, at, to, size) => T.to(name, to + size, { at, dur: .09, curve: ease.out2 }).to(name, to, { at: at + .09, dur: .22, curve: ease.inOut2 });
+  const paneAt = k => win.rest[k].z + (win.n.igu?.position.z || 0) + win.n.sash_lower.position.z + win.n.sash_lower_tilt.position.z;
+  const heard = listen(cue), say = (at, name) => T.call(at, () => cue(name));
   const nudge = { t: 9, s: 0 };
   const labels = { shown: 0, was: [] };
-  const GLASS = [['outer', 'Outer pane', 'lower_glass_outer', .5, .82], ['lowe', 'Low-E coating', 'lower_lowe', .72, .60], ['space', 'Insulating space', 'lower_spacer', .70, .38], ['inner', 'Inner pane', 'lower_glass_inner', .22, .14]];
+  const GLASS = { outer: ['lower_glass_outer', .5, .82], lowe: ['lower_lowe', .72, .60], space: ['lower_spacer', .70, .38], inner: ['lower_glass_inner', .22, .14] };
   function placeLabels() {
-    const list = [];
-    if (active === 'glass' && win.ready) GLASS.forEach(([id, text, node, across, up], i) => { const b = win.low, p = new Vector3(lerp(b.min.x, b.max.x, across), lerp(b.min.y, b.max.y, up), win.n[node].position.z + (win.n.igu?.position.z || 0) + win.n.sash_lower.position.z + win.n.sash_lower_tilt.position.z); list.push({ id, text, ...rig.project(p), show: labels.shown > i }); });
-    if (active === 'seal' && win.ready) list.push({ id: 'seal', text: 'Bulb seal', ...rig.project(new Vector3(win.all.max.x * .30, win.low.min.y + .01, .055)), show: labels.shown > 0 });
+    const list = win.ready ? (LABELS[active] || []).map(([id, text], i) => {
+      const b = win.low, g = GLASS[id], at = g ? new Vector3(lerp(b.min.x, b.max.x, g[1]), lerp(b.min.y, b.max.y, g[2]), win.n[g[0]].position.z + paneAt(g[0]) - win.rest[g[0]].z) : new Vector3(win.all.max.x * .30, b.min.y + .01, .055);
+      return { id, text, ...rig.project(at), show: labels.shown > i };
+    }) : [];
     const ids = list.map(l => l.id);
     labels.was.filter(l => !ids.includes(l.id)).forEach(l => emit('label', { ...l, show: false }));
     list.forEach(l => emit('label', l)); labels.was = list;
   }
-  function home(dur, keep = []) { PARTS.forEach(k => { if (!keep.includes(k) && Math.abs(T.v[k] - REST[k]) > 1e-4) T.to(k, REST[k], { dur, curve: ease.inOut2 }); }); }
-  function payUp() { if (pending) { const p = pending; pending = null; p.done(rig.project(anchor[p.name]())); } }
-  async function play(name) {
+  function home(dur, keep = REST) { PARTS.forEach(k => { const to = keep[k] ?? REST[k]; if (Math.abs(T.v[k] - to) > 1e-4) T.to(k, to, { dur, curve: ease.inOut2 }); }); }
+  // take hold of a part: the last one goes back, the camera comes close, and this one waits at x
+  async function hold(name, x = 0) {
+    const mine = ++turn, h = hand = { name, x, aim: x, wait: .42, ready: false };
     if (!win.ready) await loadWindow();
-    if (mode !== 'window') showWindow({ instant: true });
-    payUp(); T.drop(PARTS.concat('wipe')); T.v.wipe = 2; labels.shown = 0;
-    const same = active === name; active = name;
-    const f = F[name];
-    rig.release();
-    if (reducedMotion) {
-      await fade(.12, () => { T.set(REST); T.set(END[name]()); labels.shown = 9; rig.to(shots[name](), 0); });
-      return rig.project(anchor[name]());
-    }
-    home(.35, f.keep); rig.to(shots[name](), same ? .3 : .62, ease.inOut3);     // the last part goes back while the camera travels
-    f.run(); invalidate();
-    return new Promise(done => { pending = { name, done }; T.call(f.stop, payUp); });
+    if (mine !== turn) return;
+    if (mode !== 'window' && !(op.on && op.hit !== null && !op.instead)) showWindow();      // the window has just come up: its last steps go on
+    T.drop(PARTS.concat('wipe')); labels.shown = 0; active = name; rig.release();
+    if (name === 'grid') T.set({ wipe: win.sweep[1], wipeGlow: 1 }); else T.v.wipe = 2;
+    const goal = { ...REST, ...POSE[name](h.x) };
+    if (reducedMotion) { h.wait = 0; await fade(.12, () => { if (hand === h) { T.set(goal); h.ready = true; labels.shown = words(name, h.x); rig.to(shots[name](), 0); } }); return; }
+    if (goal.lock > T.v.lock + .5) say(.03, 'lock_open'); if (goal.latch) say(.22, 'unlatch');
+    home(.40, goal); if (name === 'grid') T.to('wipe', goal.wipe, { dur: .40, curve: ease.inOut2 });
+    h.ready = true; rig.to(shots[name](), .62, ease.inOut3); invalidate();
   }
-  const END = {
-    open: () => ({ lock: 1, lowY: win.travel }), tilt: () => ({ lock: 1, latch: 1, lowY: .055, tilt: win.lean }), glass: () => ({ e1: 1, e2: 1, e3: 1, e4: 1 }),
-    lock: () => ({ lock: 0 }), seal: () => ({ seal: 1, sealShow: 1, line: .45 }), grid: () => ({ wipe: 2 })
-  };
-  // sliders and switches, once the gift is unlocked
-  function setControl(name, x) {
-    if (!win.ready || mode !== 'window') return;
-    if (active !== name) { payUp(); T.drop(PARTS.concat('wipe')); T.v.wipe = 2; home(.3); active = name; rig.to(shots[name](), .6); }
-    const go = (k, to, dur = .16) => { T.clear([k]); T.to(k, to, { dur, curve: ease.out2 }); };
-    if (name === 'open') { go('lock', 1); go('lowY', x * win.travel); }
-    if (name === 'tilt') { go('lock', x > 0 ? 1 : 0); go('latch', x > 0 ? 1 : 0); go('lowY', x > 0 ? .055 : 0); go('tilt', x * win.lean); }
-    if (name === 'glass') { [1, 2, 3, 4].forEach(i => go('e' + i, clamp(x * 1.6 - (i - 1) * .2))); labels.shown = x > .12 ? 9 : 0; }
-    if (name === 'lock') { T.clear(['lock']); T.to('lock', x > .5 ? 0 : 1, { dur: .4, curve: x > .5 ? ease.snap : ease.inOut3 }); if (x > .5) say(.32, 'lock_snap'); else say(.02, 'lock_open'); }
-    if (name === 'seal') { go('lock', x < 1 ? 1 : 0); go('lowY', (1 - x) * .20); go('seal', smooth(part(x, .9, 1))); go('sealShow', 1); go('line', .45); labels.shown = 9; }
-    if (name === 'grid') { T.clear(['wipe', 'wipeGlow']); T.v.wipeGlow = 1; T.v.wipe = Math.min(T.v.wipe, win.sweep[1]); T.to('wipe', win.sweep[x > .5 ? 1 : 0], { dur: .5, curve: ease.inOut2 }).to('wipeGlow', 0, { at: .5, dur: .3 }); }
+  function drive(x) { if (hand) { hand.aim = clamp(x); if (!hand.ready) hand.x = hand.aim; invalidate(); } }
+  const moving = () => !!hand && hand.ready && (hand.wait > 0 || hand.x !== hand.aim);
+  function follow(dt) {      // the part comes after the finger with a little weight
+    const h = hand; if (!h || !h.ready) return;
+    if (h.wait > 0) { h.wait -= dt; if (h.wait <= 0) labels.shown = words(h.name, h.x); return; }
+    if (h.x === h.aim) return;
+    const from = h.x, d = h.aim - from; h.x = Math.abs(d) < .002 ? h.aim : from + d * (1 - Math.exp(-dt * 22));
+    T.set(POSE[h.name](h.x)); labels.shown = words(h.name, h.x); heard(h.name, from, h.x);
+    if (from < .985 && h.x >= .985 && !reducedMotion && h.name !== 'glass' && h.name !== 'grid') { nudge.t = 0; nudge.s = .0035; }      // it seats
+  }
+  // the handle's way over the screen, from x = 0 to 1; nothing while the camera is still coming
+  function path() { return hand && hand.ready && active === hand.name && !rig.move && !fading ? Array.from({ length: 11 }, (_, i) => { const p = rig.project(GRIP[active](i / 10)); return { x: p.x, y: p.y }; }) : null; }
+  const letGo = () => { turn++; hand = active = null; labels.shown = 0; };
+  function rest() {
+    letGo(); if (!win.ready || mode !== 'window') return;
+    T.drop(PARTS.concat('wipe')); T.v.wipe = 2; rig.release();
+    if (reducedMotion) fade(.12, () => { if (!hand) { T.set(REST); rig.to(shots.home(), 0); } }); else { home(.40); rig.to(shots.home(), .62, ease.inOut3); }
     invalidate();
   }
 
@@ -293,10 +297,10 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     fade(.15, () => { land(true); }, .30); setTimeout(finishOpen, manual ? 0 : 450);
   }
   function land(all) {              // the state everything reaches at the end of the opening
-    mode = 'window'; op.on = false; active = null; paper.hide(); beam.mesh.visible = false; halo.mesh.visible = false; setShadows();
+    mode = 'window'; op.on = false; paper.hide(); const kept = win.ready && hand?.ready ? POSE[hand.name](hand.x) : null; if (!kept) active = null; beam.mesh.visible = false; halo.mesh.visible = false; setShadows();
     if (gift.ready) gift.root.visible = false;
     if (env.day) scene.environment = env.day.texture;
-    T.clear(); T.set({ ...REST, wipe: 2, day: 1, dim: 0, dusk: 0, halo: 0, sun: 1, envLight: 1, keyLight: DAYKEY, turn: 0, bob: 0, rim: .16 });
+    T.clear(); T.set({ ...REST, wipe: 2, day: 1, dim: 0, dusk: 0, halo: 0, sun: 1, envLight: 1, keyLight: DAYKEY, turn: 0, bob: 0, rim: .16, ...kept });
     if (win.ready) { shineUp(0); win.root.visible = true; win.root.position.y = 0; win.root.scale.setScalar(1); if (still) still.visible = false; }
     if (all) rig.to(shots.home(), 0);
     if (!win.ready) { standIn(); setTimeout(() => win.ready || emit('toolate'), 8000 - (performance.now() - op.at)); }
@@ -384,7 +388,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     scene.environment = env[which].texture; T.set(which === 'night' ? { envLight: NIGHTFALL, dusk: 0, keyLight: 0 } : { envLight: DUSK, dusk: 1 });
   }
   function dim() {
-    payUp(); T.clear(); labels.shown = 0; active = null; home(.42); T.v.wipe = 2; rig.release();
+    letGo(); T.clear(); home(.42); T.v.wipe = 2; rig.release();
     T.to('dim', 1, { dur: .50, curve: ease.inOut2 }).to('dusk', 1, { at: .08, dur: .30 }).to('envLight', DUSK, { at: .08, dur: .32, curve: ease.inOut2 }).to('keyLight', 0, { at: .08, dur: .32, curve: ease.inOut2 }).to('halo', .66, { at: .20, dur: .45 });
     T.call(.42, () => { studio('night'); T.to('envLight', .95, { dur: .30, curve: ease.out2 }); }, true);
     if (!reducedMotion) rig.to(shots.unlock(), .62, ease.inOut3); else rig.to(shots.unlock(), 0);
@@ -411,7 +415,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
 
   /* ---------- showing things ---------- */
   function showGift() {
-    mode = 'gift'; active = null; Object.assign(op, { on: false, breath: false, froze: false, hit: null, done: null }); box.t = 0; T.clear();
+    mode = 'gift'; letGo(); Object.assign(op, { on: false, breath: false, froze: false, hit: null, done: null }); box.t = 0; T.clear();
     T.set({ ...REST, wipe: 2, day: 0, dim: 0, dusk: 0, halo: 0, envLight: 1, keyLight: GIFTKEY, turn: 0 });
     scene.environment = env.gift.texture; if (win.root) win.root.visible = false; if (still) still.visible = false;
     if (gift.ready) { const n = gift.n; gift.root.visible = true; ['wall_front', 'wall_back', 'wall_left', 'wall_right'].forEach(k => n[k].rotation.set(0, 0, 0)); fadeBox(1); gift.release(0); gift.tails.forEach(s => s(0)); poseGift({}); rig.kick.push = 1; rig.release(true); rig.to(shots.gift(), 0); }
@@ -422,7 +426,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   /* ---------- drawing ---------- */
   let raf = 0, last = 0, stopped = false, frames = [], slow = 0, sinceShift = 0;
   const invalidate = () => { if (!raf && !stopped && !manual && !document.hidden) { raf = requestAnimationFrame(tick); } };
-  function busy() { return op.on || (mode === 'gift' && gift.ready && !reducedMotion && box.t < 47) || T.busy || rig.busy || !!fading || nudge.t < .5 || warm; }
+  function busy() { return op.on || (mode === 'gift' && gift.ready && !reducedMotion && box.t < 47) || T.busy || rig.busy || !!fading || nudge.t < .5 || warm || moving(); }
   function tick(now) {
     raf = 0; const real = last ? (now - last) / 1000 : 1 / 60; last = now;
     if (real < .5) watch(real);
@@ -434,7 +438,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function step(dt) {
     clock += dt; nudge.t += dt;
     const k = nudge.t < .5 ? nudge.s * Math.exp(-nudge.t * 9) : 0; rig.kick.y = k * rig.size[1] * Math.sin(nudge.t * 46); rig.kick.x = k * rig.size[1] * .5 * Math.sin(nudge.t * 37 + 1);
-    T.step(dt);
+    T.step(dt); follow(dt);
     if (mode === 'gift' && gift.ready) idleGift(dt);
     if (op.on) stepOpen(dt);
     if (fading) { const f = fading; f.t += dt; veil.mesh.visible = true; if (f.t < f.down) veil.alpha.value = f.t / f.down; else { if (!f.half) { f.half = true; f.middle(); } veil.alpha.value = 1 - clamp((f.t - f.down) / f.up); if (f.t >= f.down + f.up) { veil.mesh.visible = false; veil.colour.value.set(1, 1, 1); fading = null; f.done(); } } }
@@ -463,7 +467,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       all.forEach(o => (o.visible = true)); scene.environment = env.day.texture; paper.at(.2); renderer.render(scene, rig.cam);
       all.forEach((o, i) => (o.visible = was[i])); scene.environment = e; if (!op.on) paper.hide();
     }
-    renderer.render(scene, rig.cam);
+    renderer.render(scene, rig.cam); emit('view');
   }
   // Low Power Mode shows 30 pictures a second however little there is to draw, so fewer details would gain nothing.
   // The phone's own pace is timed before the stage draws anything: held back means that even its quickest gaps are long.
@@ -544,7 +548,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   setLevel(level);
 
   return {
-    kind: '3d', loadBox, loadWindow, showGift, showWindow, open, skipOpen, play, setControl, dim, burst, daylight,
+    kind: '3d', loadBox, loadWindow, showGift, showWindow, open, skipOpen, hold, drive, rest, path, partAt, dim, burst, daylight,
     setInsets(i, now = mode === 'none' || reducedMotion) { if (reducedMotion && mode === 'opening') op.space = i; else rig.setInsets(i, now); invalidate(); },
     nudge(dx, dy) { rig.drag(dx, dy); rig.idle = 0; invalidate(); },
     pause() { stopped = true; cancelAnimationFrame(raf); raf = 0; last = 0; }, resume() { stopped = false; invalidate(); },
