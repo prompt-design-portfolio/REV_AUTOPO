@@ -303,7 +303,7 @@ root.classList.toggle('no-film', !settings.installVideo); root.classList.toggle(
 
 let more = null;
 const morePages = () => import('./more.js').then(m => (more = more || m.createMore({
-  after: $('sheet'),
+  after: $('sheet'), play: (cue, options) => audio.play(cue, options),
   onOpen() { if (rick) rick.stop('rick_skipped'); app.inert = true; app.classList.add('back'); const mine = tapped; setTimeout(() => { if (more.isOpen && mine === tapped) show.pause(); }, 350); },
   onClose() { backToWindow(); if (from) from.focus({ preventScroll: true }); },
   onClaim() { cameFrom = $('claim2'); form.open(); }

@@ -2,16 +2,9 @@
 import { settings } from './state.js';
 import { step } from './events.js';
 import warranty from './warranty.js';
+import { createFilm } from './install.js';
 
 const el = (tag, name, text, ...kids) => { const e = document.createElement(tag); if (name) e.className = name; if (text) e.textContent = text; e.append(...kids); return e; };
-
-function film() {
-  const video = el('video'), box = el('div', 'film', '', video, el('p', '', '29 seconds, no sound.', el('span', 'turn', ' Turn your phone for a larger picture.')));
-  Object.assign(video, { controls: true, playsInline: true, muted: true, preload: 'none', poster: 'img/installation.webp', src: settings.installVideo });
-  video.setAttribute('playsinline', ''); video.setAttribute('aria-label', 'A Thompson Creek crew at work on a house, speeded up. No sound.');
-  video.addEventListener('error', () => { video.replaceWith(el('p', 'sorry', "The video didn't load. Please try again.")); });
-  return { title: 'Watch an installation', box, dark: true, open() { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) video.play().catch(() => {}); }, close() { video.pause(); } };
-}
 
 function terms() {
   const w = warranty, g = w.guarantee, star = () => { const s = el('i', 'star', '★'); s.setAttribute('aria-label', 'transferable once'); s.setAttribute('role', 'img'); return s; };
@@ -27,7 +20,7 @@ function terms() {
   };
 }
 
-export function createMore({ after, onOpen, onClose, onClaim }) {
+export function createMore({ after, play, onOpen, onClose, onClaim }) {
   const pages = {}, title = el('h2'), close = el('button', 'shut'), body = el('div', 'inside'), go = el('button', 'go', 'Claim my gift'), foot = el('div', 'foot', '', go);
   title.id = 'm-title'; title.tabIndex = -1; close.type = go.type = 'button'; close.setAttribute('aria-label', 'Close');
   close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
@@ -37,10 +30,15 @@ export function createMore({ after, onOpen, onClose, onClaim }) {
   let now = null, mark = 0;
   const held = () => !!(history.state && history.state.more);
 
+  function show(name) {
+    now = pages[name] = pages[name] || (name === 'install' ? createFilm({ src: settings.installVideo, play, onTerms: settings.warranty ? turn : null }) : terms()); mark++;
+    title.textContent = now.title; body.replaceChildren(now.box); body.scrollTop = 0; sheet.classList.toggle('film', now.look === 'film');
+  }
+  // from the film on to the warranty, in the same sheet
+  function turn() { if (!now) return; play('tap'); now.close(); show('warranty'); title.focus({ preventScroll: true }); step('warranty_opened'); }
   function open(name, claim) {
     if (now) return;
-    now = pages[name] = pages[name] || (name === 'install' ? film() : terms()); mark++;
-    title.textContent = now.title; body.replaceChildren(now.box); body.scrollTop = 0; sheet.classList.toggle('dark', !!now.dark);
+    show(name);
     foot.hidden = !claim; go.textContent = claim || '';
     sheet.classList.remove('leaving'); sheet.hidden = false; title.focus({ preventScroll: true });
     if (!held()) history.pushState({ more: 1 }, '');       // the phone's Back button closes the page over the window, not the site

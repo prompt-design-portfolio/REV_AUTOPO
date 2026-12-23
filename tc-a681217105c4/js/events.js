@@ -7,7 +7,7 @@ const visit = (() => { try { return crypto.randomUUID(); } catch { return Math.r
 const done = new Set();
 
 // steps: arrived, opened, key1, key2, key3, unlocked, form_opened, form_sent, skipped_to_form, no_3d,
-// rick_played, rick_finished, rick_skipped, install_opened, warranty_opened
+// rick_played, rick_finished, rick_skipped, install_opened, install_finished, warranty_opened
 export function step(name) {
   if (!settings.eventsEndpoint || done.has(name)) return;
   done.add(name);
