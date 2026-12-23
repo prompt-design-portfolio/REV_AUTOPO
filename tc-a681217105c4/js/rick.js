@@ -41,7 +41,7 @@ function readCaptions(text) {
   }).filter(Boolean);
 }
 
-export function createRick({ stand, pill, talk, dock, settings, sound, onStart, onStop, onFail }) {
+export function createRick({ stand, pill, talk, dock, settings, onStart, onStop, onFail }) {
   const q = s => talk.querySelector(s), line = q('.line'), hold = q('.hold'), bar = q('input'), skip = q('.skip'), words = pill.querySelector('span');
   const buttons = () => document.querySelectorAll('[data-rick]');
   let video = null, paint = null, on = false, shown = false, captions = [], tick = 0;
@@ -86,25 +86,28 @@ export function createRick({ stand, pill, talk, dock, settings, sound, onStart, 
     hold.dataset.on = !!video && !video.paused; hold.setAttribute('aria-label', video && !video.paused ? 'Pause' : 'Play');
   }
 
+  // The page's small sounds follow an iPhone's silent switch. He was asked to speak, so he is heard with the switch on too
+  const voice = yes => { try { if (navigator.audioSession) navigator.audioSession.type = yes ? 'playback' : 'ambient'; } catch { /* not every phone has it */ } };
+
   function start() {          // straight from the tap: phones only allow sound then
     if (on) return;
     make(); on = true; shown = false; stand.hidden = false; stand.classList.remove('in'); dock.classList.add('talking');
     buttons().forEach(b => b.classList.add('busy')); words.textContent = 'Loading…';
     try { video.currentTime = 0; } catch { /* nothing loaded yet: it begins at the beginning */ }
-    bar.value = 0; video.muted = !sound.on;
+    bar.value = 0; video.muted = false; voice(true);
     play(); paintButtons(); write(); step('rick_played'); onStart();
   }
   function play() {
     const p = video.play();
     if (p) p.catch(e => {
       if (!on || e.name === 'AbortError') return;
-      if (e.name === 'NotAllowedError' && !video.muted) { video.muted = true; play(); } else if (e.name !== 'NotAllowedError') fail();      // sound refused: with captions only
+      if (e.name === 'NotAllowedError' && !video.muted) { video.muted = true; play(); addEventListener('click', () => { video.muted = false; }, { once: true, capture: true }); } else if (e.name !== 'NotAllowedError') fail();      // sound refused: with captions, and with sound from the next tap on
     });
   }
   let leaving = 0;
   function stop(how) {
     if (!on) return;
-    on = false; cancelAnimationFrame(tick); video.pause(); if (how) step(how);
+    on = false; cancelAnimationFrame(tick); video.pause(); voice(false); if (how) step(how);
     stand.classList.remove('in'); dock.classList.remove('talking'); line.textContent = '';
     clearTimeout(leaving); leaving = setTimeout(() => { if (!on) stand.hidden = true; }, 350);
     buttons().forEach(b => b.classList.remove('busy')); words.textContent = settings.buttonText;
@@ -116,7 +119,6 @@ export function createRick({ stand, pill, talk, dock, settings, sound, onStart, 
   bar.addEventListener('input', () => { if (video && video.duration) { video.currentTime = Math.min(+bar.value, video.duration - .1); write(); } });
   const api = {
     toggle() { if (on) stop('rick_skipped'); else start(); }, stop,
-    mute() { if (video) video.muted = !sound.on; },
     get on() { return on; }
   };
   pill.addEventListener('click', api.toggle);

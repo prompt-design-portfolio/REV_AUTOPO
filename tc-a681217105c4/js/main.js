@@ -1,6 +1,6 @@
 // The whole visit, from the box to the thank-you. Each part of the screen has its own file;
 // this one decides what happens next.
-import { progress, remember, forget, sound, settings, versionB } from './state.js';
+import { progress, remember, forget, settings, versionB } from './state.js';
 import { step, recount } from './events.js';
 import { createShow } from './show.js';
 import { createLock } from './keys.js';
@@ -27,10 +27,7 @@ const audio = {
 };
 const wakeSound = () => { touched = true; try { if (sounds) sounds.unlock(); } catch { /* silent */ } };
 for (const kind of ['click', 'touchend', 'keydown']) document.addEventListener(kind, wakeSound, { capture: true, passive: true });
-function paintSound() { const on = sound.on; $('sound').dataset.on = on; $('sound').lastElementChild.textContent = on ? 'Sound on' : 'Sound off'; }
-$('sound').addEventListener('click', () => { sound.on = !sound.on; paintSound(); try { if (sounds) sounds.setMuted(!sound.on); } catch { /* silent */ } if (rick) rick.mute(); audio.play('tap'); });
-paintSound();
-const soundReady = import('./audio.js').then(m => { sounds = m.audio || m.default || null; if (sounds && sounds.muted === sound.on) sounds.setMuted(!sound.on); }).catch(() => {});
+const soundReady = import('./audio.js').then(m => { sounds = m.audio || m.default || null; }).catch(() => {});
 
 /* ---- the words that depend on the settings ---- */
 root.classList.toggle('ended', settings.ended);
@@ -79,7 +76,7 @@ function giftSpace() {
 function windowSpace() {
   const box = dockEl.getBoundingClientRect(), top = $('top').getBoundingClientRect().bottom + 4;
   if (!box.width) return { top, right: 0, bottom: 240, left: 0 };
-  return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12 } : { top, right: 0, bottom: innerHeight - box.top + 6 + ($('pill').offsetParent ? $('pill').offsetHeight * .55 : 0), left: 0 };
+  return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12 } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0 };
 }
 function fitScene() {
   if (phase === 'gift') { show.setInsets(giftSpace()); return; }
@@ -88,8 +85,11 @@ function fitScene() {
   show.setInsets(space);
   const box = dockEl.getBoundingClientRect(), edge = dockEl.querySelector('.surface').getBoundingClientRect().top;
   root.style.setProperty('--edge', Math.round(innerHeight - edge) + 'px'); root.style.setProperty('--dock-left', Math.round(box.left) + 'px'); root.style.setProperty('--dock-wide', Math.round(box.width) + 'px');
-  const free = edge - $('top').getBoundingClientRect().bottom; root.style.setProperty('--free', Math.round(free) + 'px');
-  $('pill').classList.toggle('tight', !wide() && free < 130);      // very large text on a small phone: no room for him yet. His card is there after the unlock
+  // very large text on a small phone: his button would come down over the keys, so it shows only his face
+  const pill = $('pill'); pill.classList.remove('tight');
+  const at = pill.getBoundingClientRect(), lock = $('rail').getBoundingClientRect();
+  if (at.width && at.right > box.left && at.bottom + 6 > (lock.height ? Math.min(lock.top, edge) : edge)) pill.classList.add('tight');
+  root.style.setProperty('--free', Math.round(edge - $('top').getBoundingClientRect().bottom) + 'px');
 }
 let fitting = 0;
 addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(() => { if (!form.isOpen && !(more && more.isOpen) && phase !== 'opening') fitScene(); }); });
@@ -97,7 +97,7 @@ addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requ
 /* ---- the visit ---- */
 // gift -> opening -> game -> unlocking -> reward -> explore -> done.   ended: the offer is over
 let phase = 'gift', tapped = 0, inView = 0, raised = false, skipOK = false, night = false;
-const cssReady = new Promise(r => { const l = document.querySelector('link[href="css/app.css"][rel=stylesheet]'); if (l.sheet && l.media !== 'print') r(); else l.addEventListener('load', r); }).then(() => { dockEl.hidden = false; });
+const cssReady = new Promise(r => { const l = document.querySelector('link[href="css/app.css"][rel=stylesheet]'); if (l.sheet && l.media !== 'print') r(); else l.addEventListener('load', r); }).then(() => { dockEl.hidden = $('pill').hidden = false; });
 const WINDOW_WORDS = 'A white double-hung window. Choose a feature, then drag that part, or use its slider.';
 
 let thanked = '';     // what the panel said when the form was done, for as long as this visit lasts
@@ -285,7 +285,7 @@ function formEnded(how) {
 /* Rick, the installation film and the warranty: beside the window, and offered again once the request is in */
 if (settings.rick) {
   rick = createRick({
-    stand: $('rick'), pill: $('pill'), talk: $('talk'), dock: dockEl, settings: settings.rick, sound,
+    stand: $('rick'), pill: $('pill'), talk: $('talk'), dock: dockEl, settings: settings.rick,
     onStart() {
       audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); fitScene();
       requestAnimationFrame(() => { fitScene(); $('talk').querySelector('.skip').focus({ preventScroll: true }); });

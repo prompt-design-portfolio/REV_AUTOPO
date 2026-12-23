@@ -8,7 +8,7 @@ const early = window.giftEarly;
 if (!early.settings && (early.failed || !early.again)) throw new Error('js/config.js did not load');
 const config = early.settings || {};
 
-const PLACE = 'tc-gift', SOUND = 'tc-gift-sound';
+const PLACE = 'tc-gift';
 export const ORDER = ['open', 'tilt', 'glass', 'lock', 'seal', 'grid'];   // the suggested order
 
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -27,8 +27,6 @@ if (progress.keys.length > 2) progress.unlocked = true;
 
 export function remember(change) { Object.assign(progress, change); write(PLACE, JSON.stringify(progress)); }
 export function forget() { Object.assign(progress, { opened: false, keys: [], unlocked: false, sent: false }); write(PLACE, null); }
-
-export const sound = { get on() { return read(SOUND) !== 'off'; }, set on(yes) { write(SOUND, yes ? null : 'off'); } };
 
 const words = v => (typeof v === 'string' ? v.trim() : '');
 
