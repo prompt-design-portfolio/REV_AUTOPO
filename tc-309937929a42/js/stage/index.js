@@ -3,7 +3,7 @@ import {
   WebGLRenderer, Scene, Group, Mesh, Box3, Color, Vector2, Vector3, Raycaster, TextureLoader, SRGBColorSpace, NoColorSpace, NeutralToneMapping, PCFShadowMap,
   RepeatWrapping, PlaneGeometry, MeshBasicMaterial, GLTFLoader, MeshoptDecoder
 } from '../../vendor/three.js';
-import { clamp, lerp, part, smooth, ease, ring, fall, Tracks } from './motion.js';
+import { clamp, lerp, part, smooth, ease, ring, fall, carry, Tracks } from './motion.js';
 import { CameraRig, corners } from './camera.js';
 import { Paper, paperCount } from './paper.js';
 import { LABELS, listen, words } from './parts.js';
@@ -248,7 +248,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     open: x => ({ lock: 1, lowY: x * win.travel }),
     tilt: x => ({ lock: 1, latch: 1, lowY: .055, tilt: x * win.lean }),
     glass: x => ({ e1: x, e2: x, e3: x, e4: x }),
-    lock: x => ({ lock: 1 - smooth(part(x, .04, .38)), late: 1 - smooth(part(x, .60, .94)) }),      // one lock, then the other
+    lock: x => ({ lock: 1 - ease.snap(part(x, .04, .38)), late: 1 - ease.snap(part(x, .60, .94)) }),      // one lock, then the other
     seal: x => ({ lock: 1, lowY: RAISED * (1 - part(x, 0, .9)), sealShow: 1, seal: smooth(part(x, .84, 1)), line: .45 }),
     grid: x => ({ wipe: lerp(win.sweep[0], win.sweep[1], x), wipeGlow: 1 - part(x, .97, 1) }),
     color: () => ({ flip: 1, wall: 1 })
@@ -286,7 +286,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function home(dur, keep = REST) { PARTS.forEach(k => { const to = keep[k] ?? REST[k]; if (Math.abs(T.v[k] - to) > 1e-4) { const w = TURN[k]?.[to ? 0 : 1]; T.to(k, to, w ? { at: w[0], dur: w[1], curve: ease.inOut3 } : { dur, curve: ease.inOut2 }); } }); }
   // take hold of a part: the last one goes back, the camera comes close, and this one waits at x
   async function hold(name, x = 0) {
-    const mine = ++turn, h = hand = { name, x, aim: x, wait: .42, ready: false };
+    const mine = ++turn, h = hand = { name, x, aim: x, wait: .42, ready: false, still: reducedMotion };
     if (!win.ready) await loadWindow(); if (name === 'color') { cue('whoosh', { gain: .35 }); await furnish(); } quietFor = 0;
     if (mine !== turn) return;
     if (mode !== 'window' && !(op.on && op.hit !== null && !op.instead)) showWindow();      // the window has just come up: its last steps go on
@@ -299,15 +299,16 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     h.ready = true; rig.to(shots[name](), .62, ease.inOut3); invalidate();
   }
   function drive(x) { quietFor = 0; if (hand) { hand.aim = clamp(x); if (!hand.ready) hand.x = hand.aim; invalidate(); } }
-  const moving = () => !!hand && hand.ready && (hand.wait > 0 || hand.x !== hand.aim);
+  const moving = () => !!hand && hand.ready && (hand.wait > 0 || hand.x !== hand.aim || !!hand.speed);
   function follow(dt) {      // the part comes after the finger with a little weight
     const h = hand; if (!h || !h.ready) return;
     if (h.wait > 0) { h.wait -= dt; if (h.wait <= 0) labels.shown = words(h.name, h.x); return; }
-    if (h.x === h.aim) return;
-    const from = h.x, d = h.aim - from; h.x = Math.abs(d) < .002 ? h.aim : from + d * (1 - Math.exp(-dt * 22));
+    if (h.x === h.aim && !h.speed) return;
+    const from = h.x; carry(h, dt); const force = clamp(.5 + (h.struck || h.speed || 0) * .07, .5, 1.1);
     T.set(POSE[h.name](h.x)); labels.shown = words(h.name, h.x); heard(h.name, from, h.x);
     if (from < .985 && h.x >= .985) cure(h.name);
-    if (from < .985 && h.x >= .985 && !reducedMotion && h.name !== 'glass' && h.name !== 'grid') { nudge.t = 0; nudge.s = .0035; }      // it seats
+    if (h.x < .8) h.home = false;
+    if (h.x >= .985 && !h.home && !reducedMotion) { h.home = true; if (h.name !== 'glass' && h.name !== 'grid') { nudge.t = 0; nudge.s = .0035 * force; } h.struck = 0; }      // it seats, and the light catches the glass
   }
   // the handle's way over the screen, from x = 0 to 1; nothing while the camera is still coming
   function path() { return hand && hand.name !== 'color' && hand.ready && active === hand.name && !rig.move && !fading ? Array.from({ length: 11 }, (_, i) => { const p = rig.project(GRIP[active](i / 10)); return { x: p.x, y: p.y }; }) : null; }

@@ -34,6 +34,20 @@ export const fall = (x, bounce = .07) => {
   return 1 - bounce * Math.sin(Math.PI * k) * (1 - k * .35);
 };
 
+// A part in somebody's hand, from 0 to 1. It keeps close to the finger, has some weight, and comes back a little from its stop:
+// a sash that is thrown up bounces, one that is brought there gently does not. speed is how much of its way it covers in a second.
+const HEFT = { open: [34, .46], tilt: [27, .42], seal: [34, .55], lock: [40, .60], glass: [30, .70], grid: [36, 1] };      // how quick, and how much holds it back on the last stretch
+const FASTEST = 5;      // a tap at the end of the slider still takes a fifth of a second
+export function carry(h, dt) {
+  const [quick, free] = HEFT[h.name] || HEFT.open, calm = h.aim < 1 && h.aim > 0 || h.still ? .95 : free, n = Math.max(1, Math.ceil(dt / .008)), t = dt / n; let v = h.speed || 0, x = h.x;
+  for (let i = 0; i < n; i++) {
+    v += ((h.aim - x) * quick * quick - 2 * calm * quick * v) * t; v = clamp(v, -FASTEST, FASTEST); x += v * t;
+    if (x > 1 || x < 0) { h.struck = Math.max(h.struck || 0, Math.abs(v)); x = clamp(x); v *= h.still ? 0 : -.34; }
+  }
+  if (Math.abs(h.aim - x) < .0012 && Math.abs(v) < .03) { x = h.aim; v = 0; }
+  h.x = x; h.speed = v; return x;
+}
+
 // Named values that travel to a target. Later moves of the same value replace earlier ones.
 export class Tracks {
   constructor(values) { this.v = { ...values }; this.moves = []; this.calls = []; this.t = 0; }
