@@ -9,8 +9,17 @@ export function createLabels(root, freeSpace) {
   let queued = false, side = 0;
   const draw = (tag, name, more = {}) => { const el = document.createElementNS(NS, tag); el.setAttribute('class', name); for (const k in more) el.setAttribute(k, more[k]); svg.append(el); return el; };
 
+  // the round handle, its track and the ring at the end, as boxes. Words never lie on them
+  const hands = document.getElementsByClassName('grip');
+  function busy() {
+    const grip = hands[0], layer = grip && grip.parentElement; if (!layer || !layer.classList.contains('on')) return { boxes: [], held: false };
+    const boxes = [grip.getBoundingClientRect(), layer.querySelector('circle').getBoundingClientRect()], at = layer.getBoundingClientRect();
+    for (const p of layer.querySelector('.way').points) boxes.push({ left: at.left + p.x - 6, right: at.left + p.x + 6, top: at.top + p.y - 6, bottom: at.top + p.y + 6 });
+    return { boxes, held: layer.classList.contains('held') };
+  }
   function take({ id, text, x, y, show }) {
     let f = all.get(id);
+    if (id === 'trouble' && busy().held) show = false;      // the hand is on it: now the window speaks for itself
     if (!f) {
       if (!show) return;
       const flag = document.createElement('span'); flag.className = 'flag'; root.append(flag);
@@ -42,9 +51,19 @@ export function createLabels(root, freeSpace) {
     if (over > 0) for (let i = row.length - 1, most = free.bottom - 16; i >= 0; i--, most -= STEP) row[i].to = Math.min(row[i].to, most);
     // no room below the tag on a small phone: better gone than half behind it. The panel says it too
     if (under) for (const f of row) if (f.to < tag.bottom + 16) for (const el of f.parts) el.classList.remove('on');
+    // the words about their trouble look for the nearest place that is free: up or down, then on the other side
+    const f0 = all.get('trouble'), boxes = f0 && row.includes(f0) ? busy().boxes : [];
+    let own = edge;
+    if (boxes.length) {
+      const free0 = (x, to) => { const r = { left: side > 0 ? x : x - f0.w, top: to - 16, bottom: to + 16 }; r.right = r.left + f0.w; return r.left >= free.left + 4 && r.right <= free.right - 4 && r.top >= free.top && r.bottom <= free.bottom && ![...boxes, ...(tag ? [tag] : []), ...row.filter(f => f !== f0).map(f => ({ left: side > 0 ? edge : edge - f.w, right: side > 0 ? edge + f.w : edge, top: f.to - 15, bottom: f.to + 15 }))].some(b => r.left < b.right + 6 && r.right > b.left - 6 && r.top < b.bottom + 6 && r.bottom > b.top - 6); };
+      const across = [edge, side > 0 ? free.right - 8 - f0.w : free.left + 8 + f0.w, side > 0 ? free.left + 8 : free.right - 8];
+      let best = null, least = 1e9; for (let far = 0; far < 260; far += 8) for (const x of across) for (const to of [f0.to + far, f0.to - far]) { const cost = Math.hypot(far, (x - edge) * .8); if (cost < least && free0(x, to)) { least = cost; best = [x, to]; } }
+      if (best) [own, f0.to] = best;
+    }
     for (const f of row) {
-      f.flag.style.transform = `translate(${side > 0 ? edge : edge - f.w}px,${f.to - 14}px)`;
-      for (const l of [f.under, f.line]) { l.setAttribute('x1', f.x); l.setAttribute('y1', f.y); l.setAttribute('x2', edge); l.setAttribute('y2', f.to); }
+      const edgeOf = f === f0 ? own : edge;
+      f.flag.style.transform = `translate(${side > 0 ? edgeOf : edgeOf - f.w}px,${f.to - 14}px)`;
+      for (const l of [f.under, f.line]) { l.setAttribute('x1', f.x); l.setAttribute('y1', f.y); l.setAttribute('x2', edgeOf + (f.x > edgeOf && f.x < edgeOf + f.w && side > 0 ? Math.min(f.w, f.x - edgeOf) : 0)); l.setAttribute('y2', f.to); }
       f.dot.setAttribute('cx', f.x); f.dot.setAttribute('cy', f.y);
     }
   }
