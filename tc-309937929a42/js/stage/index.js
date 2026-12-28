@@ -241,14 +241,16 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     gift: () => { const b = gift.all; return { yaw: 27, pitch: 17, margin: .84, points: corners(-gift.half * 1.02, 0, -gift.half * 1.02, gift.half * 1.02, b.max.y, gift.half * 1.02) }; },
     home: () => ({ yaw: 24, pitch: 6, margin: .90, points: frame() }),
     open: () => ({ yaw: 24, pitch: 6, margin: .90, points: frame() }),
-    tilt: () => { const h = win.low.max.y - win.low.min.y; return { yaw: 48, pitch: 14, margin: .93, points: [...frame(), [win.low.min.x, win.low.min.y + h * .72, h * .80], [win.low.max.x, win.low.min.y + h * .72, h * .80]] }; },
+    tilt: () => { const h = win.low.max.y - win.low.min.y, tall = lerp(.70, win.all.max.y, part(rig.free().fh, 250, 340)), b = win.all;      // on a low screen the top of the window gives way, so that the sash is not small
+      return { yaw: 48, pitch: 14, margin: .93, points: [...corners(b.min.x, 0, b.min.z, b.max.x, tall, b.max.z), [win.low.min.x, win.low.min.y + h * .72, h * .80], [win.low.max.x, win.low.min.y + h * .72, h * .80]] }; },
     glass: () => { const b = win.low, h = b.max.y - b.min.y; return { yaw: 58, pitch: 14, margin: .92, points: corners(b.min.x, b.min.y + h * .02, 0, b.max.x, b.max.y - h * .02, .50) }; },
-    lock: () => { const y = win.low.max.y - .012; return { yaw: 47, pitch: 33, margin: .87, points: corners(-.20, y - .03, -.02, .20, y + .03, .05) }; },
-    seal: () => ({ yaw: 38, pitch: 17, margin: .95, points: corners(win.all.min.x * .55, 0, 0, win.all.max.x, .36, .06) }),
+    lock: () => { const y = win.low.max.y - .012; return { yaw: 47, pitch: 33, margin: .87, points: [...corners(-.20, y - .03, -.02, .20, y + .03, .05), ...reach('lock')] }; },
+    seal: () => ({ yaw: 38, pitch: 17, margin: .95, points: [...corners(win.all.min.x * .55, 0, 0, win.all.max.x, .36, .06), ...(named === 'drafts' ? [[.62, .20, .10]] : [])] }),      // with room for the curtain in the wind
     color: () => ({ yaw: -21, pitch: 5, margin: .90, turn: [-24, 58], points: corners(-.50, -.05, -.05, .50, 1.33, .14) }),      // from the yard
     grid: () => { const b = win.up; return { yaw: 14, pitch: 4, margin: .95, points: corners(b.min.x, b.min.y, 0, b.max.x, b.max.y, .02) }; },
     unlock: () => ({ yaw: 13, pitch: 4, margin: .84, points: frame() })
   };
+  const reach = name => [0, 1].map(x => { const g = GRIP[name](x); return [g.x, g.y, g.z, 44]; });      // the round handle keeps away from the edge, where a drag would leave the page
   const frame = () => { const b = win.all; return corners(b.min.x, 0, b.min.z, b.max.x, b.max.y, b.max.z); };
   /* ---------- the parts, moved by hand: x goes from 0, where the part waits, to 1, all the way ---------- */
   let active = null, hand = null, turn = 0;
@@ -267,7 +269,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     open: x => new Vector3(0, win.low.min.y + .05 + x * win.travel, win.low.max.z + .01),
     tilt: x => { const h = win.low.max.y - win.low.min.y, a = x * win.lean; return new Vector3(0, win.low.min.y + .055 + h * .95 * Math.cos(a), h * .95 * Math.sin(a) + .02); },
     glass: x => new Vector3((win.low.min.x + win.low.max.x) / 2, win.low.min.y - .015, paneAt('lower_glass_inner') + .03 + x * .43),      // under the words on the glass
-    lock: x => new Vector3(win.low.max.x * lerp(-SIDE, SIDE, x) * 1.12, win.low.max.y + .02, .045),
+    lock: x => new Vector3(win.low.max.x * lerp(-SIDE, SIDE, x) * 1.12, win.low.max.y + .075, .02),      // above the levers, so that they can be seen as they turn
     seal: x => new Vector3(0, win.low.min.y + .05 + RAISED * (1 - part(x, 0, .9)), win.low.max.z + .01),
     grid: x => new Vector3(lerp(win.up.min.x, win.up.max.x, lerp(.17, .83, x)), (win.up.min.y + win.up.max.y) / 2, win.up.max.z)
   };
