@@ -143,6 +143,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <link rel="modulepreload" href="js/hands.js">
 <link rel="modulepreload" href="js/labels.js">
 <link rel="modulepreload" href="js/people.js">
+<link rel="modulepreload" href="js/price.js">
 <link rel="modulepreload" href="js/proof.js">
 <link rel="modulepreload" href="js/rick.js">
 <link rel="modulepreload" href="js/unlock.js">
@@ -158,6 +159,8 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <div id="scene" role="img" aria-label="A wrapped gift box. Use the Open your gift button to open it."><canvas id="view"></canvas></div>
 <div id="labels" aria-hidden="true"></div>
 <div id="rick" aria-hidden="true" hidden></div>
+<!-- The regular price, on a paper tag that hangs on the window during the game -->
+<div id="price" hidden><svg class="cord" viewBox="0 0 120 480" preserveAspectRatio="none" aria-hidden="true"><use href="#cord"/></svg><p class="p-tag"><i class="eyelet"></i></p></div>
 
 <header id="top">
  <div class="plate"><img src="img/logo-h.webp" width="146" height="26" alt="Thompson Creek Window Company"></div>
@@ -227,7 +230,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
     <p id="r-once" hidden></p>
    </div>
    <div class="act">
-    <div class="terms" id="r-small" hidden><p><span id="r-terms"></span> <b id="r-ends"></b></p><p id="r-note" hidden></p></div>
+    <div class="terms" id="r-small" hidden><p id="r-for" hidden></p><p><span id="r-terms"></span> <b id="r-ends"></b></p><p id="r-note" hidden></p></div>
     <button class="go" id="claim" type="button">Claim my gift</button>
     <button class="link on-paper" id="later" type="button"><span>Keep exploring the window</span></button>
    </div>

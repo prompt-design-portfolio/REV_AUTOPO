@@ -28,6 +28,16 @@ export default {
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
   offerTerms: "TO BE CONFIRMED: Minimum of four windows. New customers only. Cannot be combined with other discounts.",
 
+  // THE GIFT AS A PRICE. The regular price hangs on the window during the game, and the unlock cuts it to the new one.
+  // Whole dollars, no $ sign. The words around it are under "price" in js/copy.js.
+  // While either price, or any of the words it needs, is empty or still to be confirmed, customers see
+  // "Buy one, get one 40% off" instead.
+  // The regular price has to be one that this window is really and regularly sold at. Ask legal before approving it.
+  price: {
+    regular: "TO BE CONFIRMED: 2800",
+    yours:   "TO BE CONFIRMED: 1400"
+  },
+
   // The last day of the offer, written year-month-day, like this: 2030-01-31
   // After that day the offer disappears by itself and the form keeps working.
   offerExpires: "",

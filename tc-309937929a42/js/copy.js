@@ -108,6 +108,17 @@ export default {
     onceNote: "TO BE CONFIRMED: 50-year coverage is for our 7900 double-hung window. Color coating, 15 years."
   },
 
+  // THE GIFT AS A PRICE. The two amounts are in js/config.js. {save} is worked out from them.
+  // Customers see a price only when all of these but the last two are approved.
+  price: {
+    regular: "TO BE CONFIRMED: Regular price",
+    yours:   "TO BE CONFIRMED: Your price",
+    each:    "TO BE CONFIRMED: a window",
+    note:    "TO BE CONFIRMED: Price for one 7900 double-hung window. Size and options can change it.",
+    save:    "TO BE CONFIRMED: You save {save}",
+    start:   "TO BE CONFIRMED: Your box is open. Three moves bring this price down."      // with the first move, in place of headStart
+  },
+
   // PROOF, beside every button that claims the offer, and on the form. Anything left empty shows nothing.
   // Where each fact comes from is in docs/content-sources.md.
   proof: {

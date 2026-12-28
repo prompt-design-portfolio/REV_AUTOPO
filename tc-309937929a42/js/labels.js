@@ -34,8 +34,10 @@ export function createLabels(root, freeSpace) {
     if (!side) side = free.right - last >= Math.min(wide + 26, first - free.left) ? 1 : -1;
     const edge = side > 0 ? Math.min(last + 20, free.right - 8 - wide) : Math.max(first - 20, free.left + 8 + wide);
     row.sort((a, b) => a.y - b.y);
+    // the price tag hangs over the window: words that would go behind it stand below it
+    const tag = free.tag, under = tag && (side > 0 ? edge < tag.right && edge + wide > tag.left : edge - wide < tag.right && edge > tag.left);
     let y = -1e9;
-    for (const f of row) f.to = y = Math.max(f.y, y + STEP, free.top + 16);
+    for (const f of row) f.to = y = Math.max(f.y, y + STEP, (under ? tag.bottom + 4 : free.top) + 16);
     const over = y - (free.bottom - 16);
     if (over > 0) for (let i = row.length - 1, most = free.bottom - 16; i >= 0; i--, most -= STEP) row[i].to = Math.min(row[i].to, most);
     for (const f of row) {

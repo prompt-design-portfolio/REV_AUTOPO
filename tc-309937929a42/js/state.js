@@ -57,7 +57,16 @@ const live = !!(approved(config.leadEndpoint) && approved(config.consentText) &&
 export const line = v => (live ? approved(v) : words(v).replace(MARK, '').trim());
 const shownEnd = lastDay(line(drops.get(drop))) || lastDay(line(config.offerExpires));
 
+// The gift as a price: both amounts, the words that explain them and the line that says for which window, or nothing at all
+const priceWords = copy.price || {}, amount = v => { const n = +line(String(v ?? '')).replace(/[$,\s]/g, ''); return n > 0 && isFinite(n) ? Math.round(n) : 0; }, dollars = n => '$' + n.toLocaleString('en-US');
+function priced() {
+  const was = amount((config.price || {}).regular), now = amount((config.price || {}).yours), [regular, yours, each, note] = ['regular', 'yours', 'each', 'note'].map(k => line(priceWords[k]));
+  if (!now || now >= was || !regular || !yours || !each || !note) return null;
+  return { was, now, dollars, regular, yours, each, note, save: line(priceWords.save).replace('{save}', dollars(was - now)), start: line(priceWords.start), said: `${regular} ${dollars(was)}. ${yours} ${dollars(now)} ${each}.` };
+}
+
 export const settings = {
+  price: priced(),
   live, leadEndpoint: approved(config.leadEndpoint), eventsEndpoint: approved(config.eventsEndpoint), phone: line(config.phone),
   terms: line(config.offerTerms), consent: line(config.consentText), licence: line(config.licenseLine), privacy: line(config.privacyUrl),
   endsLine: shownEnd ? `Offer ends ${shownEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : '',

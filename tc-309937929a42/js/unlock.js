@@ -6,7 +6,7 @@
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function createUnlock({ dock, lock, fx, reward, card, shine, show, audio, buzz, reduced }) {
-  function run({ onReadable, onReady }) {
+  function run({ onShown, onReadable, onReady }) {
     const { rail, slots } = lock, moves = [];
     let skipped = false, ended = false, wake = null;
     const until = ms => (skipped ? Promise.resolve() : Promise.race([wait(Math.max(0, ms - (performance.now() - began))), new Promise(r => { wake = r; })]));
@@ -48,7 +48,7 @@ export function createUnlock({ dock, lock, fx, reward, card, shine, show, audio,
       }
       await until(1360); if (ended) return;
       audio.play('unlock'); show.burst(); buzz(160);
-      reward.hidden = false;
+      reward.hidden = false; onShown();
       if (skipped) { rail.style.visibility = 'hidden'; fx.replaceChildren(); card.animate([{ opacity: 0, transform: calm ? 'none' : 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' }); }
       else {
         rail.style.visibility = 'hidden';

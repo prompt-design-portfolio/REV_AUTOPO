@@ -48,6 +48,7 @@ all of it, and paste it over the current one.
 | `leadEndpoint` | Where estimate requests are sent | Page stays in preview |
 | `consentText` | The sentence above the send button, word for word from legal | Page stays in preview |
 | `offerTerms` | The conditions of the offer. Aim for 20 words, never over 30 | Page stays in preview |
+| `price` | The regular price of a window and the price the gift brings it down to (see "The gift as a price") | The offer is `Buy one, get one 40% off` |
 | `offerExpires` | Last day of the offer, written like `2030-01-31` | Page stays in preview |
 | `drops` | A last day for each mailing, when they end on different days (see "Mail drops") | Every card uses `offerExpires` |
 | `privacyUrl` | Link to the privacy policy | Page stays in preview |
@@ -85,6 +86,22 @@ said when each key is earned.
 
 After changing a line, run `node --test tests/` from the main folder if you can. It checks that
 no line is too long, makes a promise we must not make, or pushes the panel out of place.
+
+## The gift as a price
+
+While `price` is filled in and approved, the regular price hangs on the window on a paper tag from the
+first move to the third key. At the unlock the same price stands large on the card, a cut goes through
+it, and the new price counts down into its place. The small tags and the form then say both prices.
+
+- **It takes the place of `Buy one, get one 40% off`.** The page never shows two offers. Customers see
+  the words again as soon as a price, or one of the lines `regular`, `yours`, `each` or `note` in
+  `js/copy.js`, is empty or still to be confirmed.
+- **The regular price has to be real:** a price at which this window was openly offered, for a
+  reasonably long time, recently. A price made up for the sake of the cut is what the FTC calls a
+  fictitious former price (16 CFR 233.1). Legal should confirm both numbers.
+- `note` says for which window and what can change the price. It stands right under the price.
+- `You save` is worked out from the two prices. Everyone gets the same ones, whatever they answer.
+- The postcard has to carry the same offer as the page.
 
 ## The offer card
 
