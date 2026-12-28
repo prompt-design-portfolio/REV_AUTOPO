@@ -1,0 +1,45 @@
+/* Make it yours: the offer beside the price, and the rows for the grid. Loaded by js/yours.js after the first view. */
+#yours-offer{width:100%;max-width:440px;margin-top:8px;display:flex;align-items:center;gap:6px}
+#yours-offer[hidden],#yours[hidden]{display:none}
+.y-go{flex:1;min-width:0;min-height:48px;padding:5px 14px;border-radius:12px;text-align:left;color:#fff;background:linear-gradient(180deg,#1f5fa8,#134b88);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 3px 0 #001c40;transition:transform .09s,box-shadow .09s}
+.y-go:active{transform:translateY(3px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.y-go b{display:block;font:700 15px/1.2 var(--head)}.y-go small{display:block;font:600 13px/1.25 var(--body);color:#dbe7f5}
+.y-skip{flex:none;font-size:15px}.made .y-skip{display:none}
+
+#yours{width:100%;max-width:440px;margin-top:2px;color:#fff}
+.y-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.y-head h2{margin:0;font:700 17px/1.2 var(--head)}.y-head h2:focus{outline:none;box-shadow:none}      /* a place to read from, not a control */
+.y-done{min-width:64px;min-height:44px;padding:0 14px;border-radius:12px;font:600 15px/1 var(--head);color:#fff}
+.y-done span{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+#yours fieldset{min-width:0;margin:0;padding:0;border:0}
+#yours legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.y-row{display:flex;gap:8px}
+.y-row label{position:relative;flex:1 1 0;min-width:44px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border-radius:10px;font:600 13px/1.15 var(--body);text-align:center;color:#fff;cursor:pointer;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:background .16s,box-shadow .16s}
+.y-row input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.y-row svg{width:27px;height:34px;fill:none;stroke:currentColor;stroke-width:1.3}
+.y-row svg .t{fill:currentColor;fill-opacity:.2;stroke:none}.y-row svg .b{stroke-width:1.5}
+.y-row label:has(:checked){color:var(--navy);background:#fff;box-shadow:0 2px 6px rgba(0,10,30,.45)}
+.y-row label:has(:focus-visible){outline:3px solid #fff;outline-offset:3px}
+.y-styles{padding-top:8px!important}
+.y-says{min-height:18px;margin:4px 0 0;text-align:center;font-size:13px;line-height:18px;color:#dbe7f5}
+@media (hover:hover){.y-row label:not(:has(:checked)):hover{background:rgba(255,255,255,.18)}.y-go:hover{background:linear-gradient(180deg,#286bb8,#175496)}}
+
+/* while they choose: the grid, the colors and the green button. Everything else waits */
+#dock.yours>:is(.tiles,.cards,.proof,#pass){display:none!important}
+#dock.yours>.control{margin-top:4px}
+#yours.plain+.control{display:none}
+#dock.talking>:is(#yours-offer,#yours,#yours-other){display:none!important}
+
+#yours-other{display:none;margin:4px 0 0;text-align:center;font:600 13px/1.35 var(--body);color:#fff}
+.pictures.own-grid.on-window:is(:not(.outside),.grid-missing):not(.opening):not(.lights-down) #yours-other{display:block}
+
+@media (max-width:639px) and (max-height:699px),(max-height:540px){
+ .y-row label{gap:2px;padding:3px 2px;font-size:12px}.y-row svg{width:20px;height:25px}.y-styles{padding-top:6px!important}
+ #dock.yours>#offer{display:none}#dock.yours>.surface{inset:0}#dock.yours>#yours{margin-top:4px}      /* the smallest phones: the window needs the room of the price tag, which is back with Done */
+ #dock.yours>#claim2{margin:6px 0 8px}
+}
+/* on short phones the offer takes the place of something else, so that the window keeps its size */
+@media (max-height:699px) and (max-width:639px),(max-height:540px){#dock:has(>#yours-offer:not([hidden]))>#pass:not([hidden]){display:none!important}}
+@media (max-height:619px) and (max-width:639px),(max-height:540px){#dock:has(>#yours-offer:not([hidden]))>.cards{display:none}}
+@media (max-height:540px){#dock:has(>#yours-offer:not([hidden]))>.proof{display:none}}
+@media (prefers-reduced-motion:reduce){.y-go,.y-row label{transition:none}}

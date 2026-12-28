@@ -3,7 +3,7 @@
 import { copy, line, progress, settings, version, ORDER } from './state.js';
 import { CURES, cures } from './cures.js';
 
-const PLACE = 'tc-gift2-answer', PAINT = 'tc-gift2-color', PROMISES = ['comfort', 'beauty', 'peace'], QUIET = 'looking';
+const PLACE = 'tc-gift2-answer', PAINT = 'tc-gift2-color', BARS = 'tc-gift2-grid', PROMISES = ['comfort', 'beauty', 'peace'], QUIET = 'looking';
 const all = copy.answers || {};
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -28,6 +28,13 @@ export const WHITE = colors.find(c => c.id === 'white') || { id: 'white', shade:
 export const MOVES = ORDER.filter(f => f !== 'color' || colors.length);      // no colors to show: no color among the moves
 let painted = '';
 try { painted = sessionStorage.getItem(PAINT) || ''; } catch { /* the page works without it */ }
+
+// Make it yours: the patterns and styles of the grid, and the ones they picked. Nothing at all while a word it needs is not approved
+const own1 = copy.yours || {}, named = list => (Array.isArray(list) ? list : []).map(o => ({ id: o && o.id, name: line(o && o.name), says: line(o && o.says), lead: line(o && o.lead) || line(o && o.name) })).filter(o => o.id && o.name);
+const yoursWords = Object.fromEntries(['title', 'text', 'skip', 'done', 'pattern', 'style', 'other'].map(k => [k, line(own1[k])])), patterns = named(own1.patterns), styles = named(own1.styles);
+export const yours = settings.yours && !settings.ended && ['title', 'skip', 'done', 'pattern', 'style'].every(k => yoursWords[k]) && patterns.some(p => p.id !== 'none') && styles.length ? { ...yoursWords, patterns, styles } : null;
+let bars = [];
+try { bars = (sessionStorage.getItem(BARS) || '').split(' '); } catch { /* the page works without it */ }
 
 // the question, or nothing when it is not ready to be asked
 const answers = Object.keys(all).map(id => ({ id, label: line(all[id].label), quiet: id === QUIET })).filter(a => a.label);
@@ -63,6 +70,10 @@ export const message = {
   // the color they gave the outside, or nothing
   get color() { return colors.find(c => c.id === painted) || null; },
   set color(id) { painted = id; try { id ? sessionStorage.setItem(PAINT, id) : sessionStorage.removeItem(PAINT); } catch { /* as above */ } },
+  // the grid they gave it: { pattern, style }, each with its name, or nothing. Without bars there is no style
+  get grid() { const pattern = yours && yours.patterns.find(p => p.id === bars[0]), style = pattern && yours.styles.find(s => s.id === bars[1]); return !pattern || (pattern.id !== 'none' && !style) ? null : { pattern, style: pattern.id === 'none' ? null : style }; },
+  get skippedGrid() { return bars[0] === 'skipped'; },
+  setGrid(pattern = '', style = '') { bars = [pattern, style]; try { pattern ? sessionStorage.setItem(BARS, bars.join(' ')) : sessionStorage.removeItem(BARS); } catch { /* as above */ } },
   // their answer, said back on the offer card
   get back() { return given ? line(all[given].back) : ''; },
   headStart: settings.headStart ? settings.price && settings.price.start || line(copy.headStart) : '',

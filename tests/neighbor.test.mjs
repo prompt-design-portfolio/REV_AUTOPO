@@ -42,9 +42,10 @@ test('sending the gift on', { concurrency: 4 }, async t => {
       await toThanks(page); await page.dblclick('.pass-on'); await page.waitForTimeout(700); assert.equal(await page.evaluate(() => went), 1); assert.equal(await shows(page, '#th-pass .pass-say'), false); assert.deepEqual(trouble, []); await close();
     }),
     run('a double tap on "Keep exploring" sends nothing', t, async () => {
-      const { page, close } = await visit({ ...all, before: sharing }); await unlockedCard(page); const b = await page.locator('#later').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.click(x, y); await page.waitForTimeout(150);
-      // whatever stands there now, a second tap in the same spot is not for it
-      await page.evaluate(({ x, y }) => { const el = document.querySelector('#pass .link'), at = { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }; el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new MouseEvent('click', at)); }, { x, y }); assert.equal(await page.evaluate(() => went.length), 0); await close();
+      const { page, close } = await visit({ ...all, before: sharing }); await unlockedCard(page);
+      // both taps within the page, so that a busy computer cannot come between them
+      const went = await page.evaluate(() => { const r = document.querySelector('#later').getBoundingClientRect(), at = { bubbles: true, cancelable: true, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; for (const to of ['#later', '#pass .link']) { const el = document.querySelector(to); el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new MouseEvent('click', at)); } return window.went.length; });
+      assert.equal(went, 0); assert.equal(await shows(page, '#claim2'), true); await close();
     }),
     run('the offer ends while the page is open: nothing is sent on any more', t, async () => {
       const { page, close } = await visit({ ...all, before: `{ const now = Date.now.bind(Date), start = now(); window.jump = 0; Date.now = () => now() + jump; }`, settings: { ...LIVE, offerExpires: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10) } });

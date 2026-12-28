@@ -108,7 +108,7 @@ export const settings = {
   headStart: version.headStart,
   // the extras beside the window. Each is there only if its setting is
   rick: config.rick && config.rick.enabled !== false && line(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: line(config.rick.clip), captions: line(config.rick.captions), chapters: config.rick.chapters || {} } : null,
-  installVideo: line(config.installVideo), warranty: config.warranty === true
+  installVideo: line(config.installVideo), warranty: config.warranty === true, yours: config.yours === true
 };
 
 // how many lines someone still has to approve, for the bar at the top of the preview

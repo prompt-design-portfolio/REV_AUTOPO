@@ -185,12 +185,20 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     T.set({ coat: 0, coatGlow: 1 }); T.to('coat', 1, { dur: .95, curve: ease.inOut2 }).to('coatGlow', 0, { at: .75, dur: .2 }); cue('grid', { rate: .9 }); invalidate();
     await new Promise(done => T.call(.95, () => { cue('grid', { rate: 1.12 }); done(); }, true));
   }
+  // the bars of the grid, in a pattern and a style of their choice (grids.js). A band of light brings them, and takes the last ones away
+  async function grid(pattern = '', style = '') {
+    const mine = grid.turn = (grid.turn || 0) + 1; if (!pattern && !win.grids) return; if (!win.ready) await loadWindow();
+    const { createGrids } = await import('./grids.js'); if (mine !== grid.turn) return;
+    win.grids ||= createGrids(win); if (!win.grids.choose(pattern, style)) return;
+    T.clear(['bars', 'barsGlow']); if (reducedMotion || mode !== 'window') { T.set({ bars: 1, barsGlow: 0 }); invalidate(); return; }
+    T.set({ bars: 0, barsGlow: 1 }); T.to('bars', 1, { dur: .62, curve: ease.inOut2 }).to('barsGlow', 0, { at: .48, dur: .14 }); cue('grid', { rate: 1.06 }); invalidate();
+  }
   async function build(id) { house = id; if (!win.ready) return; await furnish(); if (reducedMotion || T.v.wall < .5) { win.house.build(id); invalidate(); return; } T.clear(['wall']); T.to('wall', .16, { dur: .22, curve: ease.inOut2 }).to('wall', 1, { at: .24, dur: .6, curve: ease.out2 }); T.call(.23, () => win.house.build(house), true); invalidate(); }
 
   /* ---------- the window's parts ---------- */
   const T = new Tracks({
     lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, wipe: 2, wipeGlow: 0, seal: 0, sealShow: 0, line: 0,
-    day: 0, dim: 0, dusk: 0, halo: 0, haloZ: 0, sun: 1, envLight: 1, keyLight: 1.5, rim: .16, veil: 0, turn: 0, bob: 0, flip: 0, wall: 0, view: 0, change: 1, bad: 0, coat: 1, coatGlow: 0
+    day: 0, dim: 0, dusk: 0, halo: 0, haloZ: 0, sun: 1, envLight: 1, keyLight: 1.5, rim: .16, veil: 0, turn: 0, bob: 0, flip: 0, wall: 0, view: 0, change: 1, bad: 0, coat: 1, coatGlow: 0, bars: 1, barsGlow: 0
   });
   const REST = { lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, seal: 0, sealShow: 0, line: 0, wipeGlow: 0, flip: 0, wall: 0 };
   const PARTS = Object.keys(REST);
@@ -209,7 +217,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     win.squash(v.seal);
     win.mats.seal.userData.show(v.sealShow);
     win.line.power.value = v.line * smooth(part(v.seal, .2, 1)) * smooth(part(v.lowY, .03, 0)); win.line.mesh.visible = win.line.power.value > .01;
-    const g = win.mats.grid.userData.u; g.uWipe.value = v.wipe; g.uWipeGlow.value = v.wipeGlow;
+    const g = win.mats.grid.userData.u; g.uWipe.value = v.wipe; g.uWipeGlow.value = v.wipeGlow; win.grids?.pose(v, active);
     for (const m of [win.mats.vinyl, win.mats.vinyl_bead]) m.userData.near.set(lerp(.84, .22, v.dim), lerp(1.02, 2.6, v.dim));      // in the dark, one soft light from the upper left shapes the frame
     win.dusk(v.dusk); win.root.rotation.y = v.turn + v.flip * Math.PI;
     const o = win.outlook, away = Math.cos(win.root.rotation.y - (rig.at.yaw + rig.orbit.yaw) * Math.PI / 180) < 0;      // on which side of it the visitor is
@@ -371,7 +379,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     T.clear(); T.set({ ...REST, wipe: 2, day: 1, dim: 0, dusk: 0, halo: 0, sun: 1, envLight: 1, keyLight: DAYKEY, turn: 0, bob: 0, rim: .16, ...kept });
     if (win.ready) { shineUp(0); win.root.visible = true; win.root.position.y = 0; win.root.scale.setScalar(1); if (still) still.visible = false; }
     if (all) rig.to(shots.home(), 0);
-    T.set({ change: 1, coat: 1, coatGlow: 0 }); if (win.ready) ail();
+    T.set({ change: 1, coat: 1, coatGlow: 0, bars: 1, barsGlow: 0 }); if (win.ready) ail();
     if (reducedMotion) T.set({ view: 1 }); else T.to('view', 1, { dur: .7, curve: ease.inOut2 });
     if (win.ready && !manual) setTimeout(() => furnish().catch(() => { furnished = null; }), 900);
     if (!win.ready) { standIn(); setTimeout(() => win.ready || emit('toolate'), 8000 - (performance.now() - op.at)); }
@@ -459,7 +467,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     scene.environment = env[which].texture; T.set(which === 'night' ? { envLight: NIGHTFALL, dusk: 0, keyLight: 0 } : { envLight: DUSK, dusk: 1 });
   }
   function dim() {
-    letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bad: 0 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
+    letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bars: 1, barsGlow: 0, bad: 0 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
     T.to('dim', 1, { dur: .50, curve: ease.inOut2 }).to('dusk', 1, { at: .08, dur: .30 }).to('envLight', DUSK, { at: .08, dur: .32, curve: ease.inOut2 }).to('keyLight', 0, { at: .08, dur: .32, curve: ease.inOut2 }).to('halo', .66, { at: .20, dur: .45 });
     T.call(.42, () => { studio('night'); T.to('envLight', .95, { dur: .30, curve: ease.out2 }); }, true);
     if (!reducedMotion) rig.to(shots.unlock(), .62, ease.inOut3); else rig.to(shots.unlock(), 0);
@@ -623,7 +631,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   setLevel(level);
 
   return {
-    kind: '3d', loadBox, loadWindow, showGift, showWindow, open, skipOpen, hold, drive, rest, path, partAt, trouble, paint, build, dim, burst, daylight,
+    kind: '3d', loadBox, loadWindow, showGift, showWindow, open, skipOpen, hold, drive, rest, path, partAt, trouble, paint, grid, build, dim, burst, daylight,
     setInsets(i, now = mode === 'none' || reducedMotion) { if (reducedMotion && mode === 'opening') op.space = i; else rig.setInsets(i, now); invalidate(); },
     nudge(dx, dy) { rig.drag(dx, dy); rig.idle = 0; invalidate(); },
     pause() { stopped = true; cancelAnimationFrame(raf); raf = 0; last = 0; }, resume() { stopped = false; invalidate(); },
