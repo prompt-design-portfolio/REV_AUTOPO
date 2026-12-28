@@ -214,6 +214,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     win.dusk(v.dusk); win.root.rotation.y = v.turn + v.flip * Math.PI;
     const o = win.outlook, away = Math.cos(win.root.rotation.y - (rig.at.yaw + rig.orbit.yaw) * Math.PI / 180) < 0;      // on which side of it the visitor is
     o.side(away); o.u.uShow.value = v.view; o.u.uDim.value = v.dim; o.u.uMix.value = v.change; o.u.uSnow.value = outside === 'winter' ? v.change : 0; o.mesh.visible = v.view > .003 && !!(away ? o.u.uIn.value : o.u.uOut.value);
+    look.mirror.uYard.value = o.u.uOut.value; look.mirror.uMirror.value = v.view * (1 - v.dim);      // what the glass mirrors
     const p = win.paint; p.uSweep.value = v.coat >= 1 ? 9 : lerp(-.36, 1.10, v.coat); p.uSweepGlow.value = v.coatGlow;
     room.floor.material.depthWrite = v.wall < .003;
     if (!win.house) return;

@@ -184,14 +184,28 @@ export function markOutline(geometry) {
   geometry.setAttribute('outline', new Float32BufferAttribute(at, 2));
 }
 // glass: clear when faced, reflective at a glancing angle, green at the cut edge
+// What the panes mirror: from the room a tall window with four lights, from the yard the yard itself. It is looked up by the
+// direction of the mirrored view, so it slides over the glass as somebody walks by. Each pane is bowed a little, as sealed glass is,
+// and the two panes of a sash mirror it a little apart
+const MIRROR = /* glsl */`
+  uniform sampler2D uYard; uniform float uMirror; uniform float uGlint; uniform float uGlintPower;
+  float lights(vec2 p){ vec2 q = abs(p), e = smoothstep(vec2(.165, .36), vec2(.100, .16), q); return e.x * e.y * smoothstep(.004, .030, q.x) * smoothstep(.004, .034, q.y); }
+  vec3 mirrored(vec3 way, vec2 at, float side){
+    vec2 a = vec2(atan(way.x, way.z), asin(clamp(way.y, -1.0, 1.0)));
+    // out of focus, or the house across the yard would seem to stand in the room
+    if (side < 0.0) { vec3 yard = texture2D(uYard, clamp(vec2(.40, .78) + a * vec2(.95, .8) + at * vec2(.12, .09), .01, .99), 4.2).rgb; return yard * smoothstep(.35, .95, dot(yard, vec3(.3, .6, .1))) * .30; }
+    return vec3(.94, .97, 1.0) * (lights(a + vec2(.56, -.02) + at * vec2(.09, .16)) * .17 + .025 + .02 * at.y);
+  }`;
+export const mirror = { uYard: { value: null }, uMirror: { value: 0 }, uGlint: { value: -9 }, uGlintPower: { value: 0 } };
+export const gleam = k => { mirror.uGlint.value = -.32 + k * 1.45; mirror.uGlintPower.value = k > 0 && k < 1 ? Math.sin(Math.PI * k) : 0; };      // a light that passes over the glass once, k from 0 to 1
 function glass({ tint = '#cfe0e6', haze = .05, edge = '#7fb8a4', shine = .8 } = {}) {
   const m = new MeshStandardMaterial({ color: 0x000000, roughness: .02, metalness: 0, envMapIntensity: 1.15, transparent: true, depthWrite: false, side: FrontSide });
   m.blending = CustomBlending; m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor;
-  m.userData.u = { uTint: { value: c(tint) }, uEdge: { value: c(edge) }, uHaze: { value: haze }, uShine: { value: shine }, uShow: { value: 1 } };
+  m.userData.u = { uTint: { value: c(tint) }, uEdge: { value: c(edge) }, uHaze: { value: haze }, uShine: { value: shine }, uShow: { value: 1 }, ...mirror };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 outline; varying vec3 vObjN; varying vec2 vOut;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvObjN = objectNormal; vOut = outline;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjN; varying vec2 vOut; uniform vec3 uTint; uniform vec3 uEdge; uniform float uHaze; uniform float uShine; uniform float uShow;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjN; varying vec2 vOut; uniform vec3 uTint; uniform vec3 uEdge; uniform float uHaze; uniform float uShine; uniform float uShow;' + MIRROR)
       .replace('#include <opaque_fragment>', 'gl_FragColor = vec4(totalSpecular, 1.0);')
       .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>
         float facing = abs(dot(normalize(vViewPosition), normal));
@@ -199,6 +213,10 @@ function glass({ tint = '#cfe0e6', haze = .05, edge = '#7fb8a4', shine = .8 } = 
         vec2 away = (1.0 - abs(vOut)) / max(fwidth(vOut), 1e-5);     // pixels in from the outline: a fine line all the way round, so a clear sheet can be seen
         float rim = max(1.0 - smoothstep(.55, .9, abs(normalize(vObjN).z)), (1.0 - smoothstep(.8, 2.2, min(away.x, away.y))) * .5);
         vec3 shine = max(gl_FragColor.rgb - .10, 0.0) * uShine;
+        if (uGlintPower > .003) { vec3 spot = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz; float gl = spot.x * .8 + spot.y * .6 - uGlint; shine += vec3(1.0, .99, .94) * uGlintPower * (exp(-gl * gl / .0045) * .30 + exp(-gl * gl / .04) * .12) * (1.0 - rim); }
+        if (uMirror > .003 && rim < .9) {
+          vec3 way = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); shine += mirrored(way, vOut, vObjN.z) * uMirror * (1.0 + fres * 3.0) * (1.0 - rim);
+        }
         float haze = mix(uHaze + fres * .22, .80, rim);
         float cover = 1.0 - (1.0 - haze) * (1.0 - max(max(shine.r, shine.g), shine.b) * .92);
         gl_FragColor = vec4((mix(uTint, uEdge, rim) * haze + shine * (1.0 - haze)) * uShow, clamp(cover * uShow, 0.0, 1.0));`);
