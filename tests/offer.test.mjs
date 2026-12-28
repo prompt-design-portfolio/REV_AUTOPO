@@ -79,7 +79,7 @@ test('proof', { concurrency: 4 }, async t => {
 test('Rick, the film and the warranty before the unlock', { concurrency: 4 }, async t => {
   await Promise.all([
     run('phone: one button opens all three, and the keys stay', t, async () => {
-      const { page, trouble, close } = await visit({ ...all, phone: 'short' }); await openBox(page); await answer(page, 'drafts'); await earn(page, 'seal');
+      const { page, trouble, close } = await visit({ ...all, phone: 'short' }); await openBox(page); await answer(page, 'drafts'); await earn(page, 'seal'); await page.waitForSelector('.onward:visible');      // it comes a moment after the key, and the panel makes room for it
       assert.equal(await text(page, '#pill'), 'Meet us'); const h = await page.$eval('#dock', d => d.offsetHeight);
       await page.click('#pill'); assert.deepEqual(await page.$$eval('.cards button', b => b.filter(x => x.offsetParent).map(x => x.textContent.trim())), ['Meet Rick, our owner', 'Watch an installation', 'Our warranty']);
       assert.equal(await page.$eval('#dock', d => d.offsetHeight), h, 'the panel keeps its size'); assert.equal(await shows(page, '#shortcut'), true);
