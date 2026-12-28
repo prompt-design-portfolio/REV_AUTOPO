@@ -37,10 +37,11 @@ async function make(list) {
   const shot = async name => { fs.writeFileSync(path.join(raw, name + '.png'), await page.screenshot({ omitBackground: true })); };
   for (const [name, part, id = ''] of list) {
     const yard = part === 'color';
-    await page.evaluate(async ({ part, id, yard }) => {
-      const s = window.stage; s.setInsets(yard ? { left: 26, right: 26, top: 34, bottom: 34 } : {}, true); s._.cutout(!yard); s.showWindow(); await s.trouble(id, false, id && 'x'); await new Promise(r => setTimeout(r, 500));
+    await page.evaluate(async ({ part, id, yard, well }) => {
+      const s = window.stage; s.setInsets(yard ? { left: 26, right: 26, top: 34, bottom: 34 } : {}, true); s._.cutout(!yard); s.showWindow(); await s.trouble(id, well, id && 'x');      // a part that does not put it right comes after the one that does: only the weather is left
+      await new Promise(r => setTimeout(r, 500));
       if (part) s.hold(part, 0); await new Promise(r => setTimeout(r, 60)); go(.03, 80); window.tags = {}; go(.03, 1);
-    }, { part, id, yard });
+    }, { part, id, yard, well: !!id && !cures(id, part) });
     if (id && cures(id, part) && await page.evaluate(() => !!tags.trouble)) set.tags[id] = (await page.evaluate(() => tags.trouble)).map(v => +v.toFixed(3));
     // the way of the air through the gap, as places on this picture
     if (part === 'seal' && ['drafts', 'noise'].includes(id)) {
