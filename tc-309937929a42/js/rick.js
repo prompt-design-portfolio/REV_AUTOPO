@@ -97,7 +97,7 @@ export function createRick({ stand, talk, dock, settings, ready, chapter, whole,
   function turn() {
     if (!on || !part || told) return;
     const left = part[1] - video.currentTime;
-    try { video.volume = Math.max(0, Math.min(1, left / .7, (video.currentTime - part[0]) / .4 + .05)); } catch { /* a phone that keeps its volume to itself */ }
+    try { video.volume = Math.max(0, Math.min(1, left / .4, (video.currentTime - part[0]) / .4 + .05)); } catch { /* a phone that keeps its volume to itself */ }
     if (left > 0) return;
     told = true; video.pause(); step('rick_finished'); stand.classList.remove('in'); line.textContent = '';
     talk.style.minHeight = talk.offsetHeight + 'px';      // the panel keeps its size

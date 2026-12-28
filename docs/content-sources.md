@@ -23,6 +23,8 @@ One row for each fact about the company that the page can show. Everything marke
 | Form | No payment requested | True of this form, which has no payment field | The page itself | To be confirmed |
 | Keys | In most cases, our own crew can replace every double-hung window in one day. | "In most cases, our factory-trained crews can replace every double hung window in one day" | [Double-hung windows](https://www.thompsoncreek.com/windows/double-hung-windows/) | To be confirmed |
 | Keys | Made to order in our own factory | Made to order at the Upper Marlboro, MD factory | [Custom windows](https://www.thompsoncreek.com/windows/custom-windows/) | To be confirmed |
+| Keys, for "Just looking" | Cozier in winter, cooler in summer, and less energy to get there. | **No source page found yet for this wording.** General benefits of a new window, with no figure. Marketing should confirm it or give a line of their own | None yet | To be confirmed |
+| Keys, for drafts and fogged glass | Warmer rooms / a room that holds its warmth | The same: a general benefit without a figure | None yet | To be confirmed |
 | Button | Meet Rick, our owner | Build plan. His film is labeled "Rick Wuest, President" | Company | To be confirmed: owner, president, or both |
 | Rick's captions | `video/rick-story.vtt` | Written from the sound of the film | Company film | Not yet checked by a person |
 

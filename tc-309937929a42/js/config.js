@@ -76,10 +76,10 @@ export default {
     chapters: {
       drafts:  ["1:26.2", "2:04.5"],     // the cold winter day
       noise:   ["0:00.1", "0:30.5"],     // the family
-      looks:   ["2:22.0", "2:54.2"],     // what homeowners want, and what lasts
+      looks:   ["2:22.0", "2:54.8"],     // what homeowners want, and what lasts
       clean:   ["0:00.1", "0:30.5"],
-      old:     ["2:46.0", "3:26.0"],     // built to last
-      fogged:  ["2:46.0", "3:26.0"],
+      old:     ["2:46.0", "3:26.4"],     // built to last
+      fogged:  ["2:46.0", "3:26.4"],
       looking: ["0:00.1", "0:30.5"]
     }
   },

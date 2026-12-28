@@ -52,7 +52,7 @@ $('fine').textContent = settings.licence;
   put('r-note', $('r-once').textContent && note);
   if (settings.price && !settings.ended) { put('r-for', settings.price.note); $('later').before($('r-once'), $('r-note')); }      // the price has the card to itself: what lasts 50 years comes after the button
   $('r-terms').textContent = settings.terms; $('r-ends').textContent = settings.endsLine;
-  $('r-small').hidden = !(settings.terms || settings.endsLine || $('r-note').textContent || $('r-for').textContent);
+  smallPrint();
   const facts = [proof(), proof()]; if (facts[0]) { $('later').before(facts[0]); $('claim2').before(facts[1]); }
 }
 
@@ -84,12 +84,19 @@ function fitWords() {
     if (title.scrollWidth <= title.clientWidth && title.getBoundingClientRect().top >= roof && $('zone').clientHeight >= innerHeight * .1 && $('open').getBoundingClientRect().bottom < innerHeight - 8) break;
   }
 }
-// and "40% off" stays whole on its card. The holder has a size only while the card is showing.
-new ResizeObserver(() => {
-  const big = $('card').querySelector('.r-big b');
+// and the offer stays whole on its card. The holder has a size only while the card is showing.
+function fitCard() {
+  const holder = $('holder'), card = $('card'), big = card.querySelector('.r-big b'), button = $('claim');
+  if (!holder.clientHeight) return;
   big.style.setProperty('--fit', 1);
   if (big.scrollWidth > big.clientWidth) big.style.setProperty('--fit', .99 * big.clientWidth / big.scrollWidth);
-}).observe($('holder'));
+  // Large text: if the button would be off the screen, the lines that can wait stand below it. Its place without the movement of the card
+  let low = button.offsetHeight; for (let e = button; e && e !== holder && holder.contains(e); e = e.offsetParent) low += e.offsetTop;
+  if (low <= holder.clientHeight - 6 || card.classList.contains('crowded')) return;
+  card.classList.add('crowded'); $('later').before($('r-back'), $('r-once'), $('r-note')); smallPrint();
+}
+function smallPrint() { $('r-small').hidden = ![...$('r-small').querySelectorAll('p')].some(p => p.textContent.trim()); }
+new ResizeObserver(fitCard).observe($('holder'));
 function giftSpace() {
   fitWords();
   const r = $('zone').getBoundingClientRect();   // the live box stands exactly where its picture was
@@ -193,6 +200,7 @@ let asking = false, spot = null;
 // the second half of a double tap on an answer: the same place, a moment later, when something else is there
 const stray = () => !!(spot && press && performance.now() < spot.until && Math.hypot(press.x - spot.x, press.y - spot.y) < 40);
 addEventListener('click', e => { if (e.detail && stray()) { e.preventDefault(); e.stopPropagation(); } }, true);
+const same = () => { spot = press && { ...press, until: performance.now() + 550 }; };
 const hang = () => {      // just above the way to the form
   $('ask').style.setProperty('--floor', Math.round(innerHeight - $('shortcut').getBoundingClientRect().top + 10) + 'px'); $('ask').style.setProperty('--tall', innerHeight + 'px');
 };
@@ -203,7 +211,7 @@ function ask() {
 }
 function answered(id) {
   const here = $('ask').contains(document.activeElement);
-  audio.play('tap'); buzz(12); message.answer = id; untie(); spot = press && { ...press, until: performance.now() + 550 };
+  audio.play('tap'); buzz(12); message.answer = id; untie(); same();
   if (phase === 'ask') { settle(); fitScene(); } else if (phase === 'opening') panelUp();   // the window is still settling: the panel waits for it
   if (here) $('say').focus({ preventScroll: true });
 }
@@ -243,7 +251,7 @@ const reading = line => 900 + 190 * line.split(' ').length;      // milliseconds
 async function pay(f, at) {
   const keys = [...progress.keys, f], n = keys.length, promise = message.promise(progress.promises);
   remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 });
-  if (n > 2) { phase = 'last'; dock.quiet(); }
+  if (n > 2) { phase = 'last'; dock.quiet(); people.close(); }
   audio.play('keyfly');
   const visit = tapped;
   await lock.fly(n - 1, at);
@@ -278,7 +286,7 @@ function startUnlock() {
   phase = 'unlocking'; ready = false; night = true; labels.clear(); root.classList.add('lights-down');
   dock.phase('unlocking'); fitScene(); step('unlocked'); if (price) price.prepare();
   act = unlock.run({
-    onShown() { if (price) price.place(); },
+    onShown() { fitCard(); if (price) price.place(); },
     onReadable() { announce(['Gift unlocked.', message.back, OFFER, ...['r-for', 'r-once', 'r-terms', 'r-ends', 'r-note'].map(id => $(id).textContent)].filter(Boolean).join(' ')); },
     onReady() {
       if (phase !== 'unlocking') return;
@@ -364,7 +372,7 @@ if (settings.rick) {
     onStop() {
       people.talking(false);
       if (!['game', 'explore', 'done', 'ended'].includes(phase)) return;
-      const here = $('talk').contains(document.activeElement) || document.activeElement === document.body;
+      const here = $('talk').contains(document.activeElement) || [document.body, $('pill')].includes(document.activeElement);
       settle(); fitScene(); if (here && !form.isOpen && !(more && more.isOpen)) ($('pill').offsetParent ? $('pill') : document.querySelector('.cards [data-rick]')).focus({ preventScroll: true });
     },
     onFail() { rick = null; root.classList.add('no-rick'); if (['game', 'explore', 'done', 'ended'].includes(phase)) { settle(); fitScene(); } }
@@ -373,7 +381,8 @@ if (settings.rick) {
 root.classList.toggle('no-film', !settings.installVideo); root.classList.toggle('no-terms', !settings.warranty);
 const people = createPeople({
   dock: dockEl, pill: $('pill'), back: $('back'), words: { meet: line(words.meet), back: line(words.back), explore, rick: settings.rick ? settings.rick.buttonText : '' },
-  rick: () => rick, onRick() { if (rick) rick.toggle(); }, onOpen() { audio.play('tap'); step('people_opened'); }
+  ready: () => ['game', 'explore', 'done', 'ended'].includes(phase),
+  rick: () => rick, onRick() { same(); if (rick) rick.toggle(); }, onOpen() { same(); audio.play('tap'); step('people_opened'); }
 });
 root.classList.toggle('meets', !!line(words.meet));
 
@@ -388,7 +397,7 @@ let from = null;
 $('cards').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || form.isOpen) return;
   from = b; audio.play('tap');
-  if (b.dataset.rick !== undefined) { if (rick) rick.toggle(); return; }
+  if (b.dataset.rick !== undefined) { same(); if (rick) rick.toggle(); return; }
   morePages().then(() => {
     if (form.isOpen || !['game', 'explore', 'done', 'ended'].includes(phase)) return;
     more.open(b.dataset.more, phase === 'done' ? '' : phase === 'explore' ? 'Claim my gift' : 'Get my free estimate'); people.close();      // nothing is claimed before it is unlocked

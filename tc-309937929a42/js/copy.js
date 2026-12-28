@@ -46,7 +46,7 @@ export default {
     },
     noise: {
       label: "TO BE CONFIRMED: Noise from outside",
-      back: "TO BE CONFIRMED: You'd start with the noise outside. So would we.",
+      back: "TO BE CONFIRMED: You'd start with the noise outside. Tell us about it.",
       keys: [
         { move: "glass", promise: "comfort", line: "TO BE CONFIRMED: Show us your noisiest room, and we'll start there." },
         { move: "seal",  promise: "peace",   line: "TO BE CONFIRMED: Our own crew does the work, so one company answers to you." },

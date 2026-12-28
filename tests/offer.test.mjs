@@ -94,6 +94,11 @@ test("Rick starts with the part that fits the answer, then offers the rest", { c
       assert.match(first[2], /^[A-Z]/, `${id} begins: ${first[2]}`); assert.match(last[2], /[.?!]$/, `${id} ends: ${last[2]}`); assert.ok(Math.abs(first[0] - at(a)) < .3, `${id} begins at ${first[0]}`);
     }
   });
+  await t.test('his last word is heard in full, and the next one never begins', () => {
+    // the pauses in the sound of the film, in seconds: where a last word dies away and where the next begins
+    const pauses = [[30, 30.55], [124, 124.8], [174.4, 174.87], [206, 206.55]], fade = +/left \/ \.(\d+),/.exec(read('js/rick.js'))[1] / 10;
+    for (const [id, [, b]] of Object.entries(config.rick.chapters)) assert.ok(pauses.some(([from, to]) => at(b) - fade >= from - .001 && at(b) <= to), `${id} ends at ${b}`);
+  });
   await Promise.all([
     run('plays the chapter and stops at its end', t, async () => {
       const chapters = { ...config.rick.chapters, old: ['2:46.0', '2:48.0'] };
