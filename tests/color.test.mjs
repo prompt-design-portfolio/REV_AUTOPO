@@ -1,7 +1,7 @@
 // The color of the outside: picking one, the key it earns, and where the choice goes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { visit, openBox, answer, earn, say, keys, inHand, shows, load, finish, LIVE } from './site.mjs';
+import { visit, openBox, answer, earn, say, keys, inHand, shows, load, read, finish, LIVE } from './site.mjs';
 test.after(finish);
 
 const copy = (await load('js/copy.js')).default, plain = s => s.replace(/^TO BE CONFIRMED: /, ''), all = { words: 'approved', calm: true };
@@ -41,7 +41,10 @@ test('picking a color', { concurrency: 4 }, async t => {
     run('live, without approved names there is no color, and the rest works', t, async () => {
       const { page, trouble, close } = await visit({ calm: true, words: 'marked', settings: LIVE }); await openBox(page); await page.waitForSelector('#control input'); assert.equal(await page.locator('[data-f=color]').count(), 0); assert.equal(await page.locator('.tile').count(), 6); await earn(page); assert.equal(await keys(page), 1); assert.deepEqual(trouble, []); await close();
     }),
-    run('the walls belong to the live window: no button for them on pictures', t, async () => { const { page, close } = await visit(all); await openBox(page); await answer(page, 'looks'); assert.equal(await shows(page, '.house'), false); await close(); })
+    run('the House button is there on pictures too, but not while there are none of the houses', t, async () => {
+      const { page, close } = await visit(all); await openBox(page); await answer(page, 'looks'); await page.waitForSelector('.house:visible'); await close();
+      const set = JSON.parse(read('img/still/set.json')); delete set.homes; const none = await visit({ ...all, files: { 'img/still/set.json': JSON.stringify(set) } }); await openBox(none.page); await answer(none.page, 'looks'); await none.page.waitForTimeout(500); assert.equal(await shows(none.page, '.house'), false); await none.close();
+    })
   ]);
 });
 

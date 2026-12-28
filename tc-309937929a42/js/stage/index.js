@@ -393,7 +393,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     fade(.15, () => { land(true); }, .30); setTimeout(finishOpen, manual ? 0 : 450);
   }
   function land(all) {              // the state everything reaches at the end of the opening
-    mode = 'window'; op.on = false; paper.hide(); if (out && active !== 'color') goIn(); const kept = win.ready && hand?.ready ? POSE[hand.name](hand.x) : null; if (!kept) active = null; beam.mesh.visible = false; halo.mesh.visible = false; setShadows();
+    mode = 'window'; op.on = false; paper.hide(); goIn(); const kept = win.ready && hand?.ready ? POSE[hand.name](hand.x) : null; if (!kept) active = null; beam.mesh.visible = false; halo.mesh.visible = false; setShadows();
     if (gift.ready) gift.root.visible = false;
     if (env.day) scene.environment = env.day.texture;
     T.clear(); T.set({ ...REST, wipe: 2, day: 1, dim: 0, dusk: 0, halo: 0, sun: 1, envLight: 1, keyLight: DAYKEY, turn: 0, bob: 0, rim: .16, ...kept });
