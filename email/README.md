@@ -62,10 +62,10 @@ or `no` if there is no privacy policy to link to.
 
 | Placeholder | Put in |
 | --- | --- |
-| `{{PAGE_ADDRESS}}` | The full address of the gift page, starting with `https://`, with nothing after a `?` |
+| `{{PAGE_ADDRESS}}` | The full address of the gift page, starting with `https://`, with nothing after a `?`. For now: `https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-309937929a42/` |
 | `{{CODE}}` | The gift code for that email. Different for each person |
 | `{{DROP}}` | A short name for this mailing, such as `drop1`. Letters, numbers and dashes only |
-| `{{IMAGE_ADDRESS}}` | The address of the folder with the pictures, without a `/` at the end |
+| `{{IMAGE_ADDRESS}}` | The address of the folder with the pictures, without a `/` at the end. For a test: `https://prompt-design-portfolio.github.io/REV_AUTOPO/email/images` |
 | `{{OFFER_ENDS}}` | Not used now: the offer is good for 30 days after somebody claims it, without a date. If it ever gets one last day, this stands for that day, written out, such as `January 31, 2030`. The same day as on the page and the card |
 | `{{UNSUBSCRIBE_LINK}}` | Your platform's unsubscribe link |
 | `{{POSTAL_ADDRESS}}` | The company's postal address. US law requires it |

@@ -27,7 +27,7 @@ One row for each fact about the company that the page can show. Everything marke
 | Form | No payment requested | True of this form, which has no payment field | The page itself | To be confirmed |
 | Color | White, Cream, Wicker, Brown, Bronze, Black, and matching a color of their own | Build plan, "Content found on thompsoncreek.com". **The shades on the screen are matched by eye** and have to be compared with real samples | [Double-hung windows](https://www.thompsoncreek.com/windows/double-hung-windows/) | To be confirmed |
 | Color | The color coating is covered for 15 years | Warranty Quick Reference (`js/warranty.js`): color coating, 15 years | Company document | To be confirmed |
-| Window | Cold air, noise, dirt, fog and worn paint on the old window | Drawings, not measurements. No figure and no claim about how much a new window changes | The page itself | To be confirmed |
+| Window | Cold air, noise, dirt and fog | Drawings, not measurements. No figure and no claim about how much a new window changes | The page itself | To be confirmed |
 | Keys | In most cases, our own crew can replace every double-hung window in one day. | "In most cases, our factory-trained crews can replace every double hung window in one day" | [Double-hung windows](https://www.thompsoncreek.com/windows/double-hung-windows/) | To be confirmed |
 | Keys | Made to order in our own factory | Made to order at the Upper Marlboro, MD factory | [Custom windows](https://www.thompsoncreek.com/windows/custom-windows/) | To be confirmed |
 | Keys, grid | Colonial, Prairie, French or none | Build plan, "Content found on thompsoncreek.com" | [Custom windows](https://www.thompsoncreek.com/windows/custom-windows/) | To be confirmed |

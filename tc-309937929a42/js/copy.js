@@ -32,7 +32,7 @@ export default {
 
   // For each answer: the words on its button, the line that says it back on the offer card, then what is said at the window.
   //   opener   the first thing the person who calls could say. It goes along with the request and is never on the page
-  //   see      the words beside the trouble shown on the window until it is put right
+  //   see      the words beside the trouble shown on the window until it is put right. Only for the answers in js/cures.js
   //   keys     the three moves that are suggested, in order
   //     move     open, tilt, glass, lock, seal, grid or color
   //     promise  comfort, beauty or peace. Each answer uses all three once
@@ -94,8 +94,6 @@ export default {
       label: "TO BE CONFIRMED: How they look",
       back: "TO BE CONFIRMED: You'd start with how they look. So would we.",
       opener: "TO BE CONFIRMED: You said you'd start with how they look. What would you change first?",
-      see: "TO BE CONFIRMED: Worn and faded",
-      anytime: ["lock"],
       keys: [
         { move: "color", promise: "beauty",
           ask:  "TO BE CONFIRMED: This is the side your neighbors see.",
@@ -142,17 +140,15 @@ export default {
       label: "TO BE CONFIRMED: They're old or hard to open",
       back: "TO BE CONFIRMED: You'd start with the old, stuck ones. So would we.",
       opener: "TO BE CONFIRMED: You said they give you trouble. Which one sticks or stays shut?",
-      see: "TO BE CONFIRMED: Old and hard to open",
-      anytime: ["tilt", "glass", "lock", "seal", "grid"],
       keys: [
         { move: "open", promise: "comfort",
-          ask:  "TO BE CONFIRMED: Old and stuck, like yours? Keep going.",
+          ask:  "TO BE CONFIRMED: Do yours stick? Feel how this one moves.",
           line: "TO BE CONFIRMED: No more wrestling with it. Fresh air whenever you want it." },
         { move: "lock", promise: "peace",
           ask:  "TO BE CONFIRMED: Now try locks that turn when you ask.",
           line: "TO BE CONFIRMED: In most cases, our own crew replaces every double-hung window in one day." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: The old paint is gone. What would you like instead?",
+          ask:  "TO BE CONFIRMED: A fresh start for the outside, too.",
           line: "TO BE CONFIRMED: A window in the color you chose, made to order in our own factory." }
       ],
       also: {

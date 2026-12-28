@@ -9,8 +9,8 @@ const run = (name, t, body) => t.test(name, body), pick = (page, id) => page.cli
 const CLAIMS = /\bclean\.|\bclean and\b|clear (glass|again|view)|see out again|fog is|warm in here|warmer room|old paint is gone|gap is (gone|closed)|clear and covered|look at that/i;      // true only after the right move
 
 test('each trouble has its cure, and the first suggested move is one', () => {
-  for (const [id, a] of Object.entries(copy.answers)) if (id !== 'looking') { assert.ok(cures(id, a.keys[0].move), id); for (const m of a.anytime) { assert.equal(cures(id, m), false, `${id}: ${m}`); assert.ok(a.keys.some(k => k.move === m) || a.also[m], `${id}: ${m} has words`); } }
-  assert.deepEqual(Object.keys(CURES).sort(), Object.keys(copy.answers).filter(i => i !== 'looking').sort());
+  for (const [id, a] of Object.entries(copy.answers)) if (id in CURES) { assert.ok(cures(id, a.keys[0].move), id); for (const m of a.anytime) { assert.equal(cures(id, m), false, `${id}: ${m}`); assert.ok(a.keys.some(k => k.move === m) || a.also[m], `${id}: ${m} has words`); } }
+  assert.deepEqual(Object.keys(CURES).sort(), ['clean', 'drafts', 'fogged', 'noise']);
 });
 
 test('no words run ahead of the window, for every answer and every first move', async () => {
@@ -57,19 +57,19 @@ test('live 3D: each trouble goes with its cure, and a little of the noise stays'
     await s.loadWindow(); s.showWindow(); await go(10);
     for (const [id, parts] of Object.entries(CURES)) for (const part of parts) {
       await s.trouble('', true); s.trouble(id, false, 'words'); await go(4); await new Promise(r => setTimeout(r, 60)); await go(24); const before = _.T.v.bad;
-      const held = s.hold(part); await go(30); await held; if (part === 'color') { const dry = s.paint('#4a4540'); await go(40); await dry; } else { s.drive(1); await go(60); } await go(20); out[`${id} ${part}`] = [before, _.T.v.bad].map(v => +v.toFixed(2));
+      const held = s.hold(part); await go(30); await held; s.drive(1); await go(60); await go(20); out[`${id} ${part}`] = [before, _.T.v.bad].map(v => +v.toFixed(2));
     }
     return out;
   });
   for (const [k, [before, after]] of Object.entries(got)) { assert.equal(before, 1, `${k} shows first`); assert.equal(after, k.startsWith('noise') ? 1 : 0, `${k} afterwards`); }
-  assert.equal(Object.keys(got).length, 7); assert.deepEqual(trouble, []); await close();
+  assert.equal(Object.keys(got).length, 4); assert.deepEqual(trouble, []); await close();
 });
 
 test('live 3D that comes late: what was put right stays right', { timeout: 100000 }, async () => {
   const src = read('js/stage/index.js').replace("emit('tooslow'", "(() => {})('tooslow'").replace("  return {\n    kind: '3d'", "  return window.S = {\n    kind: '3d'"); assert.match(src, /window\.S = /);
   let come; const gate = new Promise(r => (come = r));
   const { page, trouble, close } = await visit({ ...all, depth: true }); page.setDefaultTimeout(60000); await page.route('**/js/stage/index.js', async r => { await gate; await r.fulfill({ contentType: 'text/javascript', body: src }); }); await page.reload();
-  await openBox(page); await answer(page, 'looks'); await pick(page, 'bronze'); await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 1, null, { timeout: 9000 }); come();
-  await page.waitForFunction(() => window.S && document.documentElement.classList.contains('live') && S._.win.ready && S._.win.house); await page.waitForTimeout(1500);
-  assert.equal(await page.evaluate(() => +S._.T.v.bad.toFixed(2)), 0, 'no worn paint'); assert.equal(await page.evaluate(() => [...document.querySelectorAll('.flag.on')].some(f => /Worn/.test(f.textContent))), false); assert.equal(await page.evaluate(() => S._.win.paint.uPaint.value.getHexString()), copy.color.list.find(c => c.id === 'bronze').shade.slice(1).toLowerCase()); assert.deepEqual(trouble, []); await close();
+  await openBox(page); await answer(page, 'clean'); await earn(page, 'tilt'); await page.click('[data-f=color]'); await pick(page, 'bronze'); await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 2, null, { timeout: 9000 }); come();
+  await page.waitForFunction(() => window.S && document.documentElement.classList.contains('live') && S._.win.ready && S._.win.paint); await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => +S._.T.v.bad.toFixed(2)), 0, 'no dirt'); assert.equal(await page.evaluate(() => [...document.querySelectorAll('.flag.on')].some(f => /Dirt/.test(f.textContent))), false); assert.equal(await page.evaluate(() => S._.win.paint.uPaint.value.getHexString()), copy.color.list.find(c => c.id === 'bronze').shade.slice(1).toLowerCase()); assert.deepEqual(trouble, []); await close();
 });

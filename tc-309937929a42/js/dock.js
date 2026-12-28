@@ -30,17 +30,17 @@ export function createDock(dock, { onFeature, onControl }) {
     say.classList.remove('in'); void say.offsetWidth; say.classList.add('in');
   }
 
-  // the colors of the outside, one tap each
+  // the colors of the outside, one tap each. The window comes in white
   function paints() {
     const box = document.createElement('fieldset'), title = document.createElement('legend'), row = document.createElement('div'), note = document.createElement('p');
     title.textContent = HOW.color; row.className = 'dabs'; note.className = 'shades'; note.textContent = colorNote;
     row.append(...colors.map(c => {
       const dab = document.createElement('label'), pick = document.createElement('input'), spot = document.createElement('i'), name = document.createElement('span');
-      Object.assign(pick, { type: 'radio', name: 'outside', value: c.id, checked: message.color === c }); spot.style.setProperty('--shade', c.shade); name.textContent = c.name;
+      Object.assign(pick, { type: 'radio', name: 'outside', value: c.id, checked: message.color === c || (!message.color && c.id === 'white') }); spot.style.setProperty('--shade', c.shade); name.textContent = c.name;
       pick.addEventListener('change', () => onControl('color', c.id)); dab.append(pick, spot, name); return dab;
     }));
     // the one that is already on counts as a choice too
-    row.addEventListener('click', e => { if (e.target.type === 'radio' && message.color && message.color.id === e.target.value) onControl('color', e.target.value); });
+    row.addEventListener('click', e => { if (e.target.type === 'radio' && (message.color ? message.color.id : 'white') === e.target.value) onControl('color', e.target.value); });
     // the live window can show them on another kind of wall: the last one in the row, and square, because it is no color
     if (houseWords && houseTag && houses.length > 1) {
       const next = document.createElement('button'); next.type = 'button'; next.className = 'house'; next.setAttribute('aria-label', houseWords);

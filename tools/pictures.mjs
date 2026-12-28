@@ -1,6 +1,6 @@
 // Makes the pictures for phones without 3D from the page's own 3D window: node tools/pictures.mjs [folder] [name ...]
 // Run it again when a color, a shade, a scene or the window itself changes, then look at the pictures in img/still/.
-// With names (window, open, drafts-seal, color ...) it makes only those. The box and its opening are not made here.
+// With names (window, opening, open, drafts-seal, color ...) it makes only those. The closed box, gift.webp, is not made here.
 // Needs Playwright, as the tests do, and Python with Pillow.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -15,7 +15,9 @@ const folder = fileURLToPath(new URL(`../${FOLDER}/img/still/`, import.meta.url)
 
 // how many pictures for the way of each part, and what a visitor sees in addition to the plain window: their trouble, or their weather
 const STEPS = { open: 11, tilt: 12, glass: 11, lock: 9, seal: 10, grid: 9 };
-const SEES = { drafts: ['seal', 'lock'], noise: ['seal', 'glass'], clean: ['tilt'], fogged: ['glass'], old: ['open'], looks: ['color'] };
+const SEES = { drafts: ['seal', 'lock'], noise: ['seal', 'glass'], clean: ['tilt'], fogged: ['glass'] };
+// the opening has light in the air, so it keeps its room. SPREAD times as much of it as of the window, and it fades out far from the box
+const OPENING = 20, SPREAD = 1.4, FILM = 820;
 const jobs = [['window'], ...Object.keys(STEPS).map(f => [f, f]), ...Object.entries(SEES).flatMap(([id, parts]) => parts.map(f => [`${id}-${f}`, f, id])), ['color', 'color']].filter(([name]) => !only.length || only.includes(name));
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -39,7 +41,6 @@ async function make(list) {
     }, { part, id, yard });
     if (id && await page.evaluate(() => !!tags.trouble)) set.tags[id] = (await page.evaluate(() => tags.trouble)).map(v => +v.toFixed(3));
     if (!part) await shot(name);
-    else if (yard && id) { await shot(name); set.sees[id] = { ...set.sees[id], color: 1 }; }
     else if (yard) for (const c of copy.color.list) { await page.evaluate(shade => { stage.paint(shade); go(.03, 60); }, c.shade); await shot(`color-${c.id}`); }
     else {
       for (let i = 0; i < STEPS[part]; i++) { await page.evaluate(x => { stage.drive(x); go(1 / 60, 45); }, i / (STEPS[part] - 1)); await shot(`${name}-${String(i).padStart(2, '0')}`); }
@@ -49,15 +50,29 @@ async function make(list) {
   }
   await page.close();
 }
+async function opening() {
+  const page = await browser.newPage({ viewport: { width: W * SPREAD, height: H * SPREAD }, deviceScaleFactor: 2 }); page.setDefaultTimeout(120000);
+  await page.route('**/make.html', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><style>html,body{margin:0;height:100%}canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="c"></canvas>' })); await page.goto(ADDRESS + 'make.html');
+  await page.evaluate(async ([folder, k, x, y]) => {
+    const { createStage } = await import(folder + 'js/stage/index.js'), s = window.stage = await createStage({ canvas: document.getElementById('c'), quality: 'high', manual: true }), cam = s._.rig.cam; window.go = (dt, n) => s._.advance(dt, n);
+    cam.fov = 2 * Math.atan(k * Math.tan(cam.fov * Math.PI / 360)) * 180 / Math.PI; cam.updateProjectionMatrix();      // the box keeps its size, with more room around it
+    await s.loadBox(); await s.loadWindow(); s.setInsets({ left: x, right: x, top: y, bottom: y }); s.showGift(); go(1 / 60, 2); s.open(); go(1 / 60, 57);
+  }, [ADDRESS, SPREAD, W * (SPREAD - 1) / 2, H * (SPREAD - 1) / 2]);
+  for (let i = 0; i < OPENING; i++) { fs.writeFileSync(path.join(raw, `gift-${String(i).padStart(2, '0')}.png`), await page.screenshot()); await page.evaluate(n => go(1.45 / n / 4, 4), OPENING); }
+  set.open = OPENING; set.spread = SPREAD; await page.close(); console.log('opening');
+}
 // two at a time: more would only wait for each other
-const half = jobs.filter((_, i) => i % 2), rest = jobs.filter((_, i) => i % 2 === 0); await Promise.all([make(rest), half.length && make(half)]);
+const half = jobs.filter((_, i) => i % 2), rest = jobs.filter((_, i) => i % 2 === 0); await Promise.all([rest.length && make(rest), Promise.all([half.length && make(half)]).then(() => (!only.length || only.includes('opening')) && opening())]);
 await browser.close(); await finish();
 execFileSync('python3', ['-I', '-c', `
 import sys, os
 from PIL import Image, ImageChops
-raw, out, wide = sys.argv[1], sys.argv[2], int(sys.argv[3])
+raw, out, wide, film = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 for f in sorted(os.listdir(raw)):
-    im = Image.open(os.path.join(raw, f)).convert('RGBA'); im = im.resize((wide, round(wide * im.height / im.width)), Image.LANCZOS)
+    im = Image.open(os.path.join(raw, f)).convert('RGBA')
+    if f.startswith('gift-'):
+        im.convert('RGB').resize((film, round(film * im.height / im.width)), Image.LANCZOS).save(os.path.join(out, f[:-4] + '.webp'), quality=46, method=6); continue
+    im = im.resize((wide, round(wide * im.height / im.width)), Image.LANCZOS)
     if '-color' in f or f.startswith('color-'):      # the wall fades out into the room on all sides
         w, h = im.size; stops = [(0, 0), (.04, .08), (.17, 1), (.83, 1), (.96, .08), (1, 0)]
         def fade(n):
@@ -70,6 +85,6 @@ for f in sorted(os.listdir(raw)):
         across = Image.new('L', (w, 1)); across.putdata(fade(w)); down = Image.new('L', (1, h)); down.putdata(fade(h))
         im.putalpha(ImageChops.multiply(im.getchannel('A'), ImageChops.multiply(across.resize((w, h)), down.resize((w, h)))))
     im.save(os.path.join(out, f[:-4] + '.webp'), quality=58, alpha_quality=88, method=6)
-`, raw, folder, String(WIDE)]);
+`, raw, folder, String(WIDE), String(FILM)]);
 fs.rmSync(raw, { recursive: true }); fs.writeFileSync(file, JSON.stringify(set));
 console.log('all pictures', fs.readdirSync(folder).filter(f => f.endsWith('.webp')).reduce((n, f) => n + fs.statSync(path.join(folder, f)).size, 0), 'bytes');

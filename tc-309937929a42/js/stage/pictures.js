@@ -1,7 +1,7 @@
 // The same stage without 3D: pictures made ahead of time from the same models. Same calls, same messages.
 // img/still/set.json says which pictures exist: { w, h, open: how many gift-00 pictures, features: { open: n, ... },
 // paths: { open: [[x, y], ...], ... }, sees: { drafts: { seal: n, ... }, ... }, tags: { drafts: [x, y], ... } }
-// A path is the round handle's way over the picture, from waiting to all the way. sees are the parts with a visitor's own
+// The opening, gift-00 ..., shows spread times as much of the room as the others. A path is the round handle's way over the picture, from waiting to all the way. sees are the parts with a visitor's own
 // trouble or weather on them (drafts-seal-00 ...), and tags say where the words about it point. tools/pictures.mjs makes them.
 import { clamp } from './motion.js';
 import { LABELS, listen, words } from './parts.js';
@@ -17,23 +17,26 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   frame.innerHTML = '<div class="still-room still-day"></div><canvas></canvas><div class="still-dark"></div>';
   canvas.replaceWith(frame);
   const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark');
-  let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {}, sees: {}, tags: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [], colour = 'white', painted = false, story = { id: '', open: false, see: '' };
+  let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {}, sees: {}, tags: {}, spread: 1 }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [], colour = 'white', story = { id: '', open: false, see: '' };
   const cache = new Map();
   const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = here(name + '.webp'); })); return cache.get(name); };
   try { set = { ...set, ...(await (await fetch(here('set.json'))).json()) }; } catch { /* the words and the game still work without pictures */ }
   const many = (stem, n) => Promise.all(Array.from({ length: n }, (_, i) => get(`${stem}-${String(i).padStart(2, '0')}`)));
-  function box() {
-    const W = frame.clientWidth, H = frame.clientHeight, fw = Math.max(60, W - inset.left - inset.right), fh = Math.max(60, H - inset.top - inset.bottom), k = Math.min(fw / set.w, fh / set.h) * .98;
-    return { x: inset.left + (fw - set.w * k) / 2, y: inset.top + (fh - set.h * k) / 2, w: set.w * k, h: set.h * k };
-  }
+  const room = i => [Math.max(60, frame.clientWidth - i.left - i.right), Math.max(60, frame.clientHeight - i.top - i.bottom)];
+  function seat() { const [fw, fh] = room(inset), k = Math.min(fw / set.w, fh / set.h) * .98; return { x: inset.left + (fw - set.w * k) / 2, y: inset.top + (fh - set.h * k) / 2, w: set.w * k, h: set.h * k }; }
+  // the closed box stands exactly on img/box.webp, the first picture of the page: 1000 x 1211, drawn at 130% of its place.
+  // The rest is where the bow and the ribbon are in both pictures, so the one goes over into the other without a jump
+  function wrapped() { const [fw, fh] = room(home), k = Math.min(1.3 * fw / 1000, 1.3 * fh / 1211), s = k * 1.2017; return { x: home.left + fw / 2 - 30 * k - 298.5 * s, y: home.top + fh / 2 + 70.5 * k - 458 * s, w: 640 * s, h: 821 * s }; }
+  let home = inset, away = 1, leaving = false, film = false;      // film: the opening, whose pictures show more of the room      // where the box was, and how far the picture is on its way from there (0) to the window's own place (1)
+  function box(far = away) { const b = seat(); if (far >= 1) return b; const a = wrapped(), e = far * far * (3 - 2 * far); return Object.fromEntries(Object.keys(b).map(k => [k, a[k] + (b[k] - a[k]) * e])); }
   function draw() {
     const r = Math.min(2, devicePixelRatio || 1), W = frame.clientWidth, H = frame.clientHeight; if (view.width !== Math.round(W * r) || view.height !== Math.round(H * r)) { view.width = Math.round(W * r); view.height = Math.round(H * r); }
-    ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); const b = box();
-    if (before && blend < 1) { ctx.globalAlpha = 1 - blend; ctx.drawImage(before, b.x, b.y, b.w, b.h); }
-    if (now) { ctx.globalAlpha = blend; ctx.drawImage(now, b.x, b.y, b.w, b.h); } ctx.globalAlpha = 1;
+    ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); const own = box(), k = film ? (set.spread || 1) - 1 : 0, b = { x: own.x - own.w * k / 2, y: own.y - own.h * k / 2, w: own.w * (1 + k), h: own.h * (1 + k) };
+    if (before && blend < 1) { const o = leaving ? box(0) : b; ctx.globalAlpha = 1 - blend; ctx.drawImage(before, o.x, o.y, o.w, o.h); }
+    if (now) { const n = film && !now.src.includes('/gift-') ? own : b; ctx.globalAlpha = blend; ctx.drawImage(now, n.x, n.y, n.w, n.h); } ctx.globalAlpha = 1;
     // the edges of the picture melt into the room, except where they reach the edge of the screen
     ctx.globalCompositeOperation = 'destination-in';
-    const melt = (x0, y0, x1, y1, near, far) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, near ? 'transparent' : '#000'); g.addColorStop(.09, '#000'); g.addColorStop(.92, '#000'); g.addColorStop(1, far ? 'transparent' : '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+    const melt = (x0, y0, x1, y1, near, far) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, near ? 'transparent' : '#000'); g.addColorStop(film ? .14 : .09, '#000'); g.addColorStop(film ? .86 : .92, '#000'); g.addColorStop(1, far ? 'transparent' : '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
     melt(0, b.y, 0, b.y + b.h, b.y > 1, b.y + b.h < H - 1); melt(b.x, 0, b.x + b.w, 0, b.x > 1, b.x + b.w < W - 1); ctx.globalCompositeOperation = 'source-over';
     labels.forEach(l => emit('label', { ...l, x: b.x + l.u * b.w, y: b.y + l.v * b.h })); emit('view');
   }
@@ -63,23 +66,22 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   return {
     kind: 'pictures',
     loadBox: () => get('gift').then(() => {}), loadWindow: () => get('window').then(() => { many('gift', set.open); emit('windowReady'); }),
-    setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; draw(); },
-    async showGift() { mode = 'gift'; run++; hand = null; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
-    async showWindow() { mode = 'window'; run++; hand = null; day.classList.add('on'); show(await get('window')); },
+    setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (mode === 'gift' || mode === 'none') home = inset; draw(); },
+    async showGift() { mode = 'gift'; home = inset; away = 0; run++; hand = null; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
+    async showWindow() { mode = 'window'; away = 1; run++; hand = null; day.classList.add('on'); show(await get('window')); },
     async open() {
       if (mode !== 'gift') return; mode = 'opening'; const id = ++run, frames = await Promise.race([many('gift', set.open), wait(2400).then(() => [])]), good = frames.length > 0 && frames.every(Boolean);
-      if (reducedMotion || !good) { emit('windowInView'); day.classList.add('on'); emit('cue', { name: 'pop' }); await fade(await get('window'), reducedMotion ? 400 : 600); mode = 'window'; return; }
+      if (reducedMotion || !good) { emit('windowInView'); day.classList.add('on'); emit('cue', { name: 'pop' }); const w = await get('window'); away = 1; leaving = true; await fade(w, reducedMotion ? 400 : 600); leaving = false; mode = 'window'; return; }
       cues(OPEN, id); let cut = false; const skipped = new Promise(r => (skipping = () => { cut = true; run++; r(); }));      // a skip ends the film's pictures and its sounds
       const t0 = performance.now(), dur = 2400, from = .95; let shown = false;
-      await Promise.race([skipped, new Promise(done => { const go = t => { if (run !== id) return done(); const k = (t - t0) / 1000; if (k > 1.15 && !shown) { shown = true; emit('windowInView'); day.classList.add('on'); } if (k >= from) show(frames[Math.min(frames.length - 1, Math.floor((k - from) / (dur / 1000 - from) * frames.length))]); if (k * 1000 < dur) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); })]);
-      if (run !== id && !cut) return; if (!shown) { emit('windowInView'); day.classList.add('on'); } skipping = null; mode = 'window'; show(await get('window'));
+      await Promise.race([skipped, new Promise(done => { const go = t => { if (run !== id) return done(); const k = (t - t0) / 1000; if (k > 1.15 && !shown) { shown = true; emit('windowInView'); } if (k > 1.42) day.classList.add('on'); away = clamp((k - .55) / 1.05); if (k >= from) { film = true; show(frames[Math.min(frames.length - 1, Math.floor((k - from) / (dur / 1000 - from) * frames.length))]); } else if (away > 0) draw(); if (k * 1000 < dur) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); })]);
+      if (run !== id && !cut) return; if (!shown) emit('windowInView'); day.classList.add('on'); skipping = null; mode = 'window'; away = 1; const w = await get('window'); if (!cut) await fade(w, 260); film = false; if (run === id || cut) show(w);
     },
     skipOpen() { skipping?.(); },
     async hold(name, x = 0) {
       const id = ++run, h = hand = { name, x, frames: null }; clearLabels();
       if (name === 'color') {
-        const worn = story.id === 'looks' && story.open && !painted, p = await get(worn && set.sees.looks ? 'looks-color' : 'color-' + colour); if (run !== id) return;
-        await fade(p || await get('window'), 300); if (run === id && worn) { h.ill = true; place(); draw(); } return;
+        const p = await get('color-' + colour); if (run === id) await fade(p || await get('window'), 300); return;
       }
       const as = seenAs(name), frames = await many(as, set.features[name] || 0); if (run !== id) return; h.ill = as !== name && cures(story.id, name); if (run !== id) return;
       if (!frames.length || !frames.every(Boolean)) { await fade(await get('window'), 250); return; }      // the slider still works without its pictures
@@ -87,9 +89,9 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
       h.frames = frames; place(); show(at(h, h.x));
     },
     // the outside in another color: one picture for each, img/still/color-….webp
-    async paint(shade, name = 'white') { colour = name; painted = true; if (hand?.name !== 'color') return; hand.ill = false; clearLabels(); const id = ++run, p = await get('color-' + name); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
+    async paint(shade, name = 'white') { colour = name; if (hand?.name !== 'color') return; const id = ++run, p = await get('color-' + name); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
     // what is wrong with their window. Told before the first part is up, and again when it has been put right
-    async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (!id) painted = false; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (cures(id, part) && part !== 'color') many(id + '-' + part, set.features[part]); },
+    async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (cures(id, part)) many(id + '-' + part, set.features[part]); },
     drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); if (hand.x >= .985 && cures(story.id, hand.name)) story.open = false; place(); show(at(hand, hand.x)); },
     path() { if (!hand || !hand.frames || !set.paths[hand.name]) return null; const b = box(); return set.paths[hand.name].map(([u, v]) => ({ x: b.x + u * b.w, y: b.y + v * b.h })); },
     async rest() { const id = ++run; hand = null; clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },
