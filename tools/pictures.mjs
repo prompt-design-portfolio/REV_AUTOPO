@@ -13,6 +13,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const { default: copy } = await load('js/copy.js'), W = 390, H = 500, WIDE = 600, only = process.argv.slice(2);
 const folder = fileURLToPath(new URL(`../${FOLDER}/img/still/`, import.meta.url)), raw = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
 
+// Each is taken 1.25 seconds after its part arrives, once the light that then passes over the glass is gone.
 // how many pictures for the way of each part, and what a visitor sees in addition to the plain window: their trouble, or their weather
 const STEPS = { open: 11, tilt: 12, glass: 11, lock: 9, seal: 10, grid: 9 };
 const SEES = { drafts: ['seal', 'lock'], noise: ['seal', 'glass'], clean: ['tilt'], fogged: ['glass'] };
@@ -43,7 +44,7 @@ async function make(list) {
     if (!part) await shot(name);
     else if (yard) for (const c of copy.color.list) { await page.evaluate(shade => { stage.paint(shade); go(.03, 60); }, c.shade); await shot(`color-${c.id}`); }
     else {
-      for (let i = 0; i < STEPS[part]; i++) { await page.evaluate(x => { stage.drive(x); go(1 / 60, 45); }, i / (STEPS[part] - 1)); await shot(`${name}-${String(i).padStart(2, '0')}`); }
+      for (let i = 0; i < STEPS[part]; i++) { await page.evaluate(x => { stage.drive(x); go(1 / 60, 75); }, i / (STEPS[part] - 1)); await shot(`${name}-${String(i).padStart(2, '0')}`); }
       if (id) set.sees[id] = { ...set.sees[id], [part]: STEPS[part] }; else set.features[part] = STEPS[part];
     }
     console.log(name);
@@ -71,7 +72,7 @@ raw, out, wide, film = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[
 for f in sorted(os.listdir(raw)):
     im = Image.open(os.path.join(raw, f)).convert('RGBA')
     if f.startswith('gift-'):
-        im.convert('RGB').resize((film, round(film * im.height / im.width)), Image.LANCZOS).save(os.path.join(out, f[:-4] + '.webp'), quality=46, method=6); continue
+        im.convert('RGB').resize((film, round(film * im.height / im.width)), Image.LANCZOS).save(os.path.join(out, f[:-4] + '.webp'), quality=44, method=6); continue
     im = im.resize((wide, round(wide * im.height / im.width)), Image.LANCZOS)
     if '-color' in f or f.startswith('color-'):      # the wall fades out into the room on all sides
         w, h = im.size; stops = [(0, 0), (.04, .08), (.17, 1), (.83, 1), (.96, .08), (1, 0)]
@@ -84,7 +85,7 @@ for f in sorted(os.listdir(raw)):
             return row
         across = Image.new('L', (w, 1)); across.putdata(fade(w)); down = Image.new('L', (1, h)); down.putdata(fade(h))
         im.putalpha(ImageChops.multiply(im.getchannel('A'), ImageChops.multiply(across.resize((w, h)), down.resize((w, h)))))
-    im.save(os.path.join(out, f[:-4] + '.webp'), quality=58, alpha_quality=88, method=6)
+    im.save(os.path.join(out, f[:-4] + '.webp'), quality=53, alpha_quality=86, method=6)
 `, raw, folder, String(WIDE), String(FILM)]);
 fs.rmSync(raw, { recursive: true }); fs.writeFileSync(file, JSON.stringify(set));
 console.log('all pictures', fs.readdirSync(folder).filter(f => f.endsWith('.webp')).reduce((n, f) => n + fs.statSync(path.join(folder, f)).size, 0), 'bytes');
