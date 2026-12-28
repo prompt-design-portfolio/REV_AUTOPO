@@ -1,0 +1,44 @@
+{
+  "approved": {
+    "heading": "Improving your home this year?",
+    "line": "This one's on us.",
+    "button": "Open your gift",
+    "offer": "Buy one, get one 40% off",
+    "estimate": "Get my free estimate"
+  },
+  "settings": {
+    "picture": "animated",
+    "privacy_link": "yes"
+  },
+  "first_email": {
+    "subject_1": "TO BE CONFIRMED: Improving your home this year? Open your gift",
+    "subject_2": "TO BE CONFIRMED: A gift for your home from Thompson Creek",
+    "subject_3": "TO BE CONFIRMED: Buy one, get one 40% off at Thompson Creek",
+    "preview_1": "TO BE CONFIRMED: Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.",
+    "preview_2": "TO BE CONFIRMED: An offer from Thompson Creek Window Company. Offer ends {{OFFER_ENDS}}.",
+    "preview_3": "TO BE CONFIRMED: Open the box to see an offer from Thompson Creek Window Company.",
+    "text": "TO BE CONFIRMED: There's a gift box waiting for you online. Open it, try out one of our windows, and unlock your offer.",
+    "picture_description": "TO BE CONFIRMED: A blue gift box with a green bow"
+  },
+  "reminder_email": {
+    "subject_1": "TO BE CONFIRMED: Your gift is still waiting",
+    "subject_2": "TO BE CONFIRMED: A reminder: your Thompson Creek offer ends {{OFFER_ENDS}}",
+    "subject_3": "TO BE CONFIRMED: Still available: Buy one, get one 40% off",
+    "preview_1": "TO BE CONFIRMED: Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.",
+    "preview_2": "TO BE CONFIRMED: An offer from Thompson Creek Window Company, whenever you have a minute.",
+    "preview_3": "",
+    "heading": "TO BE CONFIRMED: Your gift is still waiting",
+    "text": "TO BE CONFIRMED: Just a friendly reminder. If a home project is on your mind, your gift box is ready to open whenever you have a minute.",
+    "picture_description": "TO BE CONFIRMED: A blue gift box with a green bow, still closed"
+  },
+  "both_emails": {
+    "offer_label": "TO BE CONFIRMED: Inside your gift",
+    "offer_ends": "TO BE CONFIRMED: Offer ends {{OFFER_ENDS}}. Terms are on the gift page.",
+    "next_step": "TO BE CONFIRMED: If you like what you see, choose \"Get my free estimate\" on the page.",
+    "company": "TO BE CONFIRMED: Thompson Creek Window Company",
+    "advertisement": "TO BE CONFIRMED: This email is an advertisement from Thompson Creek Window Company.",
+    "unsubscribe": "TO BE CONFIRMED: Unsubscribe",
+    "privacy": "TO BE CONFIRMED: Privacy policy",
+    "license_line": ""
+  }
+}

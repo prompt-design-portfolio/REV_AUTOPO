@@ -1,0 +1,26 @@
+*** Draft: not approved ***
+
+Thompson Creek Window Company
+
+Improving your home this year?
+This one's on us.
+
+There's a gift box waiting for you online. Open it, try out one of our windows, and unlock your offer.
+
+Open your gift:
+{{PAGE_ADDRESS}}?c={{CODE}}&ch=email&d={{DROP}}
+
+Inside your gift:
+Buy one, get one 40% off
+Offer ends {{OFFER_ENDS}}. Terms are on the gift page.
+
+If you like what you see, choose "Get my free estimate" on the page.
+
+--
+
+This email is an advertisement from Thompson Creek Window Company.
+Thompson Creek Window Company
+{{POSTAL_ADDRESS}}
+
+Unsubscribe: {{UNSUBSCRIBE_LINK}}
+Privacy policy: {{PRIVACY_LINK}}

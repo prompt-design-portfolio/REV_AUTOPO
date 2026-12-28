@@ -1,0 +1,26 @@
+*** Draft: not approved ***
+
+Copy one subject line into your email platform. The email already carries the first preview line.
+
+FIRST EMAIL
+Subject:
+  1. Improving your home this year? Open your gift
+  2. A gift for your home from Thompson Creek
+  3. Buy one, get one 40% off at Thompson Creek
+Preview text:
+  1. Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.
+  2. An offer from Thompson Creek Window Company. Offer ends {{OFFER_ENDS}}.
+  3. Open the box to see an offer from Thompson Creek Window Company.
+
+REMINDER EMAIL
+Subject:
+  1. Your gift is still waiting
+  2. A reminder: your Thompson Creek offer ends {{OFFER_ENDS}}
+  3. Still available: Buy one, get one 40% off
+Preview text:
+  1. Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.
+  2. An offer from Thompson Creek Window Company, whenever you have a minute.
+
+USPS INFORMED DELIVERY
+Picture: images/informed-delivery.jpg
+Target URL: {{PAGE_ADDRESS}}?ch=id&d={{DROP}}

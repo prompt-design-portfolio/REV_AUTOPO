@@ -1,0 +1,26 @@
+*** Draft: not approved ***
+
+Thompson Creek Window Company
+
+Your gift is still waiting
+This one's on us.
+
+Just a friendly reminder. If a home project is on your mind, your gift box is ready to open whenever you have a minute.
+
+Open your gift:
+{{PAGE_ADDRESS}}?c={{CODE}}&ch=email&d={{DROP}}
+
+Inside your gift:
+Buy one, get one 40% off
+Offer ends {{OFFER_ENDS}}. Terms are on the gift page.
+
+If you like what you see, choose "Get my free estimate" on the page.
+
+--
+
+This email is an advertisement from Thompson Creek Window Company.
+Thompson Creek Window Company
+{{POSTAL_ADDRESS}}
+
+Unsubscribe: {{UNSUBSCRIBE_LINK}}
+Privacy policy: {{PRIVACY_LINK}}
