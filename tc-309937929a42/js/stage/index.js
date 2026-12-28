@@ -306,8 +306,8 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     const h = hand; if (!h || !h.ready) return;
     if (h.wait > 0) { h.wait -= dt; if (h.wait <= 0) labels.shown = words(h.name, h.x); return; }
     if (h.x === h.aim && !h.speed) return;
-    const from = h.x; carry(h, dt); const force = clamp(.5 + (h.struck || h.speed || 0) * .07, .5, 1.1);
-    T.set(POSE[h.name](h.x)); labels.shown = words(h.name, h.x); heard(h.name, from, h.x);
+    const from = h.x; carry(h, dt); const force = clamp(.5 + (h.struck || h.speed || 0) * .07, .5, 1.1); cue('rub', { part: h.name, speed: Math.abs(h.x - from) / dt });
+    T.set(POSE[h.name](h.x)); labels.shown = words(h.name, h.x); heard(h.name, from, h.x, force);
     if (from < .985 && h.x >= .985) cure(h.name);
     if (h.x < .8) h.home = false;
     if (h.x >= .985 && !h.home && !reducedMotion) { h.home = true; if (h.name !== 'glass' && h.name !== 'grid') { nudge.t = 0; nudge.s = .0035 * force; } shineOver(); h.struck = 0; }      // it seats, and the light catches the glass
