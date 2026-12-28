@@ -1,11 +1,14 @@
 # Thompson Creek gift page
 
 This is the page a homeowner sees after scanning the QR code on the postcard. They open
-a gift box, move three parts of a window with a finger, unlock **Buy one, get one 40%
-off**, and ask for a free estimate. After that they are back at the window, where they can
+a gift box, answer one question about their windows, move three parts of a window with a
+finger, unlock **Buy one, get one 40% off**, and ask for a free estimate. After that they are back at the window, where they can
 hear from Rick, watch an installation and read the warranty.
 
 The link: https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-309937929a42/
+
+This is version 2. The first version stays as it was, in its own folder, until Thompson Creek
+decides to replace it.
 
 - **It stays in preview until five settings are filled in** (see the table below). Until
   then the form can be tried, but nothing anyone types is sent anywhere.
@@ -16,7 +19,8 @@ The link: https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-309937929a42/
 
 ## Change the words
 
-Every setting is in one file, `js/config.js`.
+Every setting is in one file, `js/config.js`. The question, its answers and the three promises
+are in a second one, `js/copy.js`. Both are changed the same way.
 
 1. Sign in to GitHub and open `tc-309937929a42`, then `js`, then `config.js`.
 2. Choose the pencil (**Edit this file**).
@@ -44,14 +48,33 @@ before yours, copy all of it, and paste it over the current one.
 | `rick` | The `Hear from Rick` button. Change `enabled` to `false` to take it away | No button |
 | `installVideo` | The film behind `Watch an installation` | No button |
 | `warranty` | The `Our warranty` button. Change it to `false` to take it away | No button |
-| `features` | One line for each window feature, 12 words or fewer | Shows nothing |
+| `headStart` | Shows the opened box as a finished first step beside the keys. Change it to `false` to start at zero | |
 | `variantB` | The words for version B of the postcard | Version A words show |
 
-**Feature lines.** Each one starts with `TO BE CONFIRMED:` and shows only in preview.
-When Thompson Creek approves a line, delete `TO BE CONFIRMED: ` and customers will see it.
-A line appears when its feature earns the first or second key, so each customer sees two of
-the six. The third key opens the gift at once, and its line does not show. To check a line,
-choose **Start over** once the gift is unlocked, then try that feature first.
+**Lines that wait for approval.** Every new line starts with `TO BE CONFIRMED:` and shows only
+in preview, without those words. The `Preview` bar says how many are left. When Thompson Creek
+approves a line, delete `TO BE CONFIRMED: ` and customers will see it. **A setting that is still
+to be confirmed counts as empty**, so a draft consent sentence can never turn the form on.
+
+## The question and the three promises
+
+Once the box is open, a gift tag asks `What would you fix first about your windows?` The answer
+decides three things: which three parts of the window are suggested, in which order, and what is
+said when each key is earned.
+
+- **Every key is a promise**: Comfort, Beauty or Peace of mind, one each. The line belongs to the
+  answer and not to the part, so it fits whichever part someone chooses to move.
+- **Everyone gets the same offer**, whatever they answer. `Just looking` is an answer too, and
+  `Get my free estimate` still skips it all.
+- **The answer stays on the phone only until the tab is closed.** Someone who comes back later is
+  asked again and keeps the keys they had.
+- **If a line is not approved** when the page goes live, that line is left out and the rest works.
+  The question itself shows once its heading and at least two of the answers are approved.
+- **Words to check with care:** `50 years` is true of the 7900 double-hung on this page, so every
+  line says `this window`. The answer about noise makes no claim about noise.
+
+After changing a line, run `node --test tests/` from the main folder if you can. It checks that
+no line is too long, makes a promise we must not make, or pushes the panel out of place.
 
 **After the last day of the offer**, the page skips the gift box and opens on the window
 with `This offer has ended. You can still request a free estimate.` The estimate form keeps
@@ -66,11 +89,12 @@ in `config.js`.
 
 ## The keys
 
-Tapping a button no longer earns a key. It brings that part of the window up close, and the
-customer moves it all the way, with the round handle on the window or with the slider under
+The opened box counts as the first step, and shows beside the three keyholes. Tapping a button
+earns no key. It brings that part of the window up close, and the customer moves it all the way, with the round handle on the window or with the slider under
 the buttons: slide the sash up, pull it in to tilt, slide across both locks, pull the glass
 apart, close the sash onto its seal, or swipe across to add the grid. Any three of the six
-unlock the gift. `Get my free estimate` still goes straight to the form.
+unlock the gift. The third promise stays up for about two and a half seconds before the lights
+go down, and a tap goes on at once. `Get my free estimate` still goes straight to the form.
 
 ## Hear from Rick, the installation film and the warranty
 
@@ -141,7 +165,7 @@ who opens it sees the `Preview` bar.
 - [ ] 5. **Final approval of the wording** on the page and the card from marketing or legal,
   `gift`, `This one's on us` and `Something didn't load. Please try again.` included.
 - [ ] 6. **License line and phone number.**
-- [ ] 7. **A confirmed line for each window feature.**
+- [ ] 7. **The lines in `js/copy.js`**: the question, the answers and the three promises.
 - [ ] 8. **Real window dimensions** for the 3D window. Until then it is drawn by eye.
 - [ ] 9. **The Thompson Creek web address and short link**, before any code is printed.
 - [ ] 10. **New QR codes on both sides of the card.** The ones on the current artwork are

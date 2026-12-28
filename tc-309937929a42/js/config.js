@@ -7,8 +7,15 @@
 // THE FORM GOES LIVE BY ITSELF once all five of these are filled in:
 //   leadEndpoint, consentText, offerTerms, offerExpires, privacyUrl
 // Until then the page says "Preview" at the top and nothing anyone types is sent anywhere.
+//
+// Any line may start with "TO BE CONFIRMED: ". Such a line shows only in preview, without those words, and it counts
+// as empty: a setting that is still to be confirmed can never turn the form on.
+//
+// The question on the gift tag, its answers and the three promises are in js/copy.js.
+import copy from './copy.js';
 
 export default {
+  copy,
 
   // Where estimate requests go. A web address supplied by whoever receives the leads.
   leadEndpoint: "",
@@ -37,20 +44,9 @@ export default {
   // The full web address of Thompson Creek's privacy policy.
   privacyUrl: "",
 
-  // One line for each window feature, 12 words or fewer.
-  // These are placeholders, TO BE CONFIRMED BY THOMPSON CREEK.
-  // A line that starts with "TO BE CONFIRMED:" shows only while the page is in preview
-  // (without those three words). Once a line is approved, delete "TO BE CONFIRMED: " and it
-  // shows to customers too. An empty line shows nothing.
-  // A line appears with the first and second key a customer earns, not with the third.
-  features: {
-    open:  "TO BE CONFIRMED: Raise the bottom sash for a breeze.",
-    tilt:  "TO BE CONFIRMED: The sash tilts in, so you clean the outside from inside.",
-    lock:  "TO BE CONFIRMED: Cam locks pull the two sashes together where they meet.",
-    glass: "TO BE CONFIRMED: Two panes, a sealed space between them, and a Low-E coating.",
-    seal:  "TO BE CONFIRMED: A bulb seal runs the full width of the sill.",
-    grid:  "TO BE CONFIRMED: The grid sits between the panes, inside the sealed glass."
-  },
+  // Opening the box shows as a finished first step beside the three keys.
+  // Change to false (no quote marks) to start at zero, for a test.
+  headStart: true,
 
   // HEAR FROM RICK: the company story, told by Rick beside the window.
   // Change enabled to false (no quote marks) to take his button away. Nothing of his film is loaded then.

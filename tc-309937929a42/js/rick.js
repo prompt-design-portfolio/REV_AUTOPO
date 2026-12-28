@@ -41,7 +41,7 @@ function readCaptions(text) {
   }).filter(Boolean);
 }
 
-export function createRick({ stand, pill, talk, dock, settings, onStart, onStop, onFail }) {
+export function createRick({ stand, pill, talk, dock, settings, ready, onStart, onStop, onFail }) {
   const q = s => talk.querySelector(s), line = q('.line'), hold = q('.hold'), bar = q('input'), skip = q('.skip'), words = pill.querySelector('span');
   const buttons = () => document.querySelectorAll('[data-rick]');
   let video = null, paint = null, on = false, shown = false, captions = [], tick = 0;
@@ -118,7 +118,7 @@ export function createRick({ stand, pill, talk, dock, settings, onStart, onStop,
   skip.addEventListener('click', () => stop('rick_skipped'));
   bar.addEventListener('input', () => { if (video && video.duration) { video.currentTime = Math.min(+bar.value, video.duration - .1); write(); } });
   const api = {
-    toggle() { if (on) stop('rick_skipped'); else start(); }, stop,
+    toggle() { if (on) stop('rick_skipped'); else if (ready()) start(); }, stop,
     get on() { return on; }
   };
   pill.addEventListener('click', api.toggle);

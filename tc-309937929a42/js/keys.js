@@ -1,5 +1,6 @@
-// The lock with three keyholes, and the keys that fly into it.
+// The lock with three keyholes, and the keys that fly into it. Ahead of them, the step that is already done: the opened box.
 const slotArt = '<span class="slot"><svg viewBox="0 0 56 56"><use href="#slot"/></svg><svg class="bow" viewBox="0 0 48 48"><use href="#key-bow"/></svg></span>';
+const boxArt = '<span class="first-step"><svg viewBox="0 0 44 44"><use href="#step-box"/></svg></span>';
 const keyArt = '<div class="s"><svg height="56" viewBox="0 0 48 56"><use href="#key-blade"/></svg></div><div class="b"><svg viewBox="0 0 48 48" height="48"><use href="#key-bow"/></svg><i class="g"></i></div>';
 
 const clamp = x => Math.max(0, Math.min(1, x));
@@ -7,13 +8,13 @@ const part = (t, a, b) => clamp((t - a) / (b - a));
 const out = x => 1 - Math.pow(1 - x, 3);
 const back = x => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
 
-export function createLock(rail, fx, reduced) {
-  rail.innerHTML = slotArt.repeat(3);
-  const slots = [...rail.children];
+export function createLock(rail, fx, reduced, headStart) {
+  rail.innerHTML = (headStart ? boxArt : '') + slotArt.repeat(3);
+  const slots = [...rail.querySelectorAll('.slot')];
 
   function show(count) {
     slots.forEach((s, i) => { s.classList.toggle('has', i < count); s.classList.remove('pulse', 'lit'); s.querySelector('.bow').style.transform = ''; });
-    rail.setAttribute('aria-label', `Three key slots. ${count} filled.`);
+    rail.setAttribute('aria-label', `${headStart ? 'Box opened. ' : ''}Three key slots. ${count} filled.`);
   }
   function seat(i) {
     show(i + 1);

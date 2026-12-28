@@ -1,6 +1,6 @@
 // The panel under the window: what it says, which feature is suggested next, and the slider that moves
 // the chosen feature, the same as the round handle on the window does.
-import { ORDER, featureLine } from './state.js';
+import { message } from './message.js';
 
 const NAMES = { open: 'Open', tilt: 'Tilt', lock: 'Lock', glass: 'Glass', seal: 'Seal', grid: 'Grid' };
 const HOW = {
@@ -33,17 +33,15 @@ export function createDock(dock, { onFeature, onControl }) {
     phase(name) { if (name) { dock.dataset.phase = name; api.quiet(); } return dock.dataset.phase; },
     lead(text) { write([text, 'lead']); },
     message(text, more) { write([text, 'big'], more ? [' '] : null, more ? [more, 'more'] : null); },
-    ask(f, first) { write([HOW[f], 'strong'], [' '], [first ? START : 'Drag it on the window, or use the slider.']); },
-    key(n, feature) {
-      if (n < 3) { write([`Key ${n} of 3`, 'strong'], [' '], [featureLine(feature)]); return; }
-      write(['Key 3 of 3', 'strong']); say.classList.remove('in');   // the lights go down at once: only this can be read, and it cannot wait to fade in
-    },
+    ask(f, first) { write([HOW[f], 'strong'], [' '], [first ? message.headStart || START : 'Drag it on the window, or use the slider.']); },
+    // a key and the promise that came with it
+    key(n, promise) { const { name, line } = message.said(promise); write([`Key ${n} of 3${name ? ': ' + name : ''}`, 'strong'], [' '], [line]); return line; },
 
     tried(list) { all.forEach(b => { const yes = list.includes(b.dataset.f); b.classList.toggle('tried', yes); b.setAttribute('aria-label', NAMES[b.dataset.f] + (yes ? ', key earned' : '')); }); },
     // the one green button; it calls a little louder the longer nobody taps
     next(tried) {
       api.quiet();
-      const f = ORDER.find(name => !tried.includes(name));
+      const f = message.next(tried);
       if (!f) return;
       tile(f).classList.add('next');
       timers = [setTimeout(() => tiles.classList.add('nudge'), 5000), setTimeout(() => shortcut.classList.add('show-me'), 12000)];

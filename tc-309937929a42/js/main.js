@@ -1,11 +1,13 @@
 // The whole visit, from the box to the thank-you. Each part of the screen has its own file;
 // this one decides what happens next.
-import { progress, remember, forget, settings, versionB } from './state.js';
+import { progress, remember, forget, settings, unconfirmed, versionB } from './state.js';
+import { message, question } from './message.js';
 import { step, recount } from './events.js';
 import { createShow } from './show.js';
 import { createLock } from './keys.js';
 import { createLabels } from './labels.js';
 import { createDock } from './dock.js';
+import { createQuestion } from './question.js';
 import { createHands } from './hands.js';
 import { createRick } from './rick.js';
 import { createUnlock } from './unlock.js';
@@ -32,16 +34,23 @@ const soundReady = import('./audio.js').then(m => { sounds = m.audio || m.defaul
 /* ---- the words that depend on the settings ---- */
 root.classList.toggle('ended', settings.ended);
 if (versionB) { if (versionB.line) $('line').textContent = versionB.line; if (versionB.button) $('open').textContent = versionB.button; }
-if (!settings.live) { $('banner').hidden = false; root.style.setProperty('--banner', '32px'); }
+if (!settings.live) {
+  const bar = $('banner');
+  if (unconfirmed) bar.textContent = `Preview: the form is not connected. ${unconfirmed} ${unconfirmed === 1 ? 'line' : 'lines'} to confirm.`;
+  bar.hidden = false;
+  // on a narrow phone it takes two lines, and everything below makes room for both
+  new ResizeObserver(() => root.style.setProperty('--banner', bar.offsetHeight - parseFloat(getComputedStyle(bar).paddingTop) + 6 + 'px')).observe(bar);
+}
 if (settings.licence) { $('fine').textContent = settings.licence; $('fine').hidden = false; }
 { const t = settings.ended ? '' : [settings.terms, settings.endsLine].filter(Boolean).join(' '); $('r-terms').textContent = t; $('r-terms').hidden = !t; }
 
 /* ---- the parts ---- */
 const dockEl = $('dock'), reward = $('reward'), app = $('app'), scene = $('scene');
 const show = createShow({ canvas: $('view'), scene, root, reduced, debug: test });
-const lock = createLock($('rail'), $('fx'), reduced);
+const lock = createLock($('rail'), $('fx'), reduced, settings.headStart);
 const dock = createDock(dockEl, { onFeature, onControl: (f, v) => hands.set(v) });
 const hands = createHands({ scene, show, onMove: (f, v) => dock.set(f, v), onDone, onTap: onFeature });
+const tag = question && createQuestion({ box: $('ask'), question, reduced, onAnswer: answered });
 const labels = createLabels($('labels'), () => { const i = windowSpace(); return { top: i.top, left: i.left, right: innerWidth - i.right, bottom: innerHeight - i.bottom }; });
 const unlock = createUnlock({ dock: dockEl, lock, fx: $('fx'), reward, card: $('card'), shine: $('shine'), show, audio, buzz, reduced });
 const form = createForm({ sheet: $('sheet'), onOpen: formOpened, onClose: formClosed, onEnd: formEnded, announce, buzz });
@@ -92,10 +101,10 @@ function fitScene() {
   root.style.setProperty('--free', Math.round(edge - $('top').getBoundingClientRect().bottom) + 'px');
 }
 let fitting = 0;
-addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(() => { if (!form.isOpen && !(more && more.isOpen) && phase !== 'opening') fitScene(); }); });
+addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(() => { if (!form.isOpen && !(more && more.isOpen) && phase !== 'opening') fitScene(); if (asking) hang(); }); });
 
 /* ---- the visit ---- */
-// gift -> opening -> game -> unlocking -> reward -> explore -> done.   ended: the offer is over
+// gift -> opening -> ask -> game -> last -> unlocking -> reward -> explore -> done.   ended: the offer is over
 let phase = 'gift', tapped = 0, inView = 0, raised = false, skipOK = false, night = false;
 const cssReady = new Promise(r => { const l = document.querySelector('link[href="css/app.css"][rel=stylesheet]'); if (l.sheet && l.media !== 'print') r(); else l.addEventListener('load', r); }).then(() => { dockEl.hidden = $('pill').hidden = false; });
 const WINDOW_WORDS = 'A white double-hung window. Choose a feature, then drag that part, or use its slider.';
@@ -111,6 +120,7 @@ function toWindow() {
 // put the panel in the state that fits what has been earned
 function settle() {
   phase = restPhase(); raised = true; $('tiles').classList.remove('wait');
+  if (phase === 'game' && message.due) { phase = 'ask'; lock.show(progress.keys.length); $('again').hidden = true; ask(); return; }
   dock.phase(phase);
   lock.show(progress.unlocked ? 3 : progress.keys.length);
   $('again').hidden = phase === 'game' || settings.ended;   // no way back to a gift that is over
@@ -118,7 +128,7 @@ function settle() {
   if (phase === 'game') {
     dock.leave(); dock.tried(progress.keys); hands.stop();
     const n = progress.keys.length;
-    if (n) { dock.key(n, progress.keys[n - 1]); dock.next(progress.keys); } else begin('open', true);      // the first one is ready to be moved
+    if (n) { dock.key(n, progress.promises[n - 1]); dock.next(progress.keys); } else begin(message.next([]), true);      // the first one is ready to be moved
   } else {
     dock.tried([]); dock.plain();
     if (phase === 'done') { dock.leave(); hands.stop(); dock.message(thanked || "We have your request. We'll call you to set up your free estimate.", inviting()); }
@@ -160,8 +170,31 @@ async function openGift(when) {
   if (!form.isOpen && [document.body, $('open')].includes(document.activeElement)) $('say').focus({ preventScroll: true });
 }
 function showWayOut() { if (phase === 'opening' && dock.phase() === 'off') { toWindow(); dock.phase('link'); } }
-function raise() { if (!raised && phase === 'opening') { raised = true; toWindow(); dock.ask('open', true); lock.show(0); dockEl.dataset.phase = 'game'; $('tiles').classList.add('wait'); } }
+function raise() { if (!raised && phase === 'opening') { raised = true; toWindow(); lock.show(0); if (message.due) ask(); else panelUp(); } }
+function panelUp() { dock.ask(message.next([]), true); dockEl.dataset.phase = 'game'; $('tiles').classList.add('wait'); }
 show.on('windowInView', () => { if (phase !== 'opening') return; inView = performance.now(); showWayOut(); setTimeout(raise, reduced() ? 0 : 950); });
+
+/* the question on the gift tag. It comes down once the window stands there, and never before */
+let asking = false;
+const hang = () => {      // just above the way to the form
+  $('ask').style.setProperty('--floor', Math.round(innerHeight - $('shortcut').getBoundingClientRect().top + 10) + 'px'); $('ask').style.setProperty('--tall', innerHeight + 'px');
+};
+function ask() {
+  if (asking) return;
+  asking = true; dock.phase('ask'); $('ask').hidden = false; hang(); tag.drop(); audio.play('whoosh', { gain: .5 });
+  if ([document.body, $('open')].includes(document.activeElement)) tag.title.focus({ preventScroll: true });   // read aloud, and the answers come next
+}
+function answered(id) {
+  const here = $('ask').contains(document.activeElement);
+  audio.play('tap'); buzz(12); message.answer = id; untie();
+  if (phase === 'ask') { settle(); fitScene(); } else if (phase === 'opening') panelUp();   // the window is still settling: the panel waits for it
+  if (here) $('say').focus({ preventScroll: true });
+}
+function untie(now) {
+  if (!asking) return;
+  asking = false;
+  if (now) $('ask').hidden = true; else tag.leave().then(() => { if (!asking) $('ask').hidden = true; });
+}
 
 function skipOpen() {
   if (phase !== 'opening' || !skipOK || (inView && performance.now() - inView > 750)) return;
@@ -188,9 +221,10 @@ function onDone(f, at) {
   if (phase !== 'game') return;
   if (!progress.keys.includes(f)) pay(f, at); else dock.next(progress.keys);
 }
+let goOn = null;
 async function pay(f, at) {
-  const keys = [...progress.keys, f], n = keys.length;
-  remember({ keys, unlocked: n > 2 });
+  const keys = [...progress.keys, f], n = keys.length, promise = message.promise(progress.promises);
+  remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 });
   if (n > 2) { phase = 'last'; dock.quiet(); }
   audio.play('keyfly');
   const visit = tapped;
@@ -198,8 +232,14 @@ async function pay(f, at) {
   if (visit !== tapped) return;
   step('key' + n); audio.play('key' + n); buzz(18);
   dock.tried(keys);
-  if (phase === 'last' || (phase === 'game' && hands.part === f)) { dock.key(n, f); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
-  if (n > 2) { if (phase === 'last') startUnlock(); return; }
+  let line = '';
+  if (phase === 'last' || (phase === 'game' && hands.part === f)) { line = dock.key(n, promise); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
+  if (n > 2) {
+    // time to read the last promise before the lights go down. A tap goes on at once
+    if (phase === 'last') await Promise.race([wait(line ? 2600 : 450), new Promise(r => { goOn = r; })]);
+    goOn = null; if (phase === 'last') startUnlock();
+    return;
+  }
   await wait(150);
   if (phase === 'game' && hands.part === f && !form.isOpen && progress.keys.length === n) dock.next(progress.keys);
 }
@@ -262,10 +302,11 @@ function formOpened() {
   if (rick) rick.stop('rick_skipped');
   audio.play('tap'); labels.clear();
   if (phase === 'opening') { show.skipOpen(); root.classList.remove('opening'); toWindow(); }
+  untie(true);
   if (act) { act.cancel(); act = null; }
   if (!settings.ended) remember({ unlocked: true, opened: true });
   if (night) show.setInsets(windowSpace());         // beside the form again, on a wide screen
-  if (phase === 'reward') cardToForm(); else if (['opening', 'game', 'last', 'unlocking'].includes(phase)) { closeReward(); settle(); }
+  if (phase === 'reward') cardToForm(); else if (['opening', 'ask', 'game', 'last', 'unlocking'].includes(phase)) { closeReward(); settle(); }
   app.inert = true; app.classList.add('back');
   const mine = tapped; setTimeout(() => { if (form.isOpen && mine === tapped) show.pause(); }, 350);
 }
@@ -285,7 +326,7 @@ function formEnded(how) {
 /* Rick, the installation film and the warranty: beside the window, and offered again once the request is in */
 if (settings.rick) {
   rick = createRick({
-    stand: $('rick'), pill: $('pill'), talk: $('talk'), dock: dockEl, settings: settings.rick,
+    stand: $('rick'), pill: $('pill'), talk: $('talk'), dock: dockEl, settings: settings.rick, ready: () => ['game', 'explore', 'done', 'ended'].includes(phase),
     onStart() {
       audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); fitScene();
       requestAnimationFrame(() => { fitScene(); $('talk').querySelector('.skip').focus({ preventScroll: true }); });
@@ -318,7 +359,7 @@ $('cards').addEventListener('click', e => {
 
 /* start over */
 $('again').addEventListener('click', () => {
-  if (rick) rick.stop(); hands.stop(); forget(); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
+  if (rick) rick.stop(); hands.stop(); forget(); message.answer = ''; untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
   labels.clear(); dock.leave(); dock.tried([]); lock.show(0);
   dock.phase('off'); phase = 'gift'; $('again').hidden = true;
   root.classList.remove('on-window', 'opening', 'tapped'); root.dataset.screen = 'gift'; $('open').classList.remove('down');
@@ -333,12 +374,13 @@ addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY }; }
 document.addEventListener('click', e => {
   const button = e.target.closest('button,a,input,label'), moved = press && e.detail && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10;
   if (phase === 'gift') { if (e.target.closest('#open') || (!button && !moved && e.target.closest('#scene'))) openGift(performance.now()); return; }
+  if (phase === 'last' && goOn && !moved && !(button && button.id === 'shortcut')) { goOn(); return; }
   if (button) return;
   if (phase === 'opening') skipOpen(); else if (phase === 'unlocking' && act) act.skip();
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (form.isOpen) form.close(); else if (more && more.isOpen) more.close(); else if (rick && rick.on) rick.stop('rick_skipped'); else if (phase === 'reward') keepExploring(); else if (phase === 'opening') skipOpen(); else if (act) act.skip();
+    if (form.isOpen) form.close(); else if (more && more.isOpen) more.close(); else if (rick && rick.on) rick.stop('rick_skipped'); else if (phase === 'reward') keepExploring(); else if (phase === 'opening') skipOpen(); else if (goOn) goOn(); else if (act) act.skip();
     return;
   }
   if (e.key !== 'Tab') return;

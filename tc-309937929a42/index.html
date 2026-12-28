@@ -61,8 +61,8 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 .chip{pointer-events:auto;white-space:nowrap;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(0,33,73,.86);color:#fff;font:600 14px/1 var(--body);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .chip:active{background:#001c40}
 
-/* gift screen: words under the box on a phone, beside it when there is room */
-#gift{position:absolute;z-index:10;inset:0;overflow:hidden;display:flex;flex-direction:column;pointer-events:none;padding:calc(var(--st) + var(--banner) + 56px) calc(var(--sr) + 16px) calc(var(--sb) + 24px) calc(var(--sl) + 16px)}
+/* gift screen: words under the box on a phone, beside it when there is room. It takes no notice of the preview bar, so nothing jumps when that comes in */
+#gift{position:absolute;z-index:10;inset:0;overflow:hidden;display:flex;flex-direction:column;pointer-events:none;padding:calc(var(--st) + 56px) calc(var(--sr) + 16px) calc(var(--sb) + 24px) calc(var(--sl) + 16px)}
 [data-screen=window] #gift{visibility:hidden}
 #zone{flex:1;min-height:0;position:relative;margin:0 calc(-16px - var(--sr)) 8px calc(-16px - var(--sl))}
 #poster{position:absolute;left:-15%;top:-15%;width:130%;height:130%;max-width:none;object-fit:contain;transition:opacity .25s}
@@ -88,7 +88,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 @keyframes knock{0%{transform:none}18%{transform:scale(1.03,.95)}30%{transform:scale(.99,1.03) rotate(-1.2deg)}42%{transform:scale(1.02,.98) rotate(1deg)}58%{transform:scale(.99,1.03) rotate(1.4deg)}72%{transform:scale(1.02,.98) rotate(-.8deg)}100%{transform:none}}
 @media (hover:hover){.go:hover{filter:brightness(1.05)}.chip:hover{background:#003a7c}}
 @media (min-width:640px) and (orientation:landscape),(min-width:1000px){
- #gift{flex-direction:row-reverse;align-items:center;gap:24px;padding:calc(var(--st) + var(--banner) + 56px) calc(var(--sr) + 24px) calc(var(--sb) + 24px) calc(var(--sl) + clamp(24px,6vw,96px))}
+ #gift{flex-direction:row-reverse;align-items:center;gap:24px;padding:calc(var(--st) + 56px) calc(var(--sr) + 24px) calc(var(--sb) + 24px) calc(var(--sl) + clamp(24px,6vw,96px))}
  #room{--at:76% 60%;--low:76% 74%}
  #zone{align-self:stretch;margin:0 calc(-24px - var(--sr)) 0 0}
  #words{width:min(46vw,600px)}
@@ -123,7 +123,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  if(r.dataset.screen==='window')wait();else if(before==='tap'){tap();wait()}
  d.addEventListener('click',function(e){if(g.failed||r.dataset.screen!=='gift'||!e.target.closest||!e.target.closest('#open,#scene'))return;
   wait();if(!g.tap){if(g.ready)g.tap=1;else tap()}});
- w.addEventListener('error',function(e){if(!g.ready&&/\/js\/(?!config)/.test(e.filename||''))g.lost()});
+ w.addEventListener('error',function(e){if(!g.ready&&/\/js\/(?!config|copy)/.test(e.filename||''))g.lost()});
 })(document,window);
 </script>
 <link rel="preload" href="css/app.css" as="style">
@@ -132,9 +132,12 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <script type="module" onerror="giftEarly.lost()">import settings from './js/config.js';giftEarly.settings=settings</script>
 <script type="module" src="js/main.js" onerror="giftEarly.lost()"></script>
 <link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/copy.js">
 <link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/message.js">
 <link rel="modulepreload" href="js/events.js">
 <link rel="modulepreload" href="js/dock.js">
+<link rel="modulepreload" href="js/question.js">
 <link rel="modulepreload" href="js/keys.js">
 <link rel="modulepreload" href="js/hands.js">
 <link rel="modulepreload" href="js/labels.js">
@@ -169,6 +172,12 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <button class="go" id="open" type="button">Open your gift</button>
   <p id="fine" hidden></p>
  </div>
+</section>
+
+<!-- The gift tag with one question on it, once the box is open. The words come from js/copy.js -->
+<section id="ask" role="group" aria-labelledby="a-title" hidden>
+ <svg class="cord" viewBox="0 0 120 480" preserveAspectRatio="none" aria-hidden="true"><use href="#cord"/></svg>
+ <div class="note"><span class="eyelet"></span><h2 id="a-title" tabindex="-1"></h2><div class="choices"></div></div>
 </section>
 
 <!-- The panel under the window: the lock with its three keyholes, the six features, and the way to the form -->
@@ -269,6 +278,9 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  </symbol>
  <symbol id="slot" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="url(#s-ring)"/><circle cx="28" cy="28" r="23.6" fill="url(#s-face)"/><path d="M6.6 24a21.8 21.8 0 0 1 42.8 0" fill="none" stroke="#000b1c" stroke-width="3" opacity=".55"/>
   <path d="M28 16.4a6.6 6.6 0 0 1 3.7 12.1l1.9 10a1.2 1.2 0 0 1-1.2 1.4h-8.8a1.2 1.2 0 0 1-1.2-1.4l1.9-10A6.6 6.6 0 0 1 28 16.4z" fill="url(#s-dark)"/><path d="M22.5 39.4q.4.6 1.1.6h8.8q.7 0 1.1-.6" fill="none" stroke="#5f93cb" stroke-width="1" stroke-linecap="round" opacity=".8"/></symbol>
+ <symbol id="step-box" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.5" fill="url(#s-ring)"/><circle cx="22" cy="22" r="18.5" fill="url(#k-face)"/>
+  <path d="M12.5 21.5h19v9.6a1.9 1.9 0 0 1-1.9 1.9H14.4a1.9 1.9 0 0 1-1.9-1.9zM22 21.5V33M10.8 17.5 31.6 11.9l1.1 4.1-20.8 5.6zM20.9 14.8c-4.6 1-6.4-.5-6.4-2.2 0-2.3 4.2-2.6 6.4 2.2zm0 0c-.2-4.7 1.2-6.4 2.9-6.6 2.3-.2 2.9 4-2.9 6.6z" fill="none" stroke="#002d61" stroke-width="1.7" stroke-linejoin="round"/>
+  <circle cx="34.5" cy="33.5" r="8" fill="#fff" stroke="#0b3f7d" stroke-width="1.5"/><path d="m31 33.7 2.5 2.5 4.5-5" fill="none" stroke="#002d61" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="cord" viewBox="0 0 120 480"><path d="M60 474C52 430 30 380 34 300S52 120 46 0M60 474c8-44 30-94 26-174S70 120 76 0" fill="none" stroke="#557f1d" stroke-width="4.6" stroke-linecap="round"/><path d="M59.4 473C51.4 429 29.4 379 33.4 299S51.4 119 45.4-1M59.4 473c8-44 30-94 26-174S69.4 119 75.4-1" fill="none" stroke="#a9da5e" stroke-width="2.6" stroke-dasharray="3 .7"/></symbol>
  <symbol id="i-open" viewBox="0 0 28 28"><path class="t" d="M7.8 7.5h12.4v7.5H7.8z"/><path d="M4.8 24.3V5.2a1.7 1.7 0 0 1 1.7-1.7h15a1.7 1.7 0 0 1 1.7 1.7v19.1M3 24.5h22M7.8 7.5h12.4v7.5H7.8zM14 22v-4m-2.2 1.7L14 17.5l2.2 2.2"/></symbol>
  <symbol id="i-tilt" viewBox="0 0 28 28"><path class="t" d="M15.9 22.2 7.3 9.9 4.5 11.9l8.6 12.3z"/><path d="M18.8 24.3V3.5h4.4v20.8M3 24.5h22M15.9 22.2 7.3 9.9 4.5 11.9l8.3 12.4M15.2 4.6a16 16 0 0 0-6.3 1.9m2.5-2.9L8.7 6.6l3.4 1.5"/></symbol>

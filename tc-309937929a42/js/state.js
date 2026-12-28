@@ -1,12 +1,12 @@
 // What the page remembers on this phone, and what the settings add up to.
-// Only progress is kept: box opened, which features were tried, unlocked, request sent.
-// Nothing a customer types is ever stored.
+// Only progress is kept: box opened, which features were tried, which promises were earned, unlocked, request sent.
+// Nothing a customer types is ever stored. Their answer on the gift tag is kept only until the tab is closed (js/message.js).
 
 // index.html loads js/config.js. If it did not arrive, stop: the page loads itself once more. If it still
 // cannot be read after that, a comma or quotation mark is missing in it, and the page runs as a preview.
 const early = window.giftEarly;
 if (!early.settings && (early.failed || !early.again)) throw new Error('js/config.js did not load');
-const config = early.settings || {};
+export const config = early.settings || {};
 
 const PLACE = 'tc-gift2';
 export const ORDER = ['open', 'tilt', 'glass', 'lock', 'seal', 'grid'];   // the suggested order
@@ -14,7 +14,7 @@ export const ORDER = ['open', 'tilt', 'glass', 'lock', 'seal', 'grid'];   // the
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch { /* the page works without it */ } };
 
-export const progress = { opened: false, keys: [], unlocked: false, sent: false };
+export const progress = { opened: false, keys: [], promises: [], unlocked: false, sent: false };
 try {
   const old = JSON.parse(read(PLACE) || '{}') || {};
   progress.opened = old.opened === true;
@@ -22,13 +22,17 @@ try {
   progress.sent = old.sent === true;
   progress.keys = Array.isArray(old.keys) ? ORDER.filter(f => old.keys.includes(f)).slice(0, 3) : [];
   if (Array.isArray(old.keys)) progress.keys.sort((a, b) => old.keys.indexOf(a) - old.keys.indexOf(b));
+  progress.promises = Array.isArray(old.promises) ? old.promises.filter(p => typeof p === 'string').slice(0, 3) : [];
 } catch { /* unreadable: start fresh */ }
 if (progress.keys.length > 2) progress.unlocked = true;
 
 export function remember(change) { Object.assign(progress, change); write(PLACE, JSON.stringify(progress)); }
-export function forget() { Object.assign(progress, { opened: false, keys: [], unlocked: false, sent: false }); write(PLACE, null); }
+export function forget() { Object.assign(progress, { opened: false, keys: [], promises: [], unlocked: false, sent: false }); write(PLACE, null); }
 
+// A line that is still to be confirmed counts as empty wherever it matters, and shows only in preview.
+const DRAFT = /^to be confirmed:\s*/i;
 const words = v => (typeof v === 'string' ? v.trim() : '');
+const approved = v => (DRAFT.test(words(v)) ? '' : words(v));
 
 // The last day of the offer. "2030-01-31" is read as that day where the customer is, not in London.
 function lastDay(text) {
@@ -39,23 +43,26 @@ function lastDay(text) {
   return d;
 }
 
-const ends = lastDay(words(config.offerExpires));
+const ends = lastDay(approved(config.offerExpires));
+const live = !!(approved(config.leadEndpoint) && approved(config.consentText) && approved(config.offerTerms) && ends && approved(config.privacyUrl));
+// what may be shown: approved lines always, and in preview the ones still to be confirmed as well
+export const line = v => (live ? approved(v) : words(v).replace(DRAFT, ''));
+const shownEnd = lastDay(line(config.offerExpires));
+
 export const settings = {
-  leadEndpoint: words(config.leadEndpoint), eventsEndpoint: words(config.eventsEndpoint), phone: words(config.phone),
-  terms: words(config.offerTerms), consent: words(config.consentText), licence: words(config.licenseLine), privacy: words(config.privacyUrl),
-  endsLine: ends ? `Offer ends ${ends.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : '',
+  live, leadEndpoint: approved(config.leadEndpoint), eventsEndpoint: approved(config.eventsEndpoint), phone: line(config.phone),
+  terms: line(config.offerTerms), consent: line(config.consentText), licence: line(config.licenseLine), privacy: line(config.privacyUrl),
+  endsLine: shownEnd ? `Offer ends ${shownEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : '',
   ended: !!ends && Date.now() > ends.getTime(),
+  headStart: config.headStart !== false,
   // the extras beside the window. Each is there only if its setting is
-  rick: config.rick && config.rick.enabled !== false && words(config.rick.clip) ? { label: words(config.rick.label), buttonText: words(config.rick.buttonText) || 'Hear from Rick', clip: words(config.rick.clip), captions: words(config.rick.captions) } : null,
+  rick: config.rick && config.rick.enabled !== false && words(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: words(config.rick.clip), captions: words(config.rick.captions) } : null,
   installVideo: words(config.installVideo), warranty: config.warranty === true
 };
-settings.live = !!(settings.leadEndpoint && settings.consent && settings.terms && ends && settings.privacy);
 
-const DRAFT = /^to be confirmed:\s*/i;
-export function featureLine(name) {
-  const line = words(config.features && config.features[name]);
-  return DRAFT.test(line) ? (settings.live ? '' : line.replace(DRAFT, '')) : line;
-}
+// how many lines someone still has to approve, for the bar at the top of the preview
+const count = v => (typeof v === 'string' ? +DRAFT.test(v.trim()) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + count(x), 0) : 0);
+export const unconfirmed = live ? 0 : count(config);
 
 // From the printed link: ?c= is an opaque label, passed along and never looked up. ?v=b asks for version B.
 const link = new URLSearchParams(location.search);

@@ -1,0 +1,43 @@
+// Reads the wording itself: length, promises we must not make, and whether every answer is complete.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load, read } from './site.mjs';
+import { finish } from './site.mjs';
+test.after(finish);
+
+const copy = (await load('js/copy.js')).default;
+const MOVES = ['open', 'tilt', 'lock', 'glass', 'seal', 'grid'], MARK = 'TO BE CONFIRMED: ';
+const every = (v, where = '', out = []) => { if (typeof v === 'string') out.push([where, v]); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) every(x, where ? `${where}.${k}` : k, out); return out; };
+const plain = s => s.replace(MARK, '');
+
+test('six answers and "Just looking", each with three moves and three different promises', () => {
+  assert.deepEqual(Object.keys(copy.answers), ['drafts', 'noise', 'looks', 'clean', 'old', 'fogged', 'looking']);
+  for (const [id, a] of Object.entries(copy.answers)) {
+    assert.equal(a.keys.length, 3, id);
+    assert.equal(new Set(a.keys.map(k => k.move)).size, 3, `${id}: moves`);
+    assert.deepEqual(a.keys.map(k => k.promise).sort(), ['beauty', 'comfort', 'peace'], `${id}: promises`);
+    for (const k of a.keys) { assert.ok(MOVES.includes(k.move), k.move); assert.ok(k.line, `${id}: a line for each key`); }
+  }
+});
+test('every promise line is 14 words or fewer', () => {
+  for (const [id, a] of Object.entries(copy.answers)) for (const k of a.keys) { const n = plain(k.line).split(/\s+/).length; assert.ok(n <= 14, `${id}: ${n} words: ${k.line}`); }
+});
+test('every new line is marked until someone approves it', () => {
+  for (const [where, text] of every(copy)) if (!/\.(move|promise)$/.test(where)) assert.ok(text === '' || text.startsWith(MARK), `${where}: ${text}`);
+});
+test('no savings figure, tax credit, urgency, chance or part names in the promises', () => {
+  const never = [/%|percent|\$|\bsave \d/i, /tax|credit|rebate/i, /pays? for (itself|themselves)/i, /hurry|only \d|last chance|act now|limited time|countdown/i, /\b(win|winner|prize|lucky|draw|spin|scratch)\b/i];
+  const parts = /\b(sash|sill|bulb|seal|low-e|argon|cam|lock|latch|balance|pane coating|spacer|vinyl|grid|muntin)\b/i;
+  for (const [where, text] of every(copy)) for (const n of never) assert.doesNotMatch(plain(text), n, where);
+  for (const a of Object.values(copy.answers)) for (const k of a.keys) assert.doesNotMatch(plain(k.line), parts, k.line);
+});
+test('nothing says the windows cut noise until there is an approved line for it', () => {
+  for (const [where, text] of every(copy)) assert.doesNotMatch(plain(text), /quiet|silen|block(s|ing)? (out )?(the )?(noise|sound)|less noise|soundproof/i, where);
+});
+test('50 years is only ever said about this window', () => {
+  for (const [where, text] of every(copy)) if (/50/.test(text)) assert.match(text, /this window/i, `${where}: ${text}`);
+});
+test('the approved words are still on the page, unchanged', () => {
+  const html = read('index.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  for (const w of ['Improving your home this year?', "This one's on us.", 'Open your gift', 'Buy one, get one 40% off', 'Claim my gift', 'Get my free estimate']) assert.ok(html.includes(w), w);
+});
