@@ -40,6 +40,7 @@
 #scene{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #scene:has(.on){touch-action:none}
 
+#app.back #home{visibility:hidden}      /* they cannot be used behind the form */
 html:not(.live) #home,.pictures:not(.homes) #home{display:none}      /* the houses belong to the live window and to its pictures */
 /* ---- see it on a home: at the lower edge of the picture, white and second to the green button ---- */
 #home{position:absolute;inset:0;z-index:12;pointer-events:none}

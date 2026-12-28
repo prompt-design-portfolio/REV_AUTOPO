@@ -3,7 +3,7 @@
 const el = (tag, name, ...kids) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...kids); return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
+export function createPrice({ price, tag, card, small, reduced, audio, buzz, onSize = () => {} }) {
   const { dollars, month } = price, was = dollars(price.was), now = dollars(price.now);
 
   /* the tag on the window */
@@ -14,14 +14,14 @@ export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
   // once it has been read it makes room for the window. Only a phone needs the room (css/app.css)
   function shrink() {
     if (!hung) return;
-    const paper = tag.querySelector('.p-tag'), was = paper.getBoundingClientRect(); tag.classList.add('less'); const is = paper.getBoundingClientRect();
+    const paper = tag.querySelector('.p-tag'), was = paper.getBoundingClientRect(); tag.classList.add('less'); onSize(); const is = paper.getBoundingClientRect();
     if (reduced() || !is.width || was.width - is.width < 2) return;
     paper.animate([{ transform: `translate(${was.left + was.width / 2 - is.left - is.width / 2}px,0) scale(${was.width / is.width},${was.height / is.height})` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,0,.15,1)' });
   }
   function hang(drop) {
     if (hung) return;
     hung = true; tag.hidden = false;
-    tag.classList.toggle('less', !drop); clearTimeout(later); if (drop) later = setTimeout(shrink, 2700);
+    tag.classList.toggle('less', !drop); clearTimeout(later); if (drop) later = setTimeout(shrink, 2700); onSize();
     if (reduced()) { tag.animate([{ opacity: 0 }, { opacity: 1 }], 250); return; }
     if (!drop) return;
     audio.play('whoosh', { gain: .4 });

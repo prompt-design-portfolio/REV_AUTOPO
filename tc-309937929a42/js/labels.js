@@ -50,15 +50,15 @@ export function createLabels(root, freeSpace) {
     const over = y - (free.bottom - 16);
     if (over > 0) for (let i = row.length - 1, most = free.bottom - 16; i >= 0; i--, most -= STEP) row[i].to = Math.min(row[i].to, most);
     // no room below the tag on a small phone: better gone than half behind it. The panel says it too
-    if (under) for (const f of row) if (f.to < tag.bottom + 16) for (const el of f.parts) el.classList.remove('on');
+    const behind = f => under && f.to < tag.bottom + 16, hide = f => { for (const el of f.parts) el.classList.remove('on'); };
     // the words about their trouble look for the nearest place that is free: up or down, then on the other side
     const f0 = all.get('trouble'), boxes = f0 && row.includes(f0) ? busy().boxes : [];
-    let own = edge;
+    let own = edge; for (const f of row) if (behind(f) && !(f === f0 && boxes.length)) hide(f);
     if (boxes.length) {
       const free0 = (x, to) => { const r = { left: side > 0 ? x : x - f0.w, top: to - 16, bottom: to + 16 }; r.right = r.left + f0.w; return r.left >= free.left + 4 && r.right <= free.right - 4 && r.top >= free.top && r.bottom <= free.bottom && ![...boxes, ...(tag ? [tag] : []), ...row.filter(f => f !== f0).map(f => ({ left: side > 0 ? edge : edge - f.w, right: side > 0 ? edge + f.w : edge, top: f.to - 15, bottom: f.to + 15 }))].some(b => r.left < b.right + 6 && r.right > b.left - 6 && r.top < b.bottom + 6 && r.bottom > b.top - 6); };
       const across = [edge, side > 0 ? free.right - 8 - f0.w : free.left + 8 + f0.w, side > 0 ? free.left + 8 : free.right - 8];
       let best = null, least = 1e9; for (let far = 0; far < 260; far += 8) for (const x of across) for (const to of [f0.to + far, f0.to - far]) { const cost = Math.hypot(far, (x - edge) * .8); if (cost < least && free0(x, to)) { least = cost; best = [x, to]; } }
-      if (best) [own, f0.to] = best;
+      if (best) [own, f0.to] = best; else if (behind(f0)) hide(f0);
     }
     for (const f of row) {
       const edgeOf = f === f0 ? own : edge;
@@ -68,5 +68,7 @@ export function createLabels(root, freeSpace) {
     }
   }
   function clear() { for (const f of all.values()) f.show = false; place(); }
-  return { take, clear };
+  // the price tag has come, or has another size: they look for their places again
+  const again = () => { if (!queued && all.size) { queued = true; requestAnimationFrame(place); } };
+  return { take, clear, again };
 }

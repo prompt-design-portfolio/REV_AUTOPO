@@ -8,14 +8,16 @@ export function createHome({ after, back, onSee, onBack, onChange }) {
   if (!homeWords || !houses.length) return null;      // not approved: no button, and the colors work without it
   const box = document.createElement('div'), make = (name, art) => { const b = document.createElement('button'); b.type = 'button'; b.className = name; b.innerHTML = art + '<span></span>'; return b; }, main = make('h-main', HOUSE), quiet = make('h-back', BACK);
   box.id = 'home'; box.hidden = true; quiet.lastChild.textContent = back; box.append(quiet, main); after.after(box);
-  let out = false, shown = false;
+  let out = false, shown = false, broken = false;
   function write() { main.lastChild.textContent = out ? houseWords : homeWords; main.hidden = out && !houseWords; quiet.hidden = !out; box.classList.toggle('out', out); }
   main.addEventListener('click', () => (out ? onChange() : onSee())); quiet.addEventListener('click', () => { onBack(); main.focus({ preventScroll: true }); });
   write();
   return {
     // how high the free space has to be, so that there is room for the button and for the window beside or above it
     room(tag) { return shown ? main.offsetHeight + Math.max(56, (tag || 0) + 10) : 0; },
-    show(yes) { shown = yes; box.hidden = !yes; if (!yes) box.classList.remove('lit'); },
+    show(yes) { if (!yes) broken = false; shown = yes && !broken; box.hidden = !shown; if (!yes) box.classList.remove('lit'); },
+    // the house did not come: no button until the colors are taken up again. Says whether the finger or the keyboard was on it
+    gone() { const on = box.contains(document.activeElement); broken = true; box.hidden = true; return on; },
     // they have picked something: now is the time to look at it on a home. One soft ring of light, once
     light() { if (!out) box.classList.add('lit'); },
     set out(yes) { if (out !== yes) { out = yes; if (yes) box.classList.remove('lit'); write(); } },

@@ -4,7 +4,7 @@
 const WINDOW = 'img/window-still.webp';
 const BOX_LIMIT = 3500;   // after the tap: open with a picture
 
-const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'quality', 'view', 'whole'];
+const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'quality', 'view', 'whole', 'nohouse'];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a promise that cannot hang the page
@@ -48,7 +48,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     root.classList.add('live'); root.classList.toggle('pictures', live.kind === 'pictures');
     if (wish.trouble) call('trouble', ...wish.trouble); if (wish.build) call('build', wish.build); if (wish.paint) call('paint', ...wish.paint); if (wish.grid) call('grid', ...wish.grid);
     if (held) call('hold', held.f, held.x);
-    if (paused) call('pause');
+    if (paused) call('pause'); say('ready');
   }
   const call = (name, ...a) => { try { const r = using[name] && using[name](...a); if (r && r.catch) r.catch(e => console.warn(e)); return r; } catch (e) { console.warn(e); return undefined; } };
 

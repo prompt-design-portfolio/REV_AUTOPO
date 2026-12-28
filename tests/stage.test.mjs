@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { visit, openBox, answer, PHONES, load, finish, slide, ADDRESS, FOLDER } from './site.mjs';
+import { visit, openBox, answer, PHONES, load, finish, slide, ADDRESS, FOLDER, LIVE } from './site.mjs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 test.after(finish);
@@ -56,6 +56,17 @@ test('the live window', async t => {
     assert.ok(open0.gloom > .9 && open0.gloom > half.gloom && half.gloom > low.gloom && low.gloom > .2, JSON.stringify(seen)); assert.ok(open0.air && open0.snow && open0.frost && open0.curtain === 1);
     assert.equal(shut.gloom, 0); assert.ok(!shut.air && !shut.snow && !shut.frost && shut.warm > .9 && shut.curtain === 1, 'still, clear and warm, with the curtain at rest'); assert.ok(noise.wave && !noise.air && !noise.warm, JSON.stringify(noise)); await page.close();
   });
+  await t.test('dirt and fog: plain to see at first, gone with the right move, and not with another one', async () => {
+    const { page, trouble } = await open(false);
+    const seen = await page.evaluate(async () => {
+      const t = () => stage._.win.trouble, out = {}, read = (glass, up) => ({ shows: t()[glass].visible && t()[up].visible, much: t()[glass].material.uniforms.uMuch.value, wiped: t()[glass].material.uniforms.uWipe.value, gloom: t().gloom });
+      for (const [id, part, other, ...sheets] of [['clean', 'tilt', 'open', 'lowDirt', 'upDirt'], ['fogged', 'glass', 'tilt', 'lowFog', 'upFog']]) {
+        await stage.trouble(id, false, 'words'); const o = out[id] = {}; stage.hold(other); await nap(60); go(.05, 40); o.first = read(...sheets); stage.drive(1); go(1 / 60, 90); o.other = read(...sheets); stage.hold(part); await nap(60); go(.05, 60); o.before = read(...sheets); stage.drive(1); go(1 / 60, 40); go(.05, 60); o.after = read(...sheets);
+      } return out;
+    });
+    assert.deepEqual(trouble, []); for (const [id, o] of Object.entries(seen)) { for (const k of ['first', 'other', 'before']) assert.ok(o[k].shows && o[k].much > .95 && o[k].wiped < .1 && o[k].gloom > .3, `${id}, ${k}: ${JSON.stringify(o[k])}`); assert.ok(!o.after.shows || o.after.wiped > .97, `${id}: ${JSON.stringify(o.after)}`); assert.ok(o.after.gloom < .05, id); }
+    await page.close();
+  });
   await t.test('the round handle never starts at the edge of the screen, where a drag would leave the page', async () => {
     const { page } = await open(false);
     for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
@@ -97,6 +108,20 @@ test('the window tells the sound that a part is moving, and how fast', { timeout
     const part = await page.$eval('.tile[aria-pressed=true]', e => e.dataset.f); await page.waitForTimeout(600); await page.$eval('#amount', async bar => { for (let v = 0; v <= 60; v += 6) { bar.value = v; bar.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 40)); } });
     await page.waitForFunction(() => window.rubs.some(r => r.speed > 0), null, { timeout: 8000 }); assert.ok((await page.evaluate(() => window.rubs)).every(r => r.part === part), part); await close();
   })));
+});
+
+test('pictures: the room is dull while something is wrong, and bright again once it is put right', { concurrency: 4 }, async t => {
+  await Promise.all([['drafts', 'seal'], ['noise', 'seal'], ['clean', 'tilt'], ['fogged', 'glass']].map(([id, part]) => t.test(id, async () => {
+    const { page, close } = await visit({ words: 'approved', link: '?plain=1', calm: true }), dull = () => page.$eval('.still-dull', e => +e.style.opacity); await openBox(page); await answer(page, id); await page.waitForFunction(p => document.querySelector('.tile[aria-pressed=true]').dataset.f === p, part); await page.waitForFunction(() => +document.querySelector('.still-dull').style.opacity > .5, null, { timeout: 8000 });
+    await page.$eval('#amount', b => { b.value = 100; b.dispatchEvent(new Event('input', { bubbles: true })); }); await page.waitForTimeout(1200); assert.ok(await dull() < .05, `${await dull()}`); await close();
+  })));
+});
+
+test('the words about a trouble never lie on the price tag, also when it comes after them', { concurrency: 4 }, async t => {
+  await Promise.all(['noise', 'drafts'].flatMap(id => [[LIVE, 'live'], [{}, 'preview']].map(([settings, name]) => t.test(`${id}, ${name}`, async () => {
+    const { page, close } = await visit({ phone: 'small', words: 'approved', link: '?plain=1', settings }); await openBox(page); await answer(page, id);
+    for (const more of [1400, 2600]) { await page.waitForTimeout(more); assert.deepEqual(await page.evaluate(() => { const p = document.querySelector('.p-tag').getBoundingClientRect(); return [...document.querySelectorAll('.flag.on')].filter(f => { const r = f.getBoundingClientRect(); return r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top; }).map(f => f.textContent); }), [], `after ${more}`); } await close();
+  }))));
 });
 
 test('pictures: the air and the noise move too, and stop', { concurrency: 3 }, async t => {

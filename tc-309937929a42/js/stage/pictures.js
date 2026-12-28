@@ -19,7 +19,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark'), dull = frame.querySelector('.still-dull'), warm = frame.querySelector('.still-warm');
   let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {}, sees: {}, tags: {}, spread: 1 }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [], colour = 'white', story = { id: '', open: false, see: '' };
   const cache = new Map();
-  const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = here(name + '.webp'); })); return cache.get(name); };
+  const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => { cache.delete(name); res(null); }; i.src = here(name + '.webp'); })); return cache.get(name); };
   const root = document.documentElement;
   try { set = { ...set, ...(await (await fetch(here('set.json'))).json()) }; } catch { /* the words and the game still work without pictures */ }
   const many = (stem, n) => Promise.all(Array.from({ length: n }, (_, i) => get(`${stem}-${String(i).padStart(2, '0')}`)));
@@ -71,7 +71,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   }
   const missing = yes => root.classList.toggle('grid-missing', yes);
   /* the whole house: one picture for each home, with white windows. Two thin layers say where the frames and the bars are, and those are painted here */
-  let home = 'gray', street = false, shade = '#f2f1ed'; const houses = () => !!(set.homes && set.homes[home]); root.classList.toggle('homes', !!set.homes);
+  let home = 'gray', stands = 'gray', street = false, shade = '#f2f1ed'; const houses = () => !!(set.homes && set.homes[home]); root.classList.toggle('homes', !!set.homes);
   async function whole() {
     const id = home, tone = shade, pattern = (bars || 'own').split('-')[0], [bare, frames, on] = await Promise.all([get(`../home/${id}`), get(`../home/${id}-frames`), pattern === 'none' ? true : get(`../home/${id}-${pattern}`)]); if (!bare || !frames || !on) return null;
     const all = document.createElement('canvas'), w = all.width = bare.naturalWidth, h = all.height = bare.naturalHeight, pen = all.getContext('2d'), side = document.createElement('canvas'), ink = side.getContext('2d'); side.width = w; side.height = h; pen.drawImage(bare, 0, 0);
@@ -86,7 +86,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     if (!tag || !tag.width || tag.left >= frame.clientWidth - inset.right || tag.bottom <= inset.top) return fit(inset); const a = fit({ ...inset, top: Math.max(inset.top, tag.bottom + 2) }), b = fit({ ...inset, right: Math.max(inset.right, frame.clientWidth - tag.left + 4) }); return a.w > b.w * .86 && frame.clientHeight - tag.bottom - inset.bottom >= 90 ? a : b;
   }
   const goOut = yes => { if (street !== yes) { street = yes; emit('whole', { on: yes }); } };
-  async function seeHouse(ms) { const id = ++run, img = await whole(); if (run !== id || hand?.name !== 'color') return; if (img) { goOut(true); await fade(img, ms); } }
+  async function seeHouse(ms) { const id = ++run, img = await whole(); if (run !== id || hand?.name !== 'color') return; if (img) { stands = home; goOut(true); await fade(img, ms); return; } const missing = home; home = stands; emit('nohouse', { id: missing }); }
   let hand = null;      // the part being moved: { name, x, frames }
   const at = (h, x) => h.frames[Math.round(clamp(x) * (h.frames.length - 1))];
   // the room is dull while something is wrong and warm once the cold is shut out, and the air and the noise move over the picture

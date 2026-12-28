@@ -10,7 +10,6 @@ import { LABELS, listen, words } from './parts.js';
 import * as look from './look.js';
 import { cures } from '../cures.js';
 import { makeOutlook, makeHouse, HOUSES } from './house.js';
-import { makeTrouble } from './trouble.js';
 
 const LEVELS = ['low', 'mid', 'high'];
 const SETTINGS = {
@@ -157,6 +156,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   // the wall and the effects are made once the opening is over, so that nothing is prepared while it runs
   function furnish() {
     return furnished ||= (async () => {
+      const { makeTrouble } = await import('./trouble.js');      // nobody needs it for the first view
       const wall = makeHouse(), t = makeTrouble(), extra = new Group(), pin = (mesh, node, x, y, z) => { mesh.position.copy(node.worldToLocal(win.root.localToWorld(new Vector3(x, y, z)))); mesh.raycast = () => {}; node.add(mesh); return mesh.position.z; };
       wall.all.forEach(m => (m.name = 'house')); wall.build(house);
       const was = { ...T.v }; T.set(REST); poseWindow(); win.root.updateMatrixWorld(true);      // pinned while every part is at rest
@@ -164,7 +164,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       t.fogZ = pin(t.lowFog, glass, 0, .378, .010); t.dirtZ = pin(t.lowDirt, glass, 0, .378, -.0125); pin(t.upFog, win.n.sash_upper, 0, .8895, -.058); pin(t.upDirt, win.n.sash_upper, 0, .8895, -.0785); pin(t.lowFrost, glass, 0, .378, .012); pin(t.upFrost, win.n.sash_upper, 0, .8895, -.056);
       T.set(was); extra.add(wall.group, t.group); t.group.traverse(m => (m.raycast = () => {})); win.root.add(extra);
       if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(extra, rig.cam, scene).catch(() => {}); win.house = wall; win.trouble = t; invalidate();
-    })();
+    })().catch(e => { furnished = null; throw e; });      // asked for again the next time
   }
   // what is wrong with the window they have now, shown on this one until the right part has been moved. '' is nothing
   const VIEW = { drafts: 'winter', noise: 'street' };
@@ -175,7 +175,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     named = id; seeing = see; ailing = !!id && !mended; quietFor = 0; if (mode === 'window' && win.ready) await ail();      // still opening: once it is over
   }
   async function ail() {
-    const id = named; lookOut(VIEW[id] || 'summer'); if (ailing) await furnish(); if (named !== id) return;
+    const id = named; lookOut(VIEW[id] || 'summer'); if (ailing) await furnish().catch(() => {}); if (named !== id) return;
     T.clear(['bad']); if (reducedMotion) T.set({ bad: left() }); else T.to('bad', left(), { dur: ailing ? .8 : .5, curve: ease.inOut2 }); invalidate();
   }
   function cure(name, now = reducedMotion) { if (!ailing || !cures(named, name)) return; ailing = false; T.clear(['bad']); if (now) T.set({ bad: left() }); else T.to('bad', left(), { dur: .5 }); }
@@ -204,7 +204,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const BACK = 2.70, FORM = .62, back = x => ease.inOut2(lerp(x, ease.inOut2(x), .35)), hue = c => '#' + c.getHexString();
   async function see(yes) {
     const mine = turn; if (!yes) { if (active !== 'color') return; goBack(); return; }
-    if (out || active !== 'color') return; try { await furnish(); await (await yard()).make(house); } catch (e) { console.warn(e); return; } if (mine !== turn || active !== 'color' || out || mode !== 'window') return;
+    if (out || active !== 'color') return; try { await furnish(); await (await yard()).make(house); } catch (e) { console.warn(e); if (mine === turn && active === 'color' && !out) emit('nohouse', { id: house }); return; } if (mine !== turn || active !== 'color' || out || mode !== 'window') return;
     quietFor = 0; win.house.build(house); whole.show(house); out = true; rig.release(); emit('whole', { on: true });
     // the wall forms around the window first, then the camera goes back and the house stands behind it. The color runs over the other windows on the way
     const go = still => { whole.paint(hue(win.paint.uPaint.value), still, .95); whole.grid(win.grids?.pattern || '', still, .95); whole.lights(true, still); rig.setInsets(whole.space(given), still); T.clear(['whole', 'wall']); if (still) T.set({ whole: 1, wall: 1 }); else T.to('wall', 1, { dur: FORM, curve: ease.inOut2 }).to('whole', 1, { at: FORM * .72, dur: BACK - FORM * .72, curve: back }); rig.to(whole.shot(), still ? 0 : BACK, back); };
@@ -214,7 +214,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function goIn() { if (!out) return false; out = false; rig.setInsets(given); emit('whole', { on: false }); return true; }
   const inFirst = () => { goIn(); return T.v.whole > .15 && !reducedMotion ? IN : 0; };      // how long the camera takes to come close, also when it was on its way
   function goBack() { const lead = inFirst(); T.drop(['whole', 'wall']); rig.release(); if (reducedMotion) { fade(.12, () => { if (active === 'color' && !out) { T.set({ whole: 0, wall: 0 }); rig.to(shots.color(), 0); } }); return; } home(.4, POSE.color(), lead); rig.to(shots.color(), .55 + lead, inward); invalidate(); }
-  async function build(id) { house = id; if (!out) return; await whole.change(id, reducedMotion); if (house !== id || !out) return; win.house.build(id); if (reducedMotion) await fade(.12, () => {}); rig.setInsets(whole.space(given), reducedMotion); rig.to(whole.shot(), reducedMotion ? 0 : 1.05, ease.inOut2); quietFor = 0; invalidate(); }
+  async function build(id) { const was = house; house = id; if (!out) return; try { await whole.change(id, reducedMotion); } catch (e) { console.warn(e); if (house === id) { house = was; if (out) emit('nohouse', { id }); } return; } if (house !== id || !out) return; win.house.build(id); if (reducedMotion) await fade(.12, () => {}); rig.setInsets(whole.space(given), reducedMotion); rig.to(whole.shot(), reducedMotion ? 0 : 1.05, ease.inOut2); quietFor = 0; invalidate(); }
 
   /* ---------- the window's parts ---------- */
   const T = new Tracks({
@@ -314,7 +314,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   // take hold of a part: the last one goes back, the camera comes close, and this one waits at x
   async function hold(name, x = 0) {
     const mine = ++turn, h = hand = { name, x, aim: x, wait: .42, ready: false, still: reducedMotion };
-    if (!win.ready) await loadWindow(); if (name === 'color') { cue('whoosh', { gain: .35 }); await furnish(); } quietFor = 0;
+    if (!win.ready) await loadWindow(); if (name === 'color') { cue('whoosh', { gain: .35 }); await furnish().catch(() => {}); } quietFor = 0;
     if (mine !== turn) return;
     if (mode !== 'window' && !(op.on && op.hit !== null && !op.instead)) showWindow();      // the window has just come up: its last steps go on
     T.drop(PARTS.concat('wipe')); labels.shown = 0; active = name; rig.release(); if (name === 'color') yard().catch(() => {}); const lead = name !== 'color' ? inFirst() : 0;
@@ -404,7 +404,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (all) rig.to(shots.home(), 0);
     T.set({ change: 1, coat: 1, coatGlow: 0, bars: 1, barsGlow: 0, gleam: 1 }); if (win.ready) ail();
     if (reducedMotion) T.set({ view: 1 }); else T.to('view', 1, { dur: .7, curve: ease.inOut2 });
-    if (win.ready && !manual) setTimeout(() => furnish().catch(() => { furnished = null; }), 900);
+    if (win.ready && !manual) setTimeout(() => furnish().catch(() => {}), 900);
     if (!win.ready) { standIn(); setTimeout(() => win.ready || emit('toolate'), 8000 - (performance.now() - op.at)); }
     invalidate();
   }
