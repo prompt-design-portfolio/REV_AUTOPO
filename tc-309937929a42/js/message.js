@@ -38,6 +38,6 @@ export const message = {
   },
   // their answer, said back on the offer card
   get back() { return given ? line(all[given].back) : ''; },
-  headStart: settings.price && settings.price.start || (settings.headStart ? line(copy.headStart) : ''),
+  headStart: settings.headStart ? settings.price && settings.price.start || line(copy.headStart) : '',
   boxOpened: settings.headStart ? line(copy.boxOpened) : ''
 };

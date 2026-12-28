@@ -198,8 +198,9 @@ show.on('windowInView', () => { if (phase !== 'opening') return; inView = perfor
 /* the question on the gift tag. It comes down once the window stands there, and never before */
 let asking = false, spot = null;
 // the second half of a double tap on an answer: the same place, a moment later, when something else is there
-const stray = () => !!(spot && press && performance.now() < spot.until && Math.hypot(press.x - spot.x, press.y - spot.y) < 40);
-addEventListener('click', e => { if (e.detail && stray()) { e.preventDefault(); e.stopPropagation(); } }, true);
+// It goes by when the finger came down, not by when a busy phone gets round to it. A tap anywhere else ends the watch
+const stray = () => !!(spot && press && press.at < spot.until && Math.hypot(press.x - spot.x, press.y - spot.y) < 40);
+addEventListener('click', e => { if (!e.detail) return; if (stray()) { e.preventDefault(); e.stopPropagation(); } else spot = null; }, true);
 const same = () => { spot = press && { ...press, until: performance.now() + 550 }; };
 const hang = () => {      // just above the way to the form
   $('ask').style.setProperty('--floor', Math.round(innerHeight - $('shortcut').getBoundingClientRect().top + 10) + 'px'); $('ask').style.setProperty('--tall', innerHeight + 'px');
@@ -417,7 +418,7 @@ $('again').addEventListener('click', () => {
 
 /* taps and keys that are not on a button */
 let press = null;
-addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY }; }, true);
+addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, at: e.timeStamp }; }, true);
 document.addEventListener('click', e => {
   const button = e.target.closest('button,a,input,label'), moved = press && e.detail && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10;
   if (phase === 'gift') { if (e.target.closest('#open') || (!button && !moved && e.target.closest('#scene'))) openGift(performance.now()); return; }
