@@ -8,13 +8,13 @@ const part = (t, a, b) => clamp((t - a) / (b - a));
 const out = x => 1 - Math.pow(1 - x, 3);
 const back = x => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2);
 
-export function createLock(rail, fx, reduced, headStart) {
+export function createLock(rail, fx, reduced, headStart, boxOpened) {
   rail.innerHTML = (headStart ? boxArt : '') + slotArt.repeat(3);
   const slots = [...rail.querySelectorAll('.slot')];
 
   function show(count) {
     slots.forEach((s, i) => { s.classList.toggle('has', i < count); s.classList.remove('pulse', 'lit'); s.querySelector('.bow').style.transform = ''; });
-    rail.setAttribute('aria-label', `${headStart ? 'Box opened. ' : ''}Three key slots. ${count} filled.`);
+    rail.setAttribute('aria-label', `${boxOpened ? boxOpened + ' ' : ''}Three key slots. ${count} filled.`);
   }
   function seat(i) {
     show(i + 1);

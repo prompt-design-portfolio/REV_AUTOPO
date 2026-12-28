@@ -5,7 +5,7 @@
 // A line that is not approved shows nothing once the page is live. The page still works without it.
 //
 // Rules for new lines, checked by tests/words.test.mjs:
-//   14 words or fewer. What the homeowner feels, not the name of a part.
+//   14 words or fewer. What the homeowner feels, not the name of a part or a movement: people may move any part.
 //   No savings figure, no tax credit, no hurry, nothing won by chance.
 //   "50 years" is true of the 7900 double-hung on this page, so say "this window" beside it.
 //   Nothing about less noise: Thompson Creek has not supplied a line that says so.
@@ -13,7 +13,8 @@
 export default {
 
   // Asked on the gift tag, once, after the box has opened.
-  // It is asked only when this line and at least two of the answers are approved.
+  // Customers are asked only when this line and at least two of the answers are approved,
+  // not counting "Just looking".
   question: "TO BE CONFIRMED: What would you fix first about your windows?",
 
   // The three promises. Each key earns one of them.
@@ -25,6 +26,9 @@ export default {
 
   // Said with the first move, because opening the box already counts as a step.
   headStart: "TO BE CONFIRMED: Your box is open. Three moves unlock your gift.",
+
+  // Read aloud by a screen reader in place of the picture of the opened box.
+  boxOpened: "TO BE CONFIRMED: Box opened.",
 
   // For each answer: the words on its button, then its three keys in order.
   //   move     the part of the window that is suggested: open, tilt, lock, glass, seal or grid
@@ -58,16 +62,16 @@ export default {
     clean: {
       label: "TO BE CONFIRMED: They're hard to clean",
       keys: [
-        { move: "tilt", promise: "comfort", line: "TO BE CONFIRMED: Clean both sides from inside, with both feet on the floor." },
-        { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Clear views, and nothing fussy to wipe around." },
+        { move: "tilt", promise: "comfort", line: "TO BE CONFIRMED: Window washing from inside the house, with both feet on the floor." },
+        { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Clear views, and a house that looks well kept from the street." },
         { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: Less work for you, and this window is covered for 50 years." }
       ]
     },
     old: {
       label: "TO BE CONFIRMED: They're old or hard to open",
       keys: [
-        { move: "open", promise: "comfort", line: "TO BE CONFIRMED: Fresh air with one easy lift. No wrestling match." },
-        { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: In most cases, our own crew replaces every double-hung window in one day." },
+        { move: "open", promise: "comfort", line: "TO BE CONFIRMED: Fresh air whenever you want it, and no more wrestling with the window." },
+        { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: In most cases, our own crew can replace every double-hung window in one day." },
         { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: New windows that suit your house, made to order in our own factory." }
       ]
     },
@@ -76,7 +80,7 @@ export default {
       keys: [
         { move: "glass", promise: "peace",   line: "TO BE CONFIRMED: If this window ever fogs between the panes, it's covered for 50 years." },
         { move: "seal",  promise: "comfort", line: "TO BE CONFIRMED: A clear view again, and a room that holds its warmth." },
-        { move: "grid",  promise: "beauty",  line: "TO BE CONFIRMED: Made to order, so the new one looks right beside the rest." }
+        { move: "grid",  promise: "beauty",  line: "TO BE CONFIRMED: Made to order in our own factory, so it suits your house." }
       ]
     },
     // the quiet choice under the six. Its order is also used if the question is not shown

@@ -6,7 +6,8 @@
 // cannot be read after that, a comma or quotation mark is missing in it, and the page runs as a preview.
 const early = window.giftEarly;
 if (!early.settings && (early.failed || !early.again)) throw new Error('js/config.js did not load');
-export const config = early.settings || {};
+const config = early.settings || {};
+export const copy = early.copy || {};      // the words in js/copy.js. A mistake in that file costs those words and nothing else
 
 const PLACE = 'tc-gift2';
 export const ORDER = ['open', 'tilt', 'glass', 'lock', 'seal', 'grid'];   // the suggested order
@@ -30,7 +31,8 @@ export function remember(change) { Object.assign(progress, change); write(PLACE,
 export function forget() { Object.assign(progress, { opened: false, keys: [], promises: [], unlocked: false, sent: false }); write(PLACE, null); }
 
 // A line that is still to be confirmed counts as empty wherever it matters, and shows only in preview.
-const DRAFT = /^to be confirmed:\s*/i;
+// Any mention counts, however it was typed: a missing colon must not send a draft to customers.
+const DRAFT = /to be confirmed/i, MARK = /[\s"'“[(]*to be confirmed[\])]*[\s:.–—-]*/i;
 const words = v => (typeof v === 'string' ? v.trim() : '');
 const approved = v => (DRAFT.test(words(v)) ? '' : words(v));
 
@@ -46,7 +48,7 @@ function lastDay(text) {
 const ends = lastDay(approved(config.offerExpires));
 const live = !!(approved(config.leadEndpoint) && approved(config.consentText) && approved(config.offerTerms) && ends && approved(config.privacyUrl));
 // what may be shown: approved lines always, and in preview the ones still to be confirmed as well
-export const line = v => (live ? approved(v) : words(v).replace(DRAFT, ''));
+export const line = v => (live ? approved(v) : words(v).replace(MARK, '').trim());
 const shownEnd = lastDay(line(config.offerExpires));
 
 export const settings = {
@@ -56,17 +58,17 @@ export const settings = {
   ended: !!ends && Date.now() > ends.getTime(),
   headStart: config.headStart !== false,
   // the extras beside the window. Each is there only if its setting is
-  rick: config.rick && config.rick.enabled !== false && words(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: words(config.rick.clip), captions: words(config.rick.captions) } : null,
-  installVideo: words(config.installVideo), warranty: config.warranty === true
+  rick: config.rick && config.rick.enabled !== false && line(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: line(config.rick.clip), captions: line(config.rick.captions) } : null,
+  installVideo: line(config.installVideo), warranty: config.warranty === true
 };
 
 // how many lines someone still has to approve, for the bar at the top of the preview
-const count = v => (typeof v === 'string' ? +DRAFT.test(v.trim()) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + count(x), 0) : 0);
-export const unconfirmed = live ? 0 : count(config);
+const count = v => (typeof v === 'string' ? +DRAFT.test(v) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + count(x), 0) : 0);
+export const unconfirmed = live ? 0 : count(config) + count(copy);
 
 // From the printed link: ?c= is an opaque label, passed along and never looked up. ?v=b asks for version B.
 const link = new URLSearchParams(location.search);
 export const code = (link.get('c') || '').replace(/[^\w.-]/g, '').slice(0, 64);
-const b = config.variantB || {}, useB = (link.get('v') || '').toLowerCase() === 'b' && !!(words(b.line) || words(b.button));
+const b = config.variantB || {}, useB = (link.get('v') || '').toLowerCase() === 'b' && !!(line(b.line) || line(b.button));
 export const variant = useB ? 'b' : 'a';
-export const versionB = useB ? { line: words(b.line), button: words(b.button) } : null;
+export const versionB = useB ? { line: line(b.line), button: line(b.button) } : null;

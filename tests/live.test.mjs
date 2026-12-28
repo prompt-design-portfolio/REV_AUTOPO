@@ -8,13 +8,22 @@ const copy = (await load('js/copy.js')).default, plain = s => s.replace(/^TO BE 
 
 test('going live', { concurrency: 4 }, async t => {
   await Promise.all([
-    t.test('settings still marked to be confirmed do not switch the form on', async () => {
-      const { page, sent, close } = await visit({ settings: { ...LIVE, consentText: 'TO BE CONFIRMED: draft consent', offerTerms: 'TO BE CONFIRMED: draft terms' }, calm: true });
-      assert.equal(await shows(page, '#banner'), true, 'still a preview');
-      await openBox(page); await page.click('#shortcut'); assert.match(await page.locator('#f-consent').innerText(), /^draft consent/);
-      await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); await page.click('#send');
-      await page.waitForFunction(() => /This is a preview/.test(document.querySelector('#say').textContent));
-      assert.equal(sent.length, 0); await close();
+    // each of the five on its own, and every way someone might type the marker
+    ...[...Object.keys(LIVE).map(k => [k, `TO BE CONFIRMED: ${LIVE[k]}`]), ...['TO BE CONFIRMED', 'to be confirmed by legal', 'TO BE CONFIRMED - draft', 'TO BE CONFIRMED : draft', '"TO BE CONFIRMED: draft"', '[To be confirmed] draft', 'Draft, to be confirmed'].map(v => ['consentText', v])].map(([k, v]) =>
+      t.test(`${k} set to ${v} does not switch the form on`, async () => {
+        const { page, sent, close } = await visit({ settings: { ...LIVE, [k]: v }, calm: true });
+        assert.equal(await shows(page, '#banner'), true, 'still a preview');
+        await openBox(page); await page.click('#shortcut');
+        assert.doesNotMatch(await page.evaluate(() => document.body.textContent), /to be confirmed:/i, 'the marker itself is not shown');
+        await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); await page.click('#send');
+        await page.waitForFunction(() => /This is a preview/.test(document.querySelector('#say').textContent)); await page.waitForTimeout(200);
+        assert.equal(sent.length, 0); await close();
+      })),
+    t.test('version B: words still to be confirmed show in preview only', async () => {
+      const variantB = { line: 'TO BE CONFIRMED: Another line.', button: 'TO BE CONFIRMED: Another button' };
+      const live = await visit({ settings: { ...LIVE, variantB }, link: '?v=b' }), first = await live.page.locator('#words').innerText(); await live.close();
+      assert.match(first, /This one's on us\.[^]*Open your gift/); assert.doesNotMatch(first, /confirmed|Another/i);
+      const preview = await visit({ settings: { variantB }, link: '?v=b' }); assert.match(await preview.page.locator('#words').innerText(), /^Improving your home this year\?\s+Another line\.\s+Another button$/); await preview.close();
     }),
     t.test('live with nothing approved: no question, no marker, and the game still works', async () => {
       const { page, trouble, close } = await visit({ settings: LIVE, calm: true });
@@ -26,15 +35,25 @@ test('going live', { concurrency: 4 }, async t => {
       assert.deepEqual(trouble, []); await close();
     }),
     t.test('live with only some answers approved shows only those', async () => {
-      const some = structuredClone(copy); some.question = plain(some.question); for (const id of ['drafts', 'looks', 'looking']) some.answers[id].label = plain(some.answers[id].label);
-      const { page, close } = await visit({ settings: { ...LIVE, copy: some }, calm: true });
+      const answers = Object.fromEntries(Object.entries(copy.answers).map(([id, a]) => [id, { label: (['drafts', 'looks', 'looking'].includes(id) ? '' : 'TO BE CONFIRMED: ') + plain(a.label), keys: a.keys.map(k => ({ ...k, line: 'TO BE CONFIRMED: ' + plain(k.line) })) }]));
+      const { page, close } = await visit({ settings: LIVE, copy: { question: plain(copy.question), answers }, calm: true });
       await openBox(page); assert.deepEqual(await page.$$eval('#ask [data-answer]', b => b.map(x => x.dataset.answer)), ['drafts', 'looks', 'looking']);
       await answer(page, 'drafts'); await earn(page); assert.equal(await say(page), 'Key 1 of 3', 'its lines are not approved yet'); await close();
     }),
+    t.test('one real answer beside "Just looking" is not a question', async () => {
+      const answers = Object.fromEntries(['drafts', 'looking'].map(id => [id, { ...copy.answers[id], label: plain(copy.answers[id].label) }]));
+      const { page, close } = await visit({ settings: LIVE, copy: { question: plain(copy.question), answers }, calm: true }); await openBox(page); assert.equal(await shows(page, '#ask'), false); await close();
+    }),
+    t.test('a mistake in the wording file does not switch a live form off', async () => {
+      const { page, sent, close } = await visit({ settings: LIVE, files: { 'js/copy.js': 'export default { question: "no end' }, calm: true });
+      await openBox(page); assert.equal(await shows(page, '#banner'), false); assert.equal(await shows(page, '#ask'), false);
+      await page.click('#shortcut'); await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); await page.click('#send');
+      await page.waitForFunction(() => /Thank you/.test(document.querySelector('#say').textContent)); assert.equal(sent.length, 1); await close();
+    }),
     t.test('preview says how many lines are still to be confirmed', async () => {
-      const { page, close } = await visit({});
-      const n = await page.evaluate(async () => { const c = (await import('./js/config.js?real')).default; let n = 0; const go = v => { if (typeof v === 'string') n += /^to be confirmed:/i.test(v); else if (v && typeof v === 'object') Object.values(v).forEach(go); }; go(c); return n; });
-      assert.ok(n > 25); assert.match(await page.locator('#banner').innerText(), new RegExp(`\\b${n} lines to confirm`)); await close();
+      const count = v => (typeof v === 'string' ? 1 : Object.entries(v).reduce((n, [k, x]) => n + (k === 'move' || k === 'promise' ? 0 : count(x)), 0));
+      const { page, close } = await visit({}); assert.match(await page.locator('#banner').innerText(), new RegExp(`\\b${count(copy)} lines to confirm`)); await close();
+      const done = await visit({ words: 'approved' }); assert.equal(await done.page.locator('#banner').innerText(), 'Preview: the estimate form is not connected yet.'); await done.close();
     }),
     t.test('the preview bar never covers the logo, even on two lines', async () => {
       const { page, close } = await visit({ phone: 'small' }); await page.waitForTimeout(400);

@@ -28,6 +28,27 @@ test('coming back, skipping and changing course', { concurrency: 4 }, async t =>
       await page.waitForSelector('#reward:visible', { timeout: 9000 }); await page.waitForFunction(() => document.activeElement.id === 'claim');
       await page.click('#later'); for (const m of ['open', 'tilt', 'lock', 'glass', 'seal', 'grid']) { await page.click(`[data-f="${m}"]`); await slide(page); assert.equal(await inHand(page), m); } await close();
     }),
+    t.test('the question waits until the box is open and the window stands there', async () => {
+      const { page, close } = await visit({});
+      await page.evaluate(() => { window.seen = []; const t0 = performance.now(), look = () => { const a = document.querySelector('#ask'); seen.push([performance.now() - t0, !a.hidden, document.documentElement.dataset.screen]); requestAnimationFrame(look); }; look(); });
+      await openBox(page); const seen = await page.evaluate(() => seen), first = seen.find(s => s[1]);
+      assert.ok(first[0] > 1000, `came after ${Math.round(first[0])} ms`); assert.equal(first[2], 'window'); await close();
+    }),
+    t.test('a second tap, or one meant for the opening, does not answer the question', async () => {
+      const { page, close } = await visit({}); await page.evaluate(() => new MutationObserver(() => { window.fell ||= performance.now(); }).observe(document.querySelector('#ask'), { attributes: true, attributeFilter: ['hidden'] }));
+      await page.click('#open'); await page.waitForSelector('#ask:visible'); let taps = 0;
+      while (await page.evaluate(() => performance.now() - fell < 560)) { const b = await page.locator('#ask [data-answer="drafts"]').boundingBox(); if (b && b.y > 0) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); taps++; } await page.waitForTimeout(50); }
+      assert.ok(taps > 1, `${taps} taps`); assert.equal(await shows(page, '#ask'), true); await page.waitForTimeout(500);
+      assert.equal(await page.$eval('#dock', d => d.dataset.phase), 'ask', 'still waiting for an answer');
+      const b = await page.locator('#ask [data-answer="old"]').boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2];
+      await page.mouse.click(...at); await page.waitForTimeout(330); await page.mouse.click(...at); await page.waitForTimeout(500);
+      assert.equal(await inHand(page), 'open', 'the second half of a double tap does not choose a tile'); await close();
+    }),
+    t.test('tapping on while a key is still flying does not lose its promise', async () => {
+      const { page, close } = await visit({ words: 'approved' }); await openBox(page); await answer(page, 'drafts'); await slide(page); await page.waitForTimeout(200); await page.click('[data-f="lock"]');
+      await page.waitForFunction(() => /^Key 1 of 3: Comfort/.test(document.querySelector('#say').textContent.trim()), null, { timeout: 2000 }); await page.waitForTimeout(1500); assert.match(await say(page), /^Key 1 of 3: Comfort/);
+      await page.waitForFunction(() => /Slide across both locks/.test(document.querySelector('#say').textContent), null, { timeout: 4000 }); assert.equal(await inHand(page), 'lock'); await close();
+    }),
     t.test('a tap ends the pause after the third promise', async () => {
       const { page, close } = await visit({ calm: true }); await openBox(page); await answer(page, 'looks'); await earn(page, 'open'); await earn(page, 'tilt'); await earn(page, 'lock');
       const from = Date.now(); await page.waitForTimeout(150); await page.mouse.click(195, 120); await page.waitForFunction(() => document.querySelector('#dock').dataset.phase !== 'game', null, { timeout: 5000 });
@@ -44,7 +65,7 @@ test('coming back, skipping and changing course', { concurrency: 4 }, async t =>
       assert.equal(await shows(page, '#ask'), false); await openBox(page); assert.equal(await shows(page, '#ask'), true); await close();
     }),
     t.test('an offer that has ended skips the box and the question, and the form still works', async () => {
-      const { page, sent, trouble, close } = await visit({ approve: true, settings: { ...LIVE, offerExpires: '2026-01-31' } });
+      const { page, sent, trouble, close } = await visit({ words: 'approved', settings: { ...LIVE, offerExpires: '2026-01-31' } });
       await page.waitForFunction(() => /This offer has ended/.test(document.querySelector('#say').textContent), null, { timeout: 15000 });
       assert.equal(await shows(page, '#ask'), false); assert.equal(await shows(page, '#offer'), false);
       await page.click('#claim2'); await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); await page.click('#send');
@@ -52,7 +73,6 @@ test('coming back, skipping and changing course', { concurrency: 4 }, async t =>
     }),
     t.test('a mistake in the wording file leaves a working preview', async () => {
       const { page, close } = await visit({ files: { 'js/copy.js': 'export default { question: "no end' }, calm: true });
-      await page.waitForFunction(() => performance.getEntriesByType('navigation')[0].type === 'reload' && window.giftEarly.ready, null, { timeout: 15000 });
       assert.equal(await shows(page, '#banner'), true); await openBox(page); assert.equal(await shows(page, '#ask'), false); await earn(page); assert.equal(await say(page), 'Key 1 of 3'); await close();
     })
   ]);

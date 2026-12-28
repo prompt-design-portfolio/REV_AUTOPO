@@ -8,7 +8,7 @@ const copy = (await load('js/copy.js')).default, plain = s => s.replace(/^TO BE 
 const many = (name, list, run) => test(name, { concurrency: 4 }, async t => { await Promise.all(list.map(([what, ...a]) => t.test(what, () => run(...a)))); });
 
 many('every answer, from the box to the offer', Object.keys(copy.answers).map(id => [id, id]), async id => {
-  const { page, trouble, sent, close } = await visit({ phone: 'usual', approve: true, settings: LIVE, link: '?c=TEST' }), plan = copy.answers[id].keys;
+  const { page, trouble, sent, close } = await visit({ phone: 'usual', words: 'approved', settings: LIVE, link: '?c=TEST' }), plan = copy.answers[id].keys;
   assert.equal(await shows(page, '#ask'), false, 'no question before the box is open');
   await openBox(page);
   assert.equal(await page.locator('#ask h2').textContent(), 'What would you fix first about your windows?');
@@ -20,10 +20,10 @@ many('every answer, from the box to the offer', Object.keys(copy.answers).map(id
     await page.waitForFunction(line => document.querySelector('#say').textContent.includes(line), plain(k.line), { timeout: 3000 });
     assert.ok((await say(page)).startsWith(`Key ${i + 1} of 3: ${plain(copy.promises[k.promise])}`), await say(page));
   }
-  // the third promise can be read before the lights go down
-  await page.waitForTimeout(900);
-  assert.equal(await page.$eval('#dock', d => d.dataset.phase), 'game', 'still readable after 0.9 s');
-  assert.equal(await page.$eval('#say p', p => getComputedStyle(p.parentElement).opacity), '1');
+  // the third promise can be read before the lights go down: a fifth of a second a word
+  const from = Date.now(), need = plain(plan[2].line).split(' ').length * 200;
+  await page.waitForFunction(() => document.querySelector('#dock').dataset.phase !== 'game', null, { timeout: 9000 });
+  assert.ok(Date.now() - from > need, `${Date.now() - from} ms for a line that needs ${need}`);
   await page.waitForSelector('#reward:visible', { timeout: 9000 });
   assert.match(await page.locator('#card').innerText(), /40% off/);
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'claim', null, { timeout: 5000 });

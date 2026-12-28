@@ -128,8 +128,9 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 </script>
 <link rel="preload" href="css/app.css" as="style">
 <link rel="stylesheet" href="css/app.css" media="print" onload="this.media='all'" onerror="giftEarly.lost()">
-<!-- The settings come on their own, so a typing mistake in them cannot stop the page -->
+<!-- The settings and the words come on their own, so a typing mistake in either cannot stop the page, and one in the words cannot switch the form off -->
 <script type="module" onerror="giftEarly.lost()">import settings from './js/config.js';giftEarly.settings=settings</script>
+<script type="module">import copy from './js/copy.js';giftEarly.copy=copy</script>
 <script type="module" src="js/main.js" onerror="giftEarly.lost()"></script>
 <link rel="modulepreload" href="js/config.js">
 <link rel="modulepreload" href="js/copy.js">

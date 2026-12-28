@@ -43,17 +43,20 @@ export const PHONES = {
 // the five that turn the form on. The address goes nowhere: every test catches what is sent
 export const LIVE = { leadEndpoint: 'https://leads.example/new', consentText: 'Consent words for the test.', offerTerms: 'Terms for the test.', offerExpires: '2090-01-31', privacyUrl: 'https://example.com/privacy' };
 
-// Opens the page. settings: changes to config.js. approve: take the "TO BE CONFIRMED" marker off every line.
-export async function visit({ phone = 'usual', settings = {}, approve = false, link = '', depth = false, calm = false, context: given, files = {}, answer = 200 } = {}) {
+// Opens the page. settings: changes to config.js. copy: changes to copy.js.
+// words: 'approved' takes the "TO BE CONFIRMED" marker off every line, 'marked' puts it on every line,
+// so that the tests give the same answer however many lines have been approved in the real files.
+export async function visit({ phone = 'usual', settings = {}, copy = {}, words = 'marked', link = '', depth = false, calm = false, context: given, files = {}, answer = 200 } = {}) {
   const { defaultBrowserType, ...device } = PHONES[phone];
   const context = given || await (depth ? await withDepth() : flat).newContext({ ...device, reducedMotion: calm ? 'reduce' : 'no-preference' });
   const page = await context.newPage(), trouble = [], sent = [];
   page.on('pageerror', e => trouble.push('error: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/WebGL|favicon/.test(m.text())) trouble.push('console: ' + m.text()); });
-  await page.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: `
-    import base from './config.js?real';
-    const ok = v => typeof v === 'string' ? v.replace(/^to be confirmed:\\s*/i, '') : Array.isArray(v) ? v.map(ok) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ok(x)])) : v;
-    export default { ...(${approve} ? ok(base) : base), ...${JSON.stringify(settings)} };` }));
+  for (const [file, change] of [['config', settings], ['copy', copy]]) await page.route(`**/js/${file}.js`, r => r.fulfill({ contentType: 'text/javascript', body: `
+    import base from './${file}.js?real';
+    const mark = ${JSON.stringify(words === 'marked' && file === 'copy' ? 'TO BE CONFIRMED: ' : '')};
+    const go = (v, k) => typeof v === 'string' ? (k === 'move' || k === 'promise' ? v : mark + v.replace(/^to be confirmed:\\s*/i, '')) : Array.isArray(v) ? v.map(x => go(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k)])) : v;
+    export default { ...go(base), ...${JSON.stringify(change)} };` }));
   await page.route('https://leads.example/**', r => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
@@ -66,7 +69,7 @@ export async function visit({ phone = 'usual', settings = {}, approve = false, l
 
 /* ---- what a visitor does ---- */
 export const shows = (page, where) => page.locator(where).first().isVisible();
-export async function openBox(page) { await page.click('#open'); await page.waitForSelector('#ask:visible, #control input', { timeout: 20000 }); }
+export async function openBox(page) { await page.click('#open'); await page.waitForSelector('#ask:visible, #control input', { timeout: 20000 }); await page.waitForTimeout(750); }   // the tag takes no taps while it falls
 export async function answer(page, id) { await page.click(`#ask [data-answer="${id}"]`); await page.waitForSelector('#control input', { timeout: 10000 }); }
 export const slide = page => page.$eval('#amount', bar => { bar.value = 100; bar.dispatchEvent(new Event('input', { bubbles: true })); });
 export const say = page => page.$eval('#say', el => el.textContent.trim().replace(/\s+/g, ' '));

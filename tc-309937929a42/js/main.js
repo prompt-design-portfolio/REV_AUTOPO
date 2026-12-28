@@ -47,7 +47,7 @@ if (settings.licence) { $('fine').textContent = settings.licence; $('fine').hidd
 /* ---- the parts ---- */
 const dockEl = $('dock'), reward = $('reward'), app = $('app'), scene = $('scene');
 const show = createShow({ canvas: $('view'), scene, root, reduced, debug: test });
-const lock = createLock($('rail'), $('fx'), reduced, settings.headStart);
+const lock = createLock($('rail'), $('fx'), reduced, settings.headStart, message.boxOpened);
 const dock = createDock(dockEl, { onFeature, onControl: (f, v) => hands.set(v) });
 const hands = createHands({ scene, show, onMove: (f, v) => dock.set(f, v), onDone, onTap: onFeature });
 const tag = question && createQuestion({ box: $('ask'), question, reduced, onAnswer: answered });
@@ -175,7 +175,10 @@ function panelUp() { dock.ask(message.next([]), true); dockEl.dataset.phase = 'g
 show.on('windowInView', () => { if (phase !== 'opening') return; inView = performance.now(); showWayOut(); setTimeout(raise, reduced() ? 0 : 950); });
 
 /* the question on the gift tag. It comes down once the window stands there, and never before */
-let asking = false;
+let asking = false, spot = null;
+// the second half of a double tap on an answer: the same place, a moment later, when something else is there
+const stray = () => !!(spot && press && performance.now() < spot.until && Math.hypot(press.x - spot.x, press.y - spot.y) < 40);
+addEventListener('click', e => { if (e.detail && stray()) { e.preventDefault(); e.stopPropagation(); } }, true);
 const hang = () => {      // just above the way to the form
   $('ask').style.setProperty('--floor', Math.round(innerHeight - $('shortcut').getBoundingClientRect().top + 10) + 'px'); $('ask').style.setProperty('--tall', innerHeight + 'px');
 };
@@ -186,7 +189,7 @@ function ask() {
 }
 function answered(id) {
   const here = $('ask').contains(document.activeElement);
-  audio.play('tap'); buzz(12); message.answer = id; untie();
+  audio.play('tap'); buzz(12); message.answer = id; untie(); spot = press && { ...press, until: performance.now() + 550 };
   if (phase === 'ask') { settle(); fitScene(); } else if (phase === 'opening') panelUp();   // the window is still settling: the panel waits for it
   if (here) $('say').focus({ preventScroll: true });
 }
@@ -207,7 +210,7 @@ function skipOpen() {
 
 /* playing with a feature: choosing it brings that part up close, and moving it all the way earns its key */
 function onFeature(f) {
-  if (!['game', 'explore', 'done', 'ended'].includes(phase) || (hands.part === f && !hands.done)) return;
+  if (!['game', 'explore', 'done', 'ended'].includes(phase) || (hands.part === f && !hands.done) || stray()) return;
   audio.play('tap'); if (rick) rick.stop('rick_skipped');
   begin(f); fitScene();
 }
@@ -222,6 +225,7 @@ function onDone(f, at) {
   if (!progress.keys.includes(f)) pay(f, at); else dock.next(progress.keys);
 }
 let goOn = null;
+const reading = line => 900 + 190 * line.split(' ').length;      // milliseconds to read a line once
 async function pay(f, at) {
   const keys = [...progress.keys, f], n = keys.length, promise = message.promise(progress.promises);
   remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 });
@@ -233,11 +237,19 @@ async function pay(f, at) {
   step('key' + n); audio.play('key' + n); buzz(18);
   dock.tried(keys);
   let line = '';
-  if (phase === 'last' || (phase === 'game' && hands.part === f)) { line = dock.key(n, promise); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
+  const free = () => !form.isOpen && !(rick && rick.on);
+  if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, promise); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
   if (n > 2) {
     // time to read the last promise before the lights go down. A tap goes on at once
-    if (phase === 'last') await Promise.race([wait(line ? 2600 : 450), new Promise(r => { goOn = r; })]);
+    if (phase === 'last') await Promise.race([wait(line ? reading(line) : 450), new Promise(r => { goOn = r; })]);
     goOn = null; if (phase === 'last') startUnlock();
+    return;
+  }
+  // they went on to another part while the key was flying: its promise first, and then how to move that part
+  const now = hands.part;
+  if (now && now !== f) {
+    if (line) await wait(reading(line) * .7);
+    if (visit === tapped && phase === 'game' && hands.part === now && !hands.done && free() && progress.keys.length === n) dock.ask(now);
     return;
   }
   await wait(150);

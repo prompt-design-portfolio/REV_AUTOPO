@@ -1,8 +1,7 @@
 // Reads the wording itself: length, promises we must not make, and whether every answer is complete.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { load, read } from './site.mjs';
-import { finish } from './site.mjs';
+import { load, read, finish } from './site.mjs';
 test.after(finish);
 
 const copy = (await load('js/copy.js')).default;
@@ -22,8 +21,13 @@ test('six answers and "Just looking", each with three moves and three different 
 test('every promise line is 14 words or fewer', () => {
   for (const [id, a] of Object.entries(copy.answers)) for (const k of a.keys) { const n = plain(k.line).split(/\s+/).length; assert.ok(n <= 14, `${id}: ${n} words: ${k.line}`); }
 });
-test('every new line is marked until someone approves it', () => {
-  for (const [where, text] of every(copy)) if (!/\.(move|promise)$/.test(where)) assert.ok(text === '' || text.startsWith(MARK), `${where}: ${text}`);
+test('a line is either approved or marked exactly, so nothing half-marked slips through', t => {
+  const lines = every(copy).filter(([where]) => !/\.(move|promise)$/.test(where)), approved = lines.filter(([, text]) => !text.startsWith(MARK));
+  for (const [where, text] of approved) assert.doesNotMatch(text, /confirmed/i, `${where}: ${text}`);
+  t.diagnostic(`${lines.length - approved.length} lines to confirm. Approved: ${approved.map(([where]) => where).join(', ') || 'none'}`);
+});
+test('a promise fits whichever part was moved, so it names no movement', () => {
+  for (const a of Object.values(copy.answers)) for (const k of a.keys) assert.doesNotMatch(plain(k.line), /\b(lift|slide|tilt|pull|push|swipe|close|shut|wipe)(s|d|ed|ing)?\b/i, k.line);
 });
 test('no savings figure, tax credit, urgency, chance or part names in the promises', () => {
   const never = [/%|percent|\$|\bsave \d/i, /tax|credit|rebate/i, /pays? for (itself|themselves)/i, /hurry|only \d|last chance|act now|limited time|countdown/i, /\b(win|winner|prize|lucky|draw|spin|scratch)\b/i];

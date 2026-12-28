@@ -31,9 +31,15 @@ are in a second one, `js/copy.js`. Both are changed the same way.
 5. Wait up to 10 minutes, then open the page again to check it.
 
 If the blue `Preview` bar comes back after a change, or your change does not show, a
-quotation mark or comma is usually missing. The page then ignores the whole file, and **no
-request is sent until it is fixed**. Open `config.js`, choose **History**, open the version
-before yours, copy all of it, and paste it over the current one.
+quotation mark or comma is usually missing. The page then ignores the whole file you changed:
+
+- **A mistake in `config.js`** puts the page back in preview, and **no request is sent until it
+  is fixed**.
+- **A mistake in `copy.js`** takes away the question and the promises. The rest of the page and
+  the form keep working.
+
+To go back, open the file you changed, choose **History**, open the version before yours, copy
+all of it, and paste it over the current one.
 
 | Setting | What it does | If it is empty |
 | --- | --- | --- |
@@ -51,7 +57,7 @@ before yours, copy all of it, and paste it over the current one.
 | `headStart` | Shows the opened box as a finished first step beside the keys. Change it to `false` to start at zero | |
 | `variantB` | The words for version B of the postcard | Version A words show |
 
-**Lines that wait for approval.** Every new line starts with `TO BE CONFIRMED:` and shows only
+**Lines that wait for approval.** Every new line starts with `TO BE CONFIRMED: ` and shows only
 in preview, without those words. The `Preview` bar says how many are left. When Thompson Creek
 approves a line, delete `TO BE CONFIRMED: ` and customers will see it. **A setting that is still
 to be confirmed counts as empty**, so a draft consent sentence can never turn the form on.
@@ -69,7 +75,8 @@ said when each key is earned.
 - **The answer stays on the phone only until the tab is closed.** Someone who comes back later is
   asked again and keeps the keys they had.
 - **If a line is not approved** when the page goes live, that line is left out and the rest works.
-  The question itself shows once its heading and at least two of the answers are approved.
+  The question itself shows once its heading and at least two of the answers are approved, not
+  counting `Just looking`.
 - **Words to check with care:** `50 years` is true of the 7900 double-hung on this page, so every
   line says `this window`. The answer about noise makes no claim about noise.
 
@@ -93,7 +100,7 @@ The opened box counts as the first step, and shows beside the three keyholes. Ta
 earns no key. It brings that part of the window up close, and the customer moves it all the way, with the round handle on the window or with the slider under
 the buttons: slide the sash up, pull it in to tilt, slide across both locks, pull the glass
 apart, close the sash onto its seal, or swipe across to add the grid. Any three of the six
-unlock the gift. The third promise stays up for about two and a half seconds before the lights
+unlock the gift. The third promise stays up for about three and a half seconds before the lights
 go down, and a tap goes on at once. `Get my free estimate` still goes straight to the form.
 
 ## Hear from Rick, the installation film and the warranty

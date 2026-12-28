@@ -1,9 +1,9 @@
 // What the page says and suggests, depending on the answer on the gift tag. The words are in js/copy.js.
 // The answer lives until the tab is closed. It is never written where a later visit would find it.
-import { config, line, progress, settings, ORDER } from './state.js';
+import { copy, line, progress, settings, ORDER } from './state.js';
 
 const PLACE = 'tc-gift2-answer', PROMISES = ['comfort', 'beauty', 'peace'], QUIET = 'looking';
-const copy = config.copy || {}, all = copy.answers || {};
+const all = copy.answers || {};
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // the three keys of an answer, if its settings make sense: real moves, and each promise once
@@ -14,7 +14,7 @@ const plan = id => {
 
 // the question, or nothing when it is not ready to be asked
 const answers = Object.keys(all).map(id => ({ id, label: line(all[id].label), quiet: id === QUIET })).filter(a => a.label);
-export const question = line(copy.question) && answers.length > 1 ? { ask: line(copy.question), answers } : null;
+export const question = line(copy.question) && answers.filter(a => !a.quiet).length > 1 ? { ask: line(copy.question), answers } : null;
 
 let given = '';
 try { given = sessionStorage.getItem(PLACE) || ''; } catch { /* the page works without it */ }
@@ -36,5 +36,6 @@ export const message = {
     const key = plan(given || QUIET).find(k => k.promise === promise);
     return { name: line((copy.promises || {})[promise]), line: key ? line(key.line) : '' };
   },
-  headStart: settings.headStart ? line(copy.headStart) : ''
+  headStart: settings.headStart ? line(copy.headStart) : '',
+  boxOpened: settings.headStart ? line(copy.boxOpened) : ''
 };

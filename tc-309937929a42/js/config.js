@@ -11,11 +11,9 @@
 // Any line may start with "TO BE CONFIRMED: ". Such a line shows only in preview, without those words, and it counts
 // as empty: a setting that is still to be confirmed can never turn the form on.
 //
-// The question on the gift tag, its answers and the three promises are in js/copy.js.
-import copy from './copy.js';
+// The question on the gift tag, its answers and the three promises are in a file of their own, js/copy.js.
 
 export default {
-  copy,
 
   // Where estimate requests go. A web address supplied by whoever receives the leads.
   leadEndpoint: "",
