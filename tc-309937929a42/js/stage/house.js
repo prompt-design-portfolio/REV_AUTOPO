@@ -29,7 +29,8 @@ export function makeOutlook() {
         vec2 a = vec2(atan(d.x, -d.z), asin(d.y));      // to the side and up, in radians
         // the shots look down on the window and from its right: this brings the horizon to where a person standing in the room sees it,
         // and steep looks stay inside the picture
-        vec2 k = (a + vec2(.42, .13)) / vec2(1.05, .52), uv = vec2(.5, .47) + k / (1.0 + abs(k) * vec2(2.05, 2.2)) * .72 + vAt * vec2(.42, .30);      // the second part keeps a whole tree or car in view when a part is close
+        vec2 k = (a + vec2(.42, .13)) / vec2(1.05, .52), uv = vec2(.5, .57) + k / (1.0 + abs(k) * vec2(2.05, 2.2)) * vec2(.60, .42) + vAt * vec2(.40, .62);      // the second part keeps a whole tree or car in view when a part is close
+        uv.y *= .8; float top = max(0.0, uv.y - .86); uv.y += top / (1.0 + top / .13) - top;      // the pictures are 1024 by 640; never past their upper edge
         // the room is close behind the glass: it fills the window from every distance, and slides a little as they walk by
         if (!inside) uv = vec2(.5, .5) + vec2(-vAt.x * .56, vAt.y * .76) + clamp((a + vec2(-.36, .10)) * vec2(.30, .30), -.09, .09);
         vec3 col = inside ? mix(texture2D(uFrom, uv).rgb, texture2D(uOut, uv).rgb, uMix) : texture2D(uIn, uv).rgb * vec3(.94, .86, .78);
