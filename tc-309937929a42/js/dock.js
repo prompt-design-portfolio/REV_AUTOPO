@@ -13,7 +13,7 @@ const START = 'Try 3 things on the window to unlock your gift.';
 export function createDock(dock, { onFeature, onControl }) {
   const say = dock.querySelector('#say'), tiles = dock.querySelector('#tiles'), control = dock.querySelector('#control'), shortcut = dock.querySelector('#shortcut'), cards = dock.querySelector('#cards');
   const tile = f => tiles.querySelector(`[data-f="${f}"]`), all = [...tiles.children].filter(b => b.dataset.f !== 'color' || colors.length);
-  let chosen = null, timers = [], looking = false;
+  let chosen = null, timers = [];
   if (!colors.length) tile('color').remove();
 
   tiles.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) onFeature(b.dataset.f); });
@@ -53,7 +53,6 @@ export function createDock(dock, { onFeature, onControl }) {
     if (control.classList.contains('paints')) control.append(b); else { control.classList.add('on'); control.replaceChildren(b); if (here) b.focus({ preventScroll: true }); }
   }
 
-  const wayOut = () => { if (!looking) timers[1] = setTimeout(() => shortcut.classList.add('show-me'), 12000); };
   const api = {
     say,
     phase(name) {
@@ -77,10 +76,8 @@ export function createDock(dock, { onFeature, onControl }) {
       const f = message.next(tried);
       if (!f) return;
       tile(f).classList.add('next'); onward(f, () => onFeature(f));
-      timers = [setTimeout(() => tiles.classList.add('nudge'), 5000)]; wayOut();
+      timers = [setTimeout(() => tiles.classList.add('nudge'), 5000), setTimeout(() => shortcut.classList.add('show-me'), 12000)];
     },
-    // somebody who looks at the house is not stuck: the way to the form is not pointed out meanwhile, and the wait for it begins again afterwards
-    look(yes) { looking = yes; clearTimeout(timers[1]); shortcut.classList.remove('show-me'); if (!yes && timers.length) wayOut(); },
     unlock(go) { onward('unlock', go); },
     plain() { all.forEach(b => b.setAttribute('aria-label', NAMES[b.dataset.f])); },
     quiet() { timers.forEach(clearTimeout); timers = []; tiles.classList.remove('nudge'); shortcut.classList.remove('show-me'); all.forEach(b => b.classList.remove('next')); },
