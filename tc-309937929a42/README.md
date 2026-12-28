@@ -247,8 +247,8 @@ go down, and a tap goes on at once. `Get my free estimate` still goes straight t
 ## Large text
 
 Many people make the text on their phone larger. When the panel then leaves too little room for the window, it gives things
-up in this order, only as far as needed: the names under the small buttons return to their usual size, the ways to other
-pages go, then the line with the reviews, then the price tag returns to its usual size. Beside the window, on a phone on its
+up in this order, only as far as needed: the names under the small buttons return to their usual size, the rows move
+closer together, the ways to other pages go, then the line with the reviews, then the price tag returns to its usual size. Beside the window, on a phone on its
 side, it scrolls if it is still too tall (`fitPanel` in `js/main.js`, checked by `tests/large-text.test.mjs`).
 
 ## Make it yours

@@ -64,6 +64,13 @@ test('it fits every screen, and each color can be tapped', { concurrency: 5 }, a
   })));
 });
 
+test('a phone on its side: the way on is on the screen once a color is picked', async () => {
+  for (const settings of [LIVE, {}]) {
+    const { page, close } = await visit({ ...all, phone: 'sideways', settings }); await openBox(page); await answer(page, 'looks'); await pick(page, 'black'); await page.waitForSelector('#control .go:visible'); await page.waitForTimeout(500);
+    const [next, form, high] = await page.evaluate(() => [document.querySelector('#control .go').getBoundingClientRect().bottom, document.querySelector('#shortcut').getBoundingClientRect().bottom, innerHeight]); assert.ok(next <= high - 4 && form <= high, `they end at ${next} and ${form} of ${high}`); await close();
+  }
+});
+
 test('live 3D: the outside and a color, without errors', { timeout: 90000 }, async () => {
   const { page, trouble, close } = await visit({ ...all, depth: true }); page.setDefaultTimeout(40000); await openBox(page); await answer(page, 'looks'); await page.waitForTimeout(1500); await pick(page, 'brown');
   await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 1, null, { timeout: 30000 }); assert.deepEqual(trouble, []); await close();

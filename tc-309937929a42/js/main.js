@@ -133,9 +133,9 @@ function windowSpace() {
   return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12, tag } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0, tag, covered: box.width >= innerWidth };      // covered: nothing can be seen beside the panel
 }
 // Large text: the panel gives up one thing after the other until the window can be seen above it, or until it fits beside it.
-// First the names under the small buttons keep their usual size, then the second lines and the ways to other pages go, then the proof.
+// First the names under the small buttons keep their usual size and the rows move closer together, then the second lines and the ways to other pages go, then the proof.
 // If it is still too tall beside the window, it scrolls
-const GIVES = ['less-names', 'less-ways', 'less-proof', 'less-price'], ROOM = 100;
+const GIVES = ['less-names', 'less-air', 'less-ways', 'less-proof', 'less-price'], ROOM = 100;
 function fitPanel() {
   dockEl.classList.remove(...GIVES, 'rolls'); if (!['game', 'explore', 'done', 'ended'].includes(phase) || !dockEl.offsetHeight) return;
   const beside = wide(), roof = $('top').getBoundingClientRect().bottom, sky = $('banner').hidden ? 0 : $('banner').offsetHeight, price = $('offer');
