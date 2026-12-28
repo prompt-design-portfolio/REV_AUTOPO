@@ -23,7 +23,7 @@ test('going live', { concurrency: 4 }, async t => {
       const variantB = { line: 'TO BE CONFIRMED: Another line.', button: 'TO BE CONFIRMED: Another button' };
       const live = await visit({ settings: { ...LIVE, variantB }, link: '?v=b' }), first = await live.page.locator('#words').innerText(); await live.close();
       assert.match(first, /This one's on us\.[^]*Open your gift/); assert.doesNotMatch(first, /confirmed|Another/i);
-      const preview = await visit({ settings: { variantB }, link: '?v=b' }); assert.match(await preview.page.locator('#words').innerText(), /^Improving your home this year\?\s+Another line\.\s+Another button$/); await preview.close();
+      const preview = await visit({ settings: { variantB }, link: '?v=b' }); assert.match(await preview.page.locator('#words').innerText(), /^Improving your home this year\?\s+Another line\.\s+Another button\b/); await preview.close();
     }),
     t.test('live with nothing approved: no question, no marker, and the game still works', async () => {
       const { page, trouble, close } = await visit({ settings: LIVE, calm: true });

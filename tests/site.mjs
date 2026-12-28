@@ -34,6 +34,7 @@ export async function finish() { await flat.close(); if (deep) await deep.close(
 export const PHONES = {
   small: { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   usual: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  short: { viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },      // the same phone with Safari's own bars on it
   android: devices['Pixel 7'],
   sideways: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   tablet: { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
@@ -70,7 +71,7 @@ export async function visit({ phone = 'usual', settings = {}, copy = {}, words =
 /* ---- what a visitor does ---- */
 export const shows = (page, where) => page.locator(where).first().isVisible();
 export async function openBox(page) { await page.click('#open'); await page.waitForSelector('#ask:visible, #control input', { timeout: 20000 }); await page.waitForTimeout(750); }   // the tag takes no taps while it falls
-export async function answer(page, id) { await page.click(`#ask [data-answer="${id}"]`); await page.waitForSelector('#control input', { timeout: 10000 }); }
+export async function answer(page, id) { await page.click(`#ask [data-answer="${id}"]`); await page.waitForSelector('#control input', { timeout: 10000 }); await page.waitForTimeout(600); }   // for half a second a second tap on the same spot counts as a double tap
 export const slide = page => page.$eval('#amount', bar => { bar.value = 100; bar.dispatchEvent(new Event('input', { bubbles: true })); });
 export const say = page => page.$eval('#say', el => el.textContent.trim().replace(/\s+/g, ' '));
 export const inHand = page => page.$eval('.tile[aria-pressed=true]', el => el.dataset.f);

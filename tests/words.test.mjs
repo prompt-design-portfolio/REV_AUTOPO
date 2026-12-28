@@ -38,8 +38,9 @@ test('no savings figure, tax credit, urgency, chance or part names in the promis
 test('nothing says the windows cut noise until there is an approved line for it', () => {
   for (const [where, text] of every(copy)) assert.doesNotMatch(plain(text), /quiet|silen|block(s|ing)? (out )?(the )?(noise|sound)|less noise|soundproof/i, where);
 });
-test('50 years is only ever said about this window', () => {
-  for (const [where, text] of every(copy)) if (/50/.test(text)) assert.match(text, /this window/i, `${where}: ${text}`);
+test('50 years is only ever said about one window', () => {
+  assert.match(copy.card.onceNote, /7900 double-hung/); assert.match(copy.warranty.text, /this window/);      // the two headings below are shown only with these
+  for (const [where, text] of every(copy)) if (/50/.test(text) && !['card.once', 'card.onceNote', 'warranty.head'].includes(where)) assert.match(text, /this window/i, `${where}: ${text}`);
 });
 test('the approved words are still on the page, unchanged', () => {
   const html = read('index.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

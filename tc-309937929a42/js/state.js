@@ -45,11 +45,17 @@ function lastDay(text) {
   return d;
 }
 
-const ends = lastDay(approved(config.offerExpires));
-const live = !!(approved(config.leadEndpoint) && approved(config.consentText) && approved(config.offerTerms) && ends && approved(config.privacyUrl));
+// From the printed link: ?c= is an opaque label, passed along and never looked up, and ?d= is the mailing the card belongs to.
+const link = new URLSearchParams(location.search), clean = name => (link.get(name) || '').replace(/[^\w.-]/g, '').slice(0, 64);
+export const code = clean('c'), drop = clean('d');
+
+// a card shows the end date of its own mailing. A mailing that is not listed, or not approved yet, uses the general one
+const drops = new Map(Object.entries(config.drops || {})), general = lastDay(approved(config.offerExpires));
+const ends = lastDay(approved(drops.get(drop))) || general;
+const live = !!(approved(config.leadEndpoint) && approved(config.consentText) && approved(config.offerTerms) && general && approved(config.privacyUrl));
 // what may be shown: approved lines always, and in preview the ones still to be confirmed as well
 export const line = v => (live ? approved(v) : words(v).replace(MARK, '').trim());
-const shownEnd = lastDay(line(config.offerExpires));
+const shownEnd = lastDay(line(drops.get(drop))) || lastDay(line(config.offerExpires));
 
 export const settings = {
   live, leadEndpoint: approved(config.leadEndpoint), eventsEndpoint: approved(config.eventsEndpoint), phone: line(config.phone),
@@ -58,7 +64,7 @@ export const settings = {
   ended: !!ends && Date.now() > ends.getTime(),
   headStart: config.headStart !== false,
   // the extras beside the window. Each is there only if its setting is
-  rick: config.rick && config.rick.enabled !== false && line(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: line(config.rick.clip), captions: line(config.rick.captions) } : null,
+  rick: config.rick && config.rick.enabled !== false && line(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: line(config.rick.clip), captions: line(config.rick.captions), chapters: config.rick.chapters || {} } : null,
   installVideo: line(config.installVideo), warranty: config.warranty === true
 };
 
@@ -66,9 +72,7 @@ export const settings = {
 const count = v => (typeof v === 'string' ? +DRAFT.test(v) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + count(x), 0) : 0);
 export const unconfirmed = live ? 0 : count(config) + count(copy);
 
-// From the printed link: ?c= is an opaque label, passed along and never looked up. ?v=b asks for version B.
-const link = new URLSearchParams(location.search);
-export const code = (link.get('c') || '').replace(/[^\w.-]/g, '').slice(0, 64);
+// ?v=b asks for version B
 const b = config.variantB || {}, useB = (link.get('v') || '').toLowerCase() === 'b' && !!(line(b.line) || line(b.button));
 export const variant = useB ? 'b' : 'a';
 export const versionB = useB ? { line: line(b.line), button: line(b.button) } : null;

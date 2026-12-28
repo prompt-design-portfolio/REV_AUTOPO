@@ -83,7 +83,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 .lost #words,.lost .still{visibility:hidden}
 .noscript{margin-top:12px;font:600 17px/1.4 var(--body)}
 #open{pointer-events:auto;margin:16px 0 5px}
-#fine{margin-top:12px;font-size:13px;line-height:1.4;color:#b9cbe1}
+#fine{margin-top:12px;min-height:18px;font-size:13px;line-height:18px;color:#b9cbe1}   /* its line is kept free from the start, so nothing moves when the license number comes in */
 .tapped #poster{animation:knock .7s cubic-bezier(.3,0,.3,1) infinite;transform-origin:50% 88%}
 @keyframes knock{0%{transform:none}18%{transform:scale(1.03,.95)}30%{transform:scale(.99,1.03) rotate(-1.2deg)}42%{transform:scale(1.02,.98) rotate(1deg)}58%{transform:scale(.99,1.03) rotate(1.4deg)}72%{transform:scale(1.02,.98) rotate(-.8deg)}100%{transform:none}}
 @media (hover:hover){.go:hover{filter:brightness(1.05)}.chip:hover{background:#003a7c}}
@@ -142,6 +142,8 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <link rel="modulepreload" href="js/keys.js">
 <link rel="modulepreload" href="js/hands.js">
 <link rel="modulepreload" href="js/labels.js">
+<link rel="modulepreload" href="js/people.js">
+<link rel="modulepreload" href="js/proof.js">
 <link rel="modulepreload" href="js/rick.js">
 <link rel="modulepreload" href="js/unlock.js">
 <link rel="modulepreload" href="js/form.js">
@@ -160,7 +162,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <header id="top">
  <div class="plate"><img src="img/logo-h.webp" width="146" height="26" alt="Thompson Creek Window Company"></div>
  <button class="chip" id="again" type="button" hidden>Start over</button>
- <button class="chip" id="pill" type="button" data-rick aria-pressed="false" hidden><i><img src="img/rick-face.webp" width="36" height="36" alt="" loading="lazy"></i><span>Hear from Rick</span></button>
+ <button class="chip" id="pill" type="button" data-rick hidden><i><img src="img/rick-face.webp" width="36" height="36" alt="" loading="lazy"></i><span>Hear from Rick</span></button>
 </header>
 
 <main>
@@ -171,7 +173,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <p id="line"><b>This one's on us.</b> Tap the box to open your gift.</p>
   <noscript><p class="noscript">Please turn on JavaScript to open your gift.</p><style>#open{display:none!important}</style></noscript>
   <button class="go" id="open" type="button">Open your gift</button>
-  <p id="fine" hidden></p>
+  <p id="fine"></p>
  </div>
 </section>
 
@@ -190,6 +192,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  <div class="talk" id="talk" role="group" aria-label="Rick is speaking">
   <p><b class="who"></b><span class="line"></span></p>
   <div class="row"><button class="hold" type="button" aria-label="Pause"></button><input type="range" min="0" max="100" step="1" value="0" aria-label="Place in the story"><button class="skip" type="button">Skip</button></div>
+  <div class="after" hidden><button class="go" type="button"></button><button class="link whole" type="button"><span></span></button></div>
  </div>
  <div class="cards" id="cards" role="group" aria-label="More from Thompson Creek">
   <button type="button" data-rick aria-pressed="false"><i class="pic"><img src="img/rick-card.webp" width="240" height="132" alt="" loading="lazy"></i><span>Hear from Rick</span></button>
@@ -205,6 +208,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <button class="tile" type="button" data-f="grid"><svg aria-hidden="true"><use href="#i-grid"/></svg><span>Grid</span></button>
  </div>
  <div class="control" id="control"></div>
+ <button class="link" id="back" type="button"><span></span></button>
  <button class="go" id="claim2" type="button">Claim my gift</button>
  <button class="link" id="shortcut" type="button"><span>Get my free estimate</span></button>
 </section>
@@ -218,10 +222,12 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
    <span class="eyelet"></span>
    <div class="deal">
     <img id="r-logo" src="img/logo-v.webp" width="400" height="182" alt="Thompson Creek Window Company" loading="lazy">
+    <p id="r-back" hidden></p>
     <h2 id="r-title"><span class="r-small">Gift unlocked</span> <span class="r-big">Buy one, get one <b>40% off</b></span></h2>
+    <p id="r-once" hidden></p>
    </div>
    <div class="act">
-    <p class="terms" id="r-terms" hidden></p>
+    <div class="terms" id="r-small" hidden><p><span id="r-terms"></span> <b id="r-ends"></b></p><p id="r-note" hidden></p></div>
     <button class="go" id="claim" type="button">Claim my gift</button>
     <button class="link on-paper" id="later" type="button"><span>Keep exploring the window</span></button>
    </div>
@@ -247,8 +253,10 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <p class="small" id="f-consent" hidden></p>
   <p class="err" id="e-form" role="alert"></p>
   <button class="go" id="send" type="submit">Get my free estimate</button>
+  <div id="f-trust" hidden></div>
   <p class="call" id="f-call" hidden></p>
-  <footer id="f-foot"><img src="img/logo-h.webp" width="360" height="64" alt="" loading="lazy"><p class="small" id="f-lic" hidden></p></footer>
+  <div id="f-proof" hidden></div>
+  <footer id="f-foot"><img src="img/logo-h.webp" width="360" height="64" alt="" loading="lazy"><p class="small" id="f-lic" hidden></p><p class="small" id="f-addr" hidden></p></footer>
  </form>
 </div>
 

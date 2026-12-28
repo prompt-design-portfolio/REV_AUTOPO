@@ -1,4 +1,4 @@
-// THE WORDS THAT CHANGE WITH THE HOMEOWNER'S ANSWER
+// THE WORDS: the question and its answers, the offer card, the proof beside each button, and the lines on the form
 //
 // Every line that starts with "TO BE CONFIRMED: " shows only while the page is in preview.
 // When a line is approved, delete "TO BE CONFIRMED: " (keep the quote marks and the comma) and customers see it.
@@ -30,13 +30,14 @@ export default {
   // Read aloud by a screen reader in place of the picture of the opened box.
   boxOpened: "TO BE CONFIRMED: Box opened.",
 
-  // For each answer: the words on its button, then its three keys in order.
+  // For each answer: the words on its button, the line that says it back on the offer card, then its three keys in order.
   //   move     the part of the window that is suggested: open, tilt, lock, glass, seal or grid
   //   promise  comfort, beauty or peace. Each answer uses all three once
   //   line     what is said when the key is earned. It is said whichever part they move, so it must not name one
   answers: {
     drafts: {
       label: "TO BE CONFIRMED: Drafts and cold rooms",
+      back: "TO BE CONFIRMED: You'd start with the drafts. So would we.",
       keys: [
         { move: "seal", promise: "comfort", line: "TO BE CONFIRMED: Sit by the window in January and leave the blanket on the couch." },
         { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: We make it, install it, and stand behind this window for 50 years." },
@@ -45,6 +46,7 @@ export default {
     },
     noise: {
       label: "TO BE CONFIRMED: Noise from outside",
+      back: "TO BE CONFIRMED: You'd start with the noise outside. So would we.",
       keys: [
         { move: "glass", promise: "comfort", line: "TO BE CONFIRMED: Show us your noisiest room, and we'll start there." },
         { move: "seal",  promise: "peace",   line: "TO BE CONFIRMED: Our own crew does the work, so one company answers to you." },
@@ -53,6 +55,7 @@ export default {
     },
     looks: {
       label: "TO BE CONFIRMED: How they look",
+      back: "TO BE CONFIRMED: You'd start with how they look. So would we.",
       keys: [
         { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Made to order for your house, so it looks like it was always there." },
         { move: "open", promise: "comfort", line: "TO BE CONFIRMED: A window you'll want to sit beside, in any season." },
@@ -61,6 +64,7 @@ export default {
     },
     clean: {
       label: "TO BE CONFIRMED: They're hard to clean",
+      back: "TO BE CONFIRMED: You'd start with easier cleaning. So would we.",
       keys: [
         { move: "tilt", promise: "comfort", line: "TO BE CONFIRMED: Window washing from inside the house, with both feet on the floor." },
         { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Clear views, and a house that looks well kept from the street." },
@@ -69,6 +73,7 @@ export default {
     },
     old: {
       label: "TO BE CONFIRMED: They're old or hard to open",
+      back: "TO BE CONFIRMED: You'd start with the old, stuck ones. So would we.",
       keys: [
         { move: "open", promise: "comfort", line: "TO BE CONFIRMED: Fresh air whenever you want it, and no more wrestling with the window." },
         { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: In most cases, our own crew can replace every double-hung window in one day." },
@@ -77,6 +82,7 @@ export default {
     },
     fogged: {
       label: "TO BE CONFIRMED: Fogged or damaged glass",
+      back: "TO BE CONFIRMED: You'd start with the fogged glass. So would we.",
       keys: [
         { move: "glass", promise: "peace",   line: "TO BE CONFIRMED: If this window ever fogs between the panes, it's covered for 50 years." },
         { move: "seal",  promise: "comfort", line: "TO BE CONFIRMED: A clear view again, and a room that holds its warmth." },
@@ -86,11 +92,61 @@ export default {
     // the quiet choice under the six. Its order is also used if the question is not shown
     looking: {
       label: "TO BE CONFIRMED: Just looking",
+      back: "TO BE CONFIRMED: Just looking is fine. It's still yours.",
       keys: [
         { move: "open", promise: "comfort", line: "TO BE CONFIRMED: Cozier in winter, cooler in summer, and less energy to get there." },
         { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Made to order in our own factory, to suit your house." },
         { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: Our own installers, family owned since 1980, and this window covered 50 years." }
       ]
     }
+  },
+
+  // ON THE OFFER CARD, under the offer. Customers see the first line only if the second is approved too,
+  // because 50 years is true of one window and not of everything Thompson Creek sells.
+  card: {
+    once:     "TO BE CONFIRMED: Do it once. Covered for 50 years.",
+    onceNote: "TO BE CONFIRMED: 50-year coverage is for our 7900 double-hung window. Color coating, 15 years."
+  },
+
+  // PROOF, beside every button that claims the offer, and on the form. Anything left empty shows nothing.
+  // Where each fact comes from is in docs/content-sources.md.
+  proof: {
+    reviews: "TO BE CONFIRMED: Over 71,000+ 5-Star Reviews",
+    rating:  "",      // the average, like "4.8". Only with the name of the site it comes from
+    site:    "",      // that site, like "Google"
+    points: [
+      "TO BE CONFIRMED: Family owned since 1980",
+      "TO BE CONFIRMED: Made in our own factory",
+      "TO BE CONFIRMED: Our own installers"
+    ],
+    // Up to three reviews, copied word for word. A review shows only if text, name and source are all filled in.
+    //   about   the answer it fits best (drafts, noise, looks, clean, old or fogged). It then comes first for that answer
+    quotes: [
+      { text: "", name: "", town: "", source: "", about: "" },
+      { text: "", name: "", town: "", source: "", about: "" },
+      { text: "", name: "", town: "", source: "", about: "" }
+    ]
+  },
+
+  // ON THE FORM
+  trust: {
+    lines: [
+      "TO BE CONFIRMED: No payment requested",
+      "TO BE CONFIRMED: No obligation"
+    ],
+    address: "TO BE CONFIRMED: 4200 Parliament Place, Suite 600, Lanham, MD 20706"
+  },
+
+  // RICK, THE FILM AND THE WARRANTY
+  people: {
+    meet:  "TO BE CONFIRMED: Meet us",                   // the button at the top of a phone, during the game. It opens all three
+    back:  "TO BE CONFIRMED: Back to the window",
+    whole: "TO BE CONFIRMED: Hear the whole story"       // after the part of Rick's story that fits the answer
+  },
+
+  // The plain summary at the top of the warranty page. The terms under it are in js/warranty.js and keep their exact words.
+  warranty: {
+    head: "TO BE CONFIRMED: The window and our installation, covered for 50 years",
+    text: "TO BE CONFIRMED: If the glass fogs, the frame cracks, a moving part fails, a screen gives out or a pane gets broken by accident, this window is covered. So is the work our installers did. Color coating is covered for 15 years."
   }
 };

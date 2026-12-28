@@ -10,7 +10,7 @@ const HOW = {
 const START = 'Try 3 things on the window to unlock your gift.';
 
 export function createDock(dock, { onFeature, onControl }) {
-  const say = dock.querySelector('#say'), tiles = dock.querySelector('#tiles'), control = dock.querySelector('#control'), shortcut = dock.querySelector('#shortcut');
+  const say = dock.querySelector('#say'), tiles = dock.querySelector('#tiles'), control = dock.querySelector('#control'), shortcut = dock.querySelector('#shortcut'), cards = dock.querySelector('#cards');
   const tile = f => tiles.querySelector(`[data-f="${f}"]`), all = [...tiles.children];
   let chosen = null, timers = [];
 
@@ -30,7 +30,13 @@ export function createDock(dock, { onFeature, onControl }) {
 
   const api = {
     say,
-    phase(name) { if (name) { dock.dataset.phase = name; api.quiet(); } return dock.dataset.phase; },
+    phase(name) {
+      if (!name) return dock.dataset.phase;
+      dock.dataset.phase = name; api.quiet();
+      // Rick, the film and the warranty come after the window during the game, and before it once the gift is theirs
+      const next = name === 'game' ? control.nextElementSibling : tiles; if (next !== cards && cards.nextElementSibling !== next) next.before(cards);
+      return name;
+    },
     lead(text) { write([text, 'lead']); },
     message(text, more) { write([text, 'big'], more ? [' '] : null, more ? [more, 'more'] : null); },
     ask(f, first) { write([HOW[f], 'strong'], [' '], [first ? message.headStart || START : 'Drag it on the window, or use the slider.']); },

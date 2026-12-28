@@ -41,11 +41,21 @@ function readCaptions(text) {
   }).filter(Boolean);
 }
 
-export function createRick({ stand, pill, talk, dock, settings, ready, onStart, onStop, onFail }) {
-  const q = s => talk.querySelector(s), line = q('.line'), hold = q('.hold'), bar = q('input'), skip = q('.skip'), words = pill.querySelector('span');
+// chapter(): the answer whose part of the story comes first. whole: the words that offer the rest, or nothing
+export function createRick({ stand, talk, dock, settings, ready, chapter, whole, back, onStart, onStop, onFail }) {
+  const q = s => talk.querySelector(s), line = q('.line'), hold = q('.hold'), bar = q('input'), skip = q('.skip'), row = q('.row'), after = q('.after'), home = after.firstElementChild, more = after.lastElementChild;
   const buttons = () => document.querySelectorAll('[data-rick]');
-  let video = null, paint = null, on = false, shown = false, captions = [], tick = 0;
-  q('.who').textContent = settings.label; words.textContent = settings.buttonText;
+  let video = null, paint = null, on = false, shown = false, captions = [], tick = 0, part = null, told = false;
+  q('.who').textContent = settings.label; document.querySelectorAll('.cards [data-rick] span').forEach(s => { s.textContent = settings.buttonText; });
+  home.textContent = back; more.firstElementChild.textContent = whole;
+
+  // the part of the film that is being told: [from, to] in seconds, or nothing for all of it
+  function choose() {
+    const id = chapter(), c = Object.prototype.hasOwnProperty.call(settings.chapters, id) ? settings.chapters[id] : null;
+    const [from, to] = Array.isArray(c) ? c.map(t => seconds(String(t))) : [];
+    return whole && from >= 0 && to > from ? [from, to] : null;
+  }
+  const from = () => (part ? part[0] : 0), to = () => (part ? part[1] : video.duration || 0);
 
   function make() {
     if (video) return;
@@ -53,6 +63,8 @@ export function createRick({ stand, pill, talk, dock, settings, ready, onStart, 
     const canvas = document.createElement('canvas'); stand.append(video, canvas);
     video.addEventListener('playing', () => { if (on) { paint = paint || painter(canvas, video); draw(); } });
     video.addEventListener('ended', () => stop('rick_finished'));
+    video.addEventListener('timeupdate', turn); video.addEventListener('seeked', () => { if (on) draw(); });
+    video.addEventListener('loadedmetadata', () => { if (on && video.currentTime < from()) video.currentTime = from(); });      // not every phone takes a starting point before this
     video.addEventListener('error', () => fail());
     for (const e of ['play', 'pause']) video.addEventListener(e, paintButtons);
     // a hidden page falls silent, and stays paused when the customer comes back
@@ -64,38 +76,49 @@ export function createRick({ stand, pill, talk, dock, settings, ready, onStart, 
   function draw() {
     if (!on || !paint) return;
     cancelAnimationFrame(tick);
-    if (video.readyState > 1) {
+    if (video.readyState > 1 && !video.seeking && video.currentTime > from() - .3) {
       const c = stand.lastElementChild, w = Math.round(Math.min(stand.clientWidth * Math.min(3, devicePixelRatio || 1), video.videoWidth)), h = Math.round(w * video.videoHeight / video.videoWidth / 2);
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       try { paint(); } catch { fail(); return; }
-      if (!shown) { shown = true; stand.classList.add('in'); buttons().forEach(b => b.classList.remove('busy')); words.textContent = settings.buttonText; }
+      if (!shown) { shown = true; stand.classList.add('in'); buttons().forEach(b => b.classList.remove('busy')); }
     }
-    write();
+    write(); turn();
     if (!video.paused) tick = requestAnimationFrame(draw);
   }
   function write() {
     if (!on) return;
-    const t = video.currentTime, now = captions.find(c => t >= c.from && t < c.to), text = shown ? (now ? now.text : '') : 'Loading…';
+    const now = captions.find(c => video.currentTime >= c.from && video.currentTime < c.to), text = shown && !told ? (now ? now.text : '') : told ? '' : 'Loading…';
+    const long = to() - from(), t = Math.max(0, Math.min(long || 0, video.currentTime - from()));
     if (line.textContent !== text) line.textContent = text;
-    if (video.duration && document.activeElement !== bar) bar.value = Math.round(t);
-    if (video.duration) { bar.max = Math.floor(video.duration); bar.style.setProperty('--at', t / video.duration * 100 + '%'); }
+    if (video.duration) { bar.max = Math.floor(long); if (document.activeElement !== bar) bar.value = Math.round(t); bar.style.setProperty('--at', t / long * 100 + '%'); }
     const say = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; if (bar.getAttribute('aria-valuetext') !== say) bar.setAttribute('aria-valuetext', say);
   }
+  // the end of a chapter: the music under the film goes on, so his voice and the picture fade. Back to the gift first, and the rest for whoever wants it
+  function turn() {
+    if (!on || !part || told) return;
+    const left = part[1] - video.currentTime;
+    try { video.volume = Math.max(0, Math.min(1, left / .7, (video.currentTime - part[0]) / .4 + .05)); } catch { /* a phone that keeps its volume to itself */ }
+    if (left > 0) return;
+    told = true; video.pause(); step('rick_finished'); stand.classList.remove('in'); line.textContent = '';
+    talk.style.minHeight = talk.offsetHeight + 'px';      // the panel keeps its size
+    ended(true); home.focus({ preventScroll: true });
+  }
+  function ended(yes) { row.hidden = yes; after.hidden = !yes; dock.classList.toggle('told', yes); if (!yes) talk.style.minHeight = ''; }
   function paintButtons() {
-    buttons().forEach(b => b.setAttribute('aria-pressed', on));
+    document.querySelectorAll('.cards [data-rick]').forEach(b => b.setAttribute('aria-pressed', on));
     hold.dataset.on = !!video && !video.paused; hold.setAttribute('aria-label', video && !video.paused ? 'Pause' : 'Play');
   }
 
   // The page's small sounds follow an iPhone's silent switch. He was asked to speak, so he is heard with the switch on too
   const voice = yes => { try { if (navigator.audioSession) navigator.audioSession.type = yes ? 'playback' : 'ambient'; } catch { /* not every phone has it */ } };
 
-  function start() {          // straight from the tap: phones only allow sound then
-    if (on) return;
-    make(); on = true; shown = false; stand.hidden = false; stand.classList.remove('in'); dock.classList.add('talking');
-    buttons().forEach(b => b.classList.add('busy')); words.textContent = 'Loading…';
-    try { video.currentTime = 0; } catch { /* nothing loaded yet: it begins at the beginning */ }
+  function start(all) {          // straight from the tap: phones only allow sound then
+    if (on && !told) return;
+    make(); on = true; shown = told = false; part = all ? null : choose(); ended(false); stand.hidden = false; stand.classList.remove('in'); dock.classList.add('talking');
+    buttons().forEach(b => b.classList.add('busy'));
+    try { video.currentTime = from(); video.volume = 1; } catch { /* nothing loaded yet: it goes there as soon as it can */ }
     bar.value = 0; video.muted = false; voice(true);
-    play(); paintButtons(); write(); step('rick_played'); onStart();
+    play(); paintButtons(); write(); step(all ? 'rick_whole' : 'rick_played'); onStart();
   }
   function play() {
     const p = video.play();
@@ -107,20 +130,20 @@ export function createRick({ stand, pill, talk, dock, settings, ready, onStart, 
   let leaving = 0;
   function stop(how) {
     if (!on) return;
-    on = false; cancelAnimationFrame(tick); video.pause(); voice(false); if (how) step(how);
-    stand.classList.remove('in'); dock.classList.remove('talking'); line.textContent = '';
+    on = false; cancelAnimationFrame(tick); video.pause(); voice(false); if (how && !told) step(how);
+    stand.classList.remove('in'); dock.classList.remove('talking'); ended(false); line.textContent = '';
     clearTimeout(leaving); leaving = setTimeout(() => { if (!on) stand.hidden = true; }, 350);
-    buttons().forEach(b => b.classList.remove('busy')); words.textContent = settings.buttonText;
-    paintButtons(); onStop(how);
+    buttons().forEach(b => b.classList.remove('busy'));
+    paintButtons(); onStop(told ? '' : how);
   }
 
   hold.addEventListener('click', () => { if (video.paused) play(); else video.pause(); });
   skip.addEventListener('click', () => stop('rick_skipped'));
-  bar.addEventListener('input', () => { if (video && video.duration) { video.currentTime = Math.min(+bar.value, video.duration - .1); write(); } });
+  more.addEventListener('click', () => start(true)); home.addEventListener('click', () => stop());
+  bar.addEventListener('input', () => { if (video && video.duration) { video.currentTime = Math.min(from() + +bar.value, to() - .1); write(); } });
   const api = {
     toggle() { if (on) stop('rick_skipped'); else if (ready()) start(); }, stop,
     get on() { return on; }
   };
-  pill.addEventListener('click', api.toggle);
   return api;
 }

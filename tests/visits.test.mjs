@@ -18,7 +18,8 @@ test('coming back, skipping and changing course', { concurrency: 4 }, async t =>
       const { page, context, close } = await visit({ calm: true }); await openBox(page); await answer(page, 'drafts'); await earn(page);
       await page.close();      // a new tab has no memory of the answer
       const again = await visit({ context }); await again.page.waitForSelector('#ask:visible', { timeout: 15000 });
-      await again.page.click('#ask [data-answer="old"]'); assert.equal(await keys(again.page), 1);
+      await again.page.waitForTimeout(750);
+      await again.page.click('#ask [data-answer="old"]'); await again.page.waitForTimeout(600); assert.equal(await keys(again.page), 1);
       await again.page.waitForSelector('.tile.next[data-f="open"]'); await again.page.click('.tile.next'); await earn(again.page);
       assert.match(await say(again.page), /^Key 2 of 3: Peace of mind/); await close();
     }),
@@ -57,8 +58,8 @@ test('coming back, skipping and changing course', { concurrency: 4 }, async t =>
     t.test('straight to the form from the question', async () => {
       const { page, trouble, close } = await visit({}); await openBox(page); await page.waitForSelector('#ask:visible'); await page.click('#shortcut');
       assert.equal(await shows(page, '#form'), true); assert.equal(await page.inputValue('#f-name'), ''); assert.equal(await page.inputValue('#f-phone'), '');
-      await page.goBack(); await page.waitForTimeout(500);
-      assert.equal(await shows(page, '#sheet'), false); assert.equal(await shows(page, '#ask'), false); assert.equal(await shows(page, '#offer'), true); assert.deepEqual(trouble, []); await close();
+      await page.goBack(); await page.waitForSelector('#sheet', { state: 'hidden', timeout: 2000 });
+      assert.equal(await shows(page, '#ask'), false); assert.equal(await shows(page, '#offer'), true); assert.deepEqual(trouble, []); await close();
     }),
     t.test('start over asks again', async () => {
       const { page, close } = await visit({ calm: true }); await openBox(page); await page.click('#shortcut'); await page.click('#close'); await page.waitForTimeout(400); await page.click('#again');

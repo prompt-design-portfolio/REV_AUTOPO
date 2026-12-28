@@ -19,8 +19,10 @@ decides to replace it.
 
 ## Change the words
 
-Every setting is in one file, `js/config.js`. The question, its answers and the three promises
-are in a second one, `js/copy.js`. Both are changed the same way.
+Every setting is in one file, `js/config.js`. The words are in a second one, `js/copy.js`: the
+question, its answers, the three promises, the offer card, the proof beside each button, and the
+lines on the form. Both are changed the same way. Where each fact about the company comes from is
+listed in `docs/content-sources.md`.
 
 1. Sign in to GitHub and open `tc-309937929a42`, then `js`, then `config.js`.
 2. Choose the pencil (**Edit this file**).
@@ -35,8 +37,8 @@ quotation mark or comma is usually missing. The page then ignores the whole file
 
 - **A mistake in `config.js`** puts the page back in preview, and **no request is sent until it
   is fixed**.
-- **A mistake in `copy.js`** takes away the question and the promises. The rest of the page and
-  the form keep working.
+- **A mistake in `copy.js`** takes away all the words in that file, the question and the promises
+  included. The rest of the page and the form keep working.
 
 To go back, open the file you changed, choose **History**, open the version before yours, copy
 all of it, and paste it over the current one.
@@ -47,11 +49,12 @@ all of it, and paste it over the current one.
 | `consentText` | The sentence above the send button, word for word from legal | Page stays in preview |
 | `offerTerms` | The conditions of the offer. Aim for 20 words, never over 30 | Page stays in preview |
 | `offerExpires` | Last day of the offer, written like `2030-01-31` | Page stays in preview |
+| `drops` | A last day for each mailing, when they end on different days (see "Mail drops") | Every card uses `offerExpires` |
 | `privacyUrl` | Link to the privacy policy | Page stays in preview |
 | `phone` | Shows "Or call us" under the form | Shows nothing |
 | `licenseLine` | Contractor license numbers | Shows nothing |
 | `eventsEndpoint` | Where step counts are sent | Nothing is counted |
-| `rick` | The `Hear from Rick` button. Change `enabled` to `false` to take it away | No button |
+| `rick` | Rick's button, his film, and the part of it that plays first for each answer (`chapters`). Change `enabled` to `false` to take him away | No button |
 | `installVideo` | The film behind `Watch an installation` | No button |
 | `warranty` | The `Our warranty` button. Change it to `false` to take it away | No button |
 | `headStart` | Shows the opened box as a finished first step beside the keys. Change it to `false` to start at zero | |
@@ -83,6 +86,27 @@ said when each key is earned.
 After changing a line, run `node --test tests/` from the main folder if you can. It checks that
 no line is too long, makes a promise we must not make, or pushes the panel out of place.
 
+## The offer card
+
+The card says, in this order: the customer's answer said back in one line, the offer, `Do it once.
+Covered for 50 years.`, the terms with the last day, the green button, and the proof.
+
+- **The offer and the terms are the same for everyone.** Only the first line follows the answer.
+- **`Do it once. Covered for 50 years.` shows only together with `onceNote`**, the line that says
+  for which window it is true. Approve both or neither.
+- **Proof** shows on the card, beside the other claim buttons and on the form. An empty line shows
+  nothing. An average rating shows only with the name of the site it comes from.
+- **Reviews** go in `quotes`, word for word. One shows on the form only if its text, name and source
+  are all filled in. The one that fits the customer's answer comes first.
+
+## Mail drops
+
+When mailings end on different days, give each one a short name and put its last day in `drops`:
+`"spring1": "2030-01-31",`. The links on those cards then need `d=spring1` in them, like
+`?c=ABC123&d=spring1`. A link without a drop, or with one that is not in the list, uses
+`offerExpires`. **Never move a date once the cards are printed.** After the last day only the cards
+from that mailing say the offer has ended.
+
 **After the last day of the offer**, the page skips the gift box and opens on the window
 with `This offer has ended. You can still request a free estimate.` The estimate form keeps
 working, so an old postcard can still bring in a request.
@@ -105,7 +129,16 @@ go down, and a tap goes on at once. `Get my free estimate` still goes straight t
 
 ## Hear from Rick, the installation film and the warranty
 
-- **Rick** tells the whole company story, 3 minutes 34 seconds. It starts at his first word,
+**When they show.** All three are there from the first key on. On a phone one button at the top,
+`Meet us`, opens them in the place of the tiles, and the keys stay. On a tablet or a computer they
+stand in the panel. They come back beside the claim button after the unlock and, larger, after the
+form. Until `meet` in `js/copy.js` is approved, that button is Rick's, as it was in version 1.
+
+- **Rick starts with the part that fits the answer**, 30 to 40 seconds, then the way back to the
+  window and `Hear the whole story`. The parts are in `chapters` in `js/config.js`: where each one
+  begins and ends in the film. An answer that is left out there gets the whole film at once, and so
+  does everybody until `whole` in `js/copy.js` is approved.
+- **The whole film** tells the company story in 3 minutes 34 seconds. It starts at his first word,
   so the title card before it is left out. He stands in the room when he is on camera. The
   old photographs and the factory film show on a screen in the same place. The original film
   has four shots from a second camera at his side, where he looks past the customer. While he
@@ -120,15 +153,14 @@ go down, and a tap goes on at once. `Get my free estimate` still goes straight t
   the words over them are in `js/install.js`. At the end the first and the last moment of
   the film lie over each other, and a round handle compares the two.
 - **The warranty page** is about one window only, the 7900 double-hung with the 50-year
-  warranty. Its words are in `js/warranty.js` and come from the Warranty Quick Reference
-  and the Buyer Protection Guarantee. If a term changes, change it there.
+  warranty. It opens with a plain summary, whose two lines are in `js/copy.js` and show only
+  together. The terms under it are in `js/warranty.js` and come word for word from the Warranty
+  Quick Reference and the Buyer Protection Guarantee. If a term changes, change it there.
+  `What is not covered`, `How to claim or transfer` and the guarantee open with a tap.
 
 **What to look at once step counts are on:** compare the visits that have `rick_played` with
 the ones that do not, and see which of the two reach `form_sent` more often. That tells you
 whether hearing from Rick helps people ask for an estimate.
-
-During the game only Rick's button shows, at the top right. While he talks, the same button stops him. All three show once the gift is unlocked, and
-again, larger, after the form.
 
 ## Version B of the postcard
 
@@ -171,8 +203,8 @@ who opens it sees the `Preview` bar.
   does the privacy policy cover step counts that carry a card's code?
 - [ ] 5. **Final approval of the wording** on the page and the card from marketing or legal,
   `gift`, `This one's on us` and `Something didn't load. Please try again.` included.
-- [ ] 6. **License line and phone number.**
-- [ ] 7. **The lines in `js/copy.js`**: the question, the answers and the three promises.
+- [ ] 6. **License line and phone number**, with a license number for every state that is mailed.
+- [ ] 7. **The lines in `js/copy.js`**, each compared with its page in `docs/content-sources.md`.
 - [ ] 8. **Real window dimensions** for the 3D window. Until then it is drawn by eye.
 - [ ] 9. **The Thompson Creek web address and short link**, before any code is printed.
 - [ ] 10. **New QR codes on both sides of the card.** The ones on the current artwork are
@@ -202,7 +234,8 @@ who opens it sees the `Preview` bar.
 - Step counts arrive as JSON text sent with `sendBeacon`: `step`, `code`, `visit` (a random
   number), `time` and `variant` (`a` or `b`). Never a name or phone number. The steps are
   `arrived`, `opened`, `key1`, `key2`, `key3`, `unlocked`, `form_opened`, `form_sent`,
-  `skipped_to_form`, `no_3d`, `rick_played`, `rick_finished`, `rick_skipped`,
+  `skipped_to_form`, `no_3d`, `people_opened`, `rick_played`, `rick_finished`, `rick_skipped`,
+  `rick_whole`,
   `install_opened`, `install_finished` and `warranty_opened`.
 
 ## Move the page

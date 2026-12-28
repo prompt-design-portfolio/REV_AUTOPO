@@ -1,6 +1,8 @@
 // The estimate form. Opens in place, in the same instant as the tap, so an iPhone brings up its keyboard.
 // It sends only when every live setting is filled in. Otherwise it is a preview and sends nothing.
-import { settings, code } from './state.js';
+import { settings, code, copy, line } from './state.js';
+import { message } from './message.js';
+import { proof, reviewsFor, ticks } from './proof.js';
 import { step } from './events.js';
 
 // no area code starts with 0 or 1, so a 1 in front is always the country's
@@ -21,6 +23,10 @@ export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
   fill('f-terms', settings.ended ? '' : [settings.terms, settings.endsLine].filter(Boolean).join(' '));
   fill('f-consent', settings.consent);
   fill('f-lic', settings.licence);
+  // beside the green button: what it does not cost them, and who they are dealing with
+  const trust = copy.trust || {}, put = (id, ...parts) => { const el = $(id), there = parts.filter(Boolean); el.hidden = !there.length; el.replaceChildren(...there); };
+  fill('f-addr', line(trust.address));
+  put('f-trust', ticks((Array.isArray(trust.lines) ? trust.lines : []).map(line).filter(Boolean), 'ticks'));
   if (settings.privacy) {
     const a = document.createElement('a'); a.href = settings.privacy; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Privacy policy';
     $('f-consent').append(' ', a); $('f-consent').hidden = false;
@@ -111,7 +117,7 @@ export function createForm({ sheet, onOpen, onClose, onEnd, announce, buzz }) {
   function open() {          // everything up to focus() must stay inside the tap
     if (isOpen) return;
     isOpen = true; mark++; tap = last;
-    sheet.classList.remove('leaving'); sheet.hidden = false; form.scrollTop = 0;
+    sheet.classList.remove('leaving'); sheet.hidden = false; form.scrollTop = 0; put('f-proof', proof(), ...reviewsFor(message.answer));
     (name.value.trim() && !complete(phone.value) ? phone : name).focus({ preventScroll: true });
     fit(); hold(); step('form_opened'); onOpen();
   }

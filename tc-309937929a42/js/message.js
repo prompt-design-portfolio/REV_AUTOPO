@@ -36,6 +36,8 @@ export const message = {
     const key = plan(given || QUIET).find(k => k.promise === promise);
     return { name: line((copy.promises || {})[promise]), line: key ? line(key.line) : '' };
   },
+  // their answer, said back on the offer card
+  get back() { return given ? line(all[given].back) : ''; },
   headStart: settings.headStart ? line(copy.headStart) : '',
   boxOpened: settings.headStart ? line(copy.boxOpened) : ''
 };

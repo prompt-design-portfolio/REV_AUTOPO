@@ -1,6 +1,6 @@
 // The whole visit, from the box to the thank-you. Each part of the screen has its own file;
 // this one decides what happens next.
-import { progress, remember, forget, settings, unconfirmed, versionB } from './state.js';
+import { progress, remember, forget, settings, unconfirmed, versionB, copy, line } from './state.js';
 import { message, question } from './message.js';
 import { step, recount } from './events.js';
 import { createShow } from './show.js';
@@ -10,6 +10,8 @@ import { createDock } from './dock.js';
 import { createQuestion } from './question.js';
 import { createHands } from './hands.js';
 import { createRick } from './rick.js';
+import { createPeople } from './people.js';
+import { proof } from './proof.js';
 import { createUnlock } from './unlock.js';
 import { createForm } from './form.js';
 
@@ -41,15 +43,23 @@ if (!settings.live) {
   // on a narrow phone it takes two lines, and everything below makes room for both
   new ResizeObserver(() => root.style.setProperty('--banner', bar.offsetHeight - parseFloat(getComputedStyle(bar).paddingTop) + 6 + 'px')).observe(bar);
 }
-if (settings.licence) { $('fine').textContent = settings.licence; $('fine').hidden = false; }
-{ const t = settings.ended ? '' : [settings.terms, settings.endsLine].filter(Boolean).join(' '); $('r-terms').textContent = t; $('r-terms').hidden = !t; }
+$('fine').textContent = settings.licence;
+{
+  const put = (id, text) => { $(id).textContent = text; $(id).hidden = !text; }, card = copy.card || {}, note = line(card.onceNote);
+  // "50 years" is on the card only together with the line that says for which window
+  if (note) put('r-once', line(card.once));
+  put('r-note', $('r-once').textContent && note);
+  $('r-terms').textContent = settings.terms; $('r-ends').textContent = settings.endsLine;
+  $('r-small').hidden = !(settings.terms || settings.endsLine || $('r-note').textContent);
+  const facts = [proof(), proof()]; if (facts[0]) { $('later').before(facts[0]); $('claim2').before(facts[1]); }
+}
 
 /* ---- the parts ---- */
 const dockEl = $('dock'), reward = $('reward'), app = $('app'), scene = $('scene');
 const show = createShow({ canvas: $('view'), scene, root, reduced, debug: test });
 const lock = createLock($('rail'), $('fx'), reduced, settings.headStart, message.boxOpened);
 const dock = createDock(dockEl, { onFeature, onControl: (f, v) => hands.set(v) });
-const hands = createHands({ scene, show, onMove: (f, v) => dock.set(f, v), onDone, onTap: onFeature });
+const hands = createHands({ scene, show, onMove: (f, v) => { people.close(); dock.set(f, v); }, onDone, onTap: onFeature });
 const tag = question && createQuestion({ box: $('ask'), question, reduced, onAnswer: answered });
 const labels = createLabels($('labels'), () => { const i = windowSpace(); return { top: i.top, left: i.left, right: innerWidth - i.right, bottom: innerHeight - i.bottom }; });
 const unlock = createUnlock({ dock: dockEl, lock, fx: $('fx'), reward, card: $('card'), shine: $('shine'), show, audio, buzz, reduced });
@@ -119,7 +129,7 @@ function toWindow() {
 
 // put the panel in the state that fits what has been earned
 function settle() {
-  phase = restPhase(); raised = true; $('tiles').classList.remove('wait');
+  phase = restPhase(); raised = true; $('tiles').classList.remove('wait'); people.close();
   if (phase === 'game' && message.due) { phase = 'ask'; lock.show(progress.keys.length); $('again').hidden = true; ask(); return; }
   dock.phase(phase);
   lock.show(progress.unlocked ? 3 : progress.keys.length);
@@ -211,7 +221,7 @@ function skipOpen() {
 /* playing with a feature: choosing it brings that part up close, and moving it all the way earns its key */
 function onFeature(f) {
   if (!['game', 'explore', 'done', 'ended'].includes(phase) || (hands.part === f && !hands.done) || stray()) return;
-  audio.play('tap'); if (rick) rick.stop('rick_skipped');
+  audio.play('tap'); if (rick) rick.stop('rick_skipped'); people.close();
   begin(f); fitScene();
 }
 function begin(f, first) {
@@ -259,11 +269,12 @@ async function pay(f, at) {
 /* the unlock */
 let act = null, ready = false;
 function startUnlock() {
-  if (rick) rick.stop(); hands.stop(); dock.leave();
+  if (rick) rick.stop(); people.close(); hands.stop(); dock.leave();
+  $('r-back').textContent = message.back; $('r-back').hidden = !message.back;
   phase = 'unlocking'; ready = false; night = true; labels.clear(); root.classList.add('lights-down');
   dock.phase('unlocking'); fitScene(); step('unlocked');
   act = unlock.run({
-    onReadable() { announce(['Gift unlocked.', OFFER + '.', $('r-terms').textContent].join(' ')); },
+    onReadable() { announce(['Gift unlocked.', message.back, OFFER + '.', ...['r-once', 'r-terms', 'r-ends', 'r-note'].map(id => $(id).textContent)].filter(Boolean).join(' ')); },
     onReady() {
       if (phase !== 'unlocking') return;
       phase = 'reward'; dock.phase('reward'); ready = true; act = null;
@@ -335,16 +346,18 @@ function formEnded(how) {
   $('say').focus({ preventScroll: true });
 }
 
-/* Rick, the installation film and the warranty: beside the window, and offered again once the request is in */
+/* Rick, the installation film and the warranty: during the game, beside the window after it, and offered again once the request is in */
+const words = copy.people || {}, explore = 'Keep exploring the window';
 if (settings.rick) {
   rick = createRick({
-    stand: $('rick'), pill: $('pill'), talk: $('talk'), dock: dockEl, settings: settings.rick, ready: () => ['game', 'explore', 'done', 'ended'].includes(phase),
+    stand: $('rick'), talk: $('talk'), dock: dockEl, settings: settings.rick, chapter: () => message.answer || 'looking', whole: line(words.whole), back: line(words.back) || explore, ready: () => ['game', 'explore', 'done', 'ended'].includes(phase),
     onStart() {
-      audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); fitScene();
+      people.close(); people.talking(true); audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); fitScene();
       requestAnimationFrame(() => { fitScene(); $('talk').querySelector('.skip').focus({ preventScroll: true }); });
     },
     // the panel goes back to what it said before; the keys earned so far are still there
-    onStop(how) {
+    onStop() {
+      people.talking(false);
       if (!['game', 'explore', 'done', 'ended'].includes(phase)) return;
       const here = $('talk').contains(document.activeElement) || document.activeElement === document.body;
       settle(); fitScene(); if (here && !form.isOpen && !(more && more.isOpen)) ($('pill').offsetParent ? $('pill') : document.querySelector('.cards [data-rick]')).focus({ preventScroll: true });
@@ -353,25 +366,33 @@ if (settings.rick) {
   });
 } else root.classList.add('no-rick');
 root.classList.toggle('no-film', !settings.installVideo); root.classList.toggle('no-terms', !settings.warranty);
+const people = createPeople({
+  dock: dockEl, pill: $('pill'), back: $('back'), words: { meet: line(words.meet), back: line(words.back), explore, rick: settings.rick ? settings.rick.buttonText : '' },
+  rick: () => rick, onRick() { if (rick) rick.toggle(); }, onOpen() { audio.play('tap'); step('people_opened'); }
+});
+root.classList.toggle('meets', !!line(words.meet));
 
 let more = null;
 const morePages = () => import('./more.js').then(m => (more = more || m.createMore({
   after: $('sheet'), play: (cue, options) => audio.play(cue, options),
   onOpen() { if (rick) rick.stop('rick_skipped'); app.inert = true; app.classList.add('back'); const mine = tapped; setTimeout(() => { if (more.isOpen && mine === tapped) show.pause(); }, 350); },
-  onClose() { backToWindow(); if (from) from.focus({ preventScroll: true }); },
-  onClaim() { cameFrom = $('claim2'); form.open(); }
+  onClose() { backToWindow(); if (from) (from.offsetParent ? from : $('pill')).focus({ preventScroll: true }); },
+  onClaim() { if (phase === 'game') step('skipped_to_form'); cameFrom = $('claim2'); form.open(); }
 })));
 let from = null;
 $('cards').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || form.isOpen) return;
   from = b; audio.play('tap');
   if (b.dataset.rick !== undefined) { if (rick) rick.toggle(); return; }
-  morePages().then(() => { if (!form.isOpen && ['explore', 'done', 'ended'].includes(phase)) more.open(b.dataset.more, phase === 'done' ? '' : $('claim2').textContent); }).catch(() => { b.hidden = true; });
+  morePages().then(() => {
+    if (form.isOpen || !['game', 'explore', 'done', 'ended'].includes(phase)) return;
+    more.open(b.dataset.more, phase === 'done' ? '' : phase === 'explore' ? 'Claim my gift' : 'Get my free estimate'); people.close();      // nothing is claimed before it is unlocked
+  }).catch(() => { b.hidden = true; });
 });
 
 /* start over */
 $('again').addEventListener('click', () => {
-  if (rick) rick.stop(); hands.stop(); forget(); message.answer = ''; untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
+  if (rick) rick.stop(); people.close(); hands.stop(); forget(); message.answer = ''; untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
   labels.clear(); dock.leave(); dock.tried([]); lock.show(0);
   dock.phase('off'); phase = 'gift'; $('again').hidden = true;
   root.classList.remove('on-window', 'opening', 'tapped'); root.dataset.screen = 'gift'; $('open').classList.remove('down');
@@ -392,7 +413,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (form.isOpen) form.close(); else if (more && more.isOpen) more.close(); else if (rick && rick.on) rick.stop('rick_skipped'); else if (phase === 'reward') keepExploring(); else if (phase === 'opening') skipOpen(); else if (goOn) goOn(); else if (act) act.skip();
+    if (form.isOpen) form.close(); else if (more && more.isOpen) more.close(); else if (rick && rick.on) rick.stop('rick_skipped'); else if (people.open) people.close(true); else if (phase === 'reward') keepExploring(); else if (phase === 'opening') skipOpen(); else if (goOn) goOn(); else if (act) act.skip();
     return;
   }
   if (e.key !== 'Tab') return;

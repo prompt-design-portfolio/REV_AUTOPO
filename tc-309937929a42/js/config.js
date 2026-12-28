@@ -23,24 +23,30 @@ export default {
   eventsEndpoint: "",
 
   // Thompson Creek's phone number, the way it should be read. Shown under the form as "Or call us".
-  phone: "",
+  phone: "TO BE CONFIRMED: (301) 450-6862",
 
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
-  offerTerms: "",
+  offerTerms: "TO BE CONFIRMED: Minimum of four windows. New customers only. Cannot be combined with other discounts.",
 
   // The last day of the offer, written year-month-day, like this: 2030-01-31
   // After that day the offer disappears by itself and the form keeps working.
   offerExpires: "",
+
+  // MAIL DROPS, when mailings end on different days. A card whose link has &d=spring1 in it shows the date beside spring1.
+  // One line for each drop, like this:   "spring1": "2030-01-31",
+  // A link with no drop, or one that is not listed here, uses offerExpires above. Never move a date once cards are printed.
+  drops: {
+  },
 
   // The sentence directly above the button that sends the form.
   // It must come from Thompson Creek's legal team, word for word.
   consentText: "",
 
   // Contractor license numbers, as they must appear in advertising.
-  licenseLine: "",
+  licenseLine: "TO BE CONFIRMED: MHIC # 125294",
 
   // The full web address of Thompson Creek's privacy policy.
-  privacyUrl: "",
+  privacyUrl: "TO BE CONFIRMED: https://www.thompsoncreek.com/privacy-policy-for-thompson-creek-window-company/",
 
   // Opening the box shows as a finished first step beside the three keys.
   // Change to false (no quote marks) to start at zero, for a test.
@@ -52,9 +58,20 @@ export default {
   rick: {
     enabled: true,
     label: "Rick Wuest, President",
-    buttonText: "Hear from Rick",
+    buttonText: "TO BE CONFIRMED: Meet Rick, our owner",      // until that is approved, customers see "Hear from Rick"
     clip: "video/rick-story.mp4",
-    captions: "video/rick-story.vtt"
+    captions: "video/rick-story.vtt",
+    // The part of his story that plays first for each answer: where it begins and ends in the film, minutes:seconds.
+    // After it he offers the whole story. An answer that is left out here gets the whole story at once.
+    chapters: {
+      drafts:  ["1:26.2", "2:04.5"],     // the cold winter day
+      noise:   ["0:00.1", "0:30.5"],     // the family
+      looks:   ["2:22.0", "2:54.2"],     // what homeowners want, and what lasts
+      clean:   ["0:00.1", "0:30.5"],
+      old:     ["2:46.0", "3:26.0"],     // built to last
+      fogged:  ["2:46.0", "3:26.0"],
+      looking: ["0:00.1", "0:30.5"]
+    }
   },
 
   // The film of an installation. Leave empty to take its button away.
