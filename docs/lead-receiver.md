@@ -1,12 +1,12 @@
 # The lead receiver: what Thompson Creek IT needs to build
 
-The gift page sends one request for each homeowner who asks for an estimate. This page says what arrives, what has to be answered, and what should happen next. The page has no server of its own: **until there is a receiver, no lead can come in.**
+The gift page sends one request for each homeowner who asks for an estimate. This page says what arrives, what has to be answered, and what should happen next. The page has no server of its own: **until there is a receiver, no lead can come in.** To begin with email, there is a small script in [`docs/email-receiver`](email-receiver/README.md).
 
 ## In short
 
 1. Accept one JSON `POST` from the customer's browser.
 2. Store it, then answer with any status from 200 to 299 **within 15 seconds**.
-3. Alert an appointment setter at once. The target is a first call **within 5 minutes** during calling hours.
+3. Alert an appointment setter at once. The target is a first call **within 5 minutes** during calling hours. The page promises 10 (`callPromise`).
 4. Record when the first call was made.
 
 Put the address of the receiver in `leadEndpoint` in `js/config.js`.
@@ -33,16 +33,18 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "variant": "a",
   "drop": "spring1",
   "visit": "0b9f7c1e-8f0e-4a53-9d53-5a3f1f6f2c11",
-  "pageVersion": "2.3",
+  "pageVersion": "2.4",
   "secondsOnPage": 96,
   "consentText": "The exact sentence that was above the button.",
-  "offer": "Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Offer ends January 31, 2030.",
+  "offer": "Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it.",
   "offerTerms": "Price for our 7900 double-hung window. Minimum of four windows. 15 years at 10.99% APR. No prepayment penalty. $15.90 a month is for one window: 180 payments, nothing down, with approved credit. Four windows are $63.61 a month.",
+  "honorThrough": "2030-02-14",
+  "callPromise": "We'll call you in the morning.",
   "suspect": [],
   "brief": [
     "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Grid. Looked at Rick's story and the warranty.",
-    "Call: morning. From: Postcard, mailing spring1, card TEST.",
-    "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Offer ends January 31, 2030. Price for our 7900 double-hung window. Minimum of four windows.",
+    "Call: morning. From: Postcard, mailing spring1, card TEST. They were told: \"We'll call you in the morning.\"",
+    "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it. Price for our 7900 double-hung window. Minimum of four windows. Honor it through February 14, 2030.",
     "Open with: \"You said drafts come first. Which room is the coldest?\""
   ]
 }
@@ -66,8 +68,10 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
 | `pageVersion` | The version of the page that sent it | No |
 | `secondsOnPage` | From arriving to sending | No |
 | `consentText` | **The exact consent sentence that was on the screen.** Keep it with the lead | No |
-| `offer` | **The offer that was on the screen**, with its last day. If the page shows prices, both are in it. This is the offer to honor, together with `offerTerms`. After the last day it says `None. The offer had ended.` | No |
+| `offer` | **The offer that was on the screen**, with its time limit. If the page shows prices, both are in it. This is the offer to honor, together with `offerTerms`. After the last day it says `None. The offer had ended.` | No |
 | `offerTerms` | The conditions that were on the form, for which window the price is, and the terms of the monthly price. Read them out with the price | After the last day |
+| `honorThrough` | The last day to honor the offer, when it is good for a number of days after somebody claims it (`offerDays` in `js/config.js`). The page itself shows no date | When the offer has one last day for everybody |
+| `callPromise` | **What the page told them about the call**, by the hour and the time they picked | Yes |
 | `suspect` | Reasons this may be a robot: `hidden field`, `too fast`. Empty for nearly everyone | Yes, `[]` |
 | `brief` | Three or four plain lines for the caller | No |
 

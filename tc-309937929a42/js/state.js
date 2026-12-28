@@ -55,10 +55,12 @@ export const channel = CHANNELS.includes(clean('ch')) ? clean('ch') : code ? 'ma
 // a card shows the end date of its own mailing. A mailing that is not listed, or not approved yet, uses the general one
 const drops = new Map(Object.entries(config.drops || {})), general = lastDay(approved(config.offerExpires));
 const ends = lastDay(approved(drops.get(drop))) || general;
-const live = !!(approved(config.leadEndpoint) && approved(config.consentText) && approved(config.offerTerms) && general && approved(config.privacyUrl));
+// without a date the offer is good for a number of days after it is claimed. That is a limit only once it is said on the page
+const days = Number.isInteger(config.offerDays) && config.offerDays > 0 ? config.offerDays : 0, limit = copy.limit || {};
+const live = !!(approved(config.leadEndpoint) && approved(config.consentText) && approved(config.offerTerms) && (general || (days && approved(limit.line))) && approved(config.privacyUrl));
 // what may be shown: approved lines always, and in preview the ones still to be confirmed as well
 export const line = v => (live ? approved(v) : words(v).replace(MARK, '').trim());
-const shownEnd = lastDay(line(drops.get(drop))) || lastDay(line(config.offerExpires));
+const shownEnd = lastDay(line(drops.get(drop))) || lastDay(line(config.offerExpires)), forDays = !shownEnd && !ends && days && line(limit.line) ? days : 0;
 
 // The gift as a price: both amounts, the words that explain them and the line that says for which window, or nothing at all
 const priceWords = copy.price || {}, amount = v => { const n = +line(String(v ?? '')).replace(/[$,\s]/g, ''); return n > 0 && isFinite(n) ? Math.round(n) : 0; }, dollars = n => '$' + n.toLocaleString('en-US');
@@ -82,10 +84,11 @@ export const over = () => !!ends && Date.now() > ends.getTime();
 
 export const settings = {
   price: priced(),
-  live, leadEndpoint: approved(config.leadEndpoint), eventsEndpoint: approved(config.eventsEndpoint), phone: line(config.phone), callPromise: line(config.callPromise), scheduleUrl: line(config.scheduleUrl),
+  live, leadEndpoint: approved(config.leadEndpoint), eventsEndpoint: approved(config.eventsEndpoint), phone: line(config.phone), call: { promise: line(config.callPromise), hours: config.callHours, later: line((copy.call || {}).later), picked: line((copy.call || {}).picked) }, scheduleUrl: line(config.scheduleUrl),
   labels: Object.fromEntries(Object.entries(config.labels || {}).map(([k, v]) => [k, line(v)])), version: words(config.pageVersion),
   terms: line(config.offerTerms), consent: line(config.consentText), licence: line(config.licenseLine), privacy: line(config.privacyUrl),
-  endsLine: shownEnd ? `Offer ends ${shownEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : '',
+  endsLine: shownEnd ? `Offer ends ${shownEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : forDays ? line(limit.line).replace('{days}', forDays) : '',
+  days: forDays, claimed: forDays ? line(limit.claimed).replace('{days}', forDays) : '',
   ended: over(),
   headStart: config.headStart !== false,
   // the extras beside the window. Each is there only if its setting is

@@ -5,7 +5,7 @@
 // If your sentence has a double quote mark in it, use a single one ' instead.
 //
 // THE FORM GOES LIVE BY ITSELF once all five of these are filled in:
-//   leadEndpoint, consentText, offerTerms, offerExpires, privacyUrl
+//   leadEndpoint, consentText, offerTerms, a time limit (offerDays or offerExpires), privacyUrl
 // Until then the page says "Preview" at the top and nothing anyone types is sent anywhere.
 //
 // Any line may start with "TO BE CONFIRMED: ". Such a line shows only in preview, without those words, and it counts
@@ -16,6 +16,7 @@
 export default {
 
   // Where estimate requests go. A web address supplied by whoever receives the leads.
+  // To get them by email first, follow docs/email-receiver/README.md. Never type an email address here: this file is public.
   leadEndpoint: "",
 
   // Where step counts go (how many people opened the box, earned a key, and so on).
@@ -23,11 +24,25 @@ export default {
   eventsEndpoint: "",
 
   // Thompson Creek's phone number, the way it should be read. Shown under the form as "Or call us".
-  phone: "TO BE CONFIRMED: (301) 450-6862",
+  phone: "(240) 981-5701",
 
-  // When somebody will call, in one short sentence, like: "We call within one business hour."
-  // Shown under the form and on the thank-you screen. Leave it empty until the callers can keep it every time.
-  callPromise: "",
+  // When somebody will call, in one short sentence. Shown under the form and on the thank-you screen.
+  // Leave it empty if the callers cannot keep it every time.
+  callPromise: "We'll call you within 10 minutes.",
+
+  // WHEN SOMEBODY ANSWERS, in Eastern time on the 24-hour clock. The promise above is made only during these hours.
+  // Outside them the page says when they open again (the words are under "call" in js/copy.js).
+  // A day that is left out is closed. Put holidays in closed, like this: closed: ["2030-12-25", "2031-01-01"]
+  callHours: {
+    mon: ["8:00", "19:00"],
+    tue: ["8:00", "19:00"],
+    wed: ["8:00", "19:00"],
+    thu: ["8:00", "19:00"],
+    fri: ["8:00", "19:00"],
+    sat: ["8:00", "17:00"],
+    sun: ["9:00", "17:00"],
+    closed: []
+  },
 
   // The full web address of a page where people pick a time themselves. It adds a link under the form. Leave empty for none.
   scheduleUrl: "",
@@ -40,7 +55,7 @@ export default {
   },
 
   // The version of this page. It goes along with every request. Raise it with each change that is published.
-  pageVersion: "2.3",
+  pageVersion: "2.4",
 
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
   offerTerms: "Minimum of four windows.",
@@ -59,13 +74,17 @@ export default {
   // The words are under "monthly" in js/copy.js. To take the monthly price away, change this to financing: null
   financing: { years: 15, apr: 10.99, windows: 4 },
 
-  // The last day of the offer, written year-month-day, like this: 2030-01-31
+  // THE TIME LIMIT, without a date: for how many days the offer is good after somebody claims it.
+  // Their request says the last day to honor it. The words are under "limit" in js/copy.js.
+  offerDays: 30,
+
+  // Or one last day for everybody, written year-month-day, like this: 2030-01-31. It then takes the place of offerDays.
   // After that day the offer disappears by itself and the form keeps working.
   offerExpires: "",
 
   // MAIL DROPS, when mailings end on different days. A card whose link has &d=spring1 in it shows the date beside spring1.
   // One line for each drop, like this:   "spring1": "2030-01-31",
-  // A link with no drop, or one that is not listed here, uses offerExpires above. Never move a date once cards are printed.
+  // A link with no drop, or one that is not listed here, uses offerExpires or offerDays above. Never move a date once cards are printed.
   drops: {
   },
 

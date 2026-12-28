@@ -133,7 +133,7 @@ who opens it sees the `Preview` bar.
 - [ ] 1. **Where estimate requests go.** It must accept a request from a public web page
   without a secret key, answer yes or no, and filter out junk itself.
 - [ ] 2. **Where step counts go**, or a decision to leave them off.
-- [ ] 3. **Offer terms and the expiry date.** The same words on the page
+- [ ] 3. **Offer terms and the time limit** (30 days after somebody claims it, no date). The same words on the page
   and the card.
 - [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek's
   legal team. Ask them two more things: does the form need a tick box (it has none now), and

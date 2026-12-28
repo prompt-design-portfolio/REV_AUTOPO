@@ -50,11 +50,13 @@ all of it, and paste it over the current one.
 | `offerTerms` | The conditions of the offer. Aim for 20 words, never over 30 | Page stays in preview |
 | `price` | The regular price of a window and the price the gift brings it down to (see "The gift as a price") | The offer is `Half price per window`, without an amount |
 | `financing` | The plan behind the monthly price: years, rate and the smallest order (see "The gift as a price") | No monthly price |
-| `offerExpires` | Last day of the offer, written like `2030-01-31` | Page stays in preview |
-| `drops` | A last day for each mailing, when they end on different days (see "Mail drops") | Every card uses `offerExpires` |
+| `offerDays` | For how many days the offer is good after somebody claims it. No date shows on the page, and the request says the last day to honor it. The words are under `limit` in `js/copy.js` | Needs `offerExpires` instead, or the page stays in preview |
+| `offerExpires` | One last day for everybody, written like `2030-01-31`. It takes the place of `offerDays` | `offerDays` counts |
+| `drops` | A last day for each mailing, when they end on different days (see "Mail drops") | Every card uses `offerExpires` or `offerDays` |
 | `privacyUrl` | Link to the privacy policy | Page stays in preview |
 | `phone` | Shows "Or call us" under the form and on the thank-you screen | Shows nothing |
-| `callPromise` | When somebody will call, in one short sentence. Fill it in only once the callers can keep it every time | Shows nothing |
+| `callPromise` | When somebody will call, in one short sentence. Shown only while the phones are open | Shows nothing |
+| `callHours` | When the phones are open, in Eastern time, and the holidays. Outside them the page says when you open again. Somebody who picked a time is told that time instead | The promise shows at every hour |
 | `scheduleUrl` | A page where people pick a time themselves. Adds `Pick a time instead` under the form | Shows nothing |
 | `labels` | The names of the three fields on the form | The usual names |
 | `pageVersion` | Goes along with every request. Raise it with each change you publish | Sent empty |
@@ -156,7 +158,7 @@ nothing was sent.
 When mailings end on different days, give each one a short name and put its last day in `drops`:
 `"spring1": "2030-01-31",`. The links on those cards then need `d=spring1` in them, like
 `?c=ABC123&d=spring1`. A link without a drop, or with one that is not in the list, uses
-`offerExpires`. **Never move a date once the cards are printed.** After the last day only the cards
+`offerExpires` or `offerDays`. **Never move a date once the cards are printed.** After the last day only the cards
 from that mailing say the offer has ended.
 
 **After the last day of the offer**, the page skips the gift box and opens on the window
@@ -248,10 +250,10 @@ who opens it sees the `Preview` bar.
 - [ ] 1. **Where estimate requests go.** It must accept a request from a public web page
   without a secret key, answer yes or no, and filter out junk itself.
 - [ ] 2. **Where step counts go**, or a decision to leave them off.
-- [ ] 3. **The last day of the offer, and the two lines about the monthly price** in
+- [ ] 3. **The two lines about the time limit and the two about the monthly price** in
   `js/copy.js`: is 10.99% the APR with any lender fee counted, and is it nothing down? The
-  price, the window and the minimum of four are confirmed. The same words on the page and
-  the card.
+  price, the window, the minimum of four and the 30 days are confirmed. The same words on
+  the page and the card.
 - [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek's
   legal team. Ask them two more things: does the form need a tick box (it has none now), and
   does the privacy policy cover step counts that carry a card's code, and a request that
@@ -265,8 +267,8 @@ who opens it sees the `Preview` bar.
 - [ ] 10. **New QR codes on both sides of the card.** The ones on the current artwork are
   for testing only.
 - [ ] 11. **New box and window pictures for the card**, so it matches the finished page.
-- [ ] 12. **Who calls, and how fast.** The request says which offer the person saw (`offer`). Fill in
-  `callPromise` only when the callers can keep it.
+- [ ] 12. **Who calls, and how fast.** The page promises 10 minutes during `callHours`. Check
+  those hours, and put the holidays in `closed`.
 - [ ] 13. **Tests on your own phone and one Android phone**, Rick's sound included.
 - [ ] 14. **Rick's captions: not yet checked by a person.** Someone should watch the film
   once and read along in `video/rick-story.vtt`. Three places to listen closely: `they'd buy

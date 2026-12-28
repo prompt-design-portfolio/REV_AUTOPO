@@ -9,7 +9,7 @@ const copy = (await load('js/copy.js')).default, plain = s => s.replace(/^TO BE 
 test('going live', { concurrency: 4 }, async t => {
   await Promise.all([
     // each of the five on its own, and every way someone might type the marker
-    ...[...Object.keys(LIVE).filter(k => k !== 'price').map(k => [k, `TO BE CONFIRMED: ${LIVE[k]}`]), ...['TO BE CONFIRMED', 'to be confirmed by legal', 'TO BE CONFIRMED - draft', 'TO BE CONFIRMED : draft', '"TO BE CONFIRMED: draft"', '[To be confirmed] draft', 'Draft, to be confirmed'].map(v => ['consentText', v])].map(([k, v]) =>
+    ...[...['leadEndpoint', 'consentText', 'offerTerms', 'offerExpires', 'privacyUrl'].map(k => [k, `TO BE CONFIRMED: ${LIVE[k]}`]), ...['TO BE CONFIRMED', 'to be confirmed by legal', 'TO BE CONFIRMED - draft', 'TO BE CONFIRMED : draft', '"TO BE CONFIRMED: draft"', '[To be confirmed] draft', 'Draft, to be confirmed'].map(v => ['consentText', v])].map(([k, v]) =>
       t.test(`${k} set to ${v} does not switch the form on`, async () => {
         const { page, sent, close } = await visit({ settings: { ...LIVE, [k]: v }, calm: true });
         assert.equal(await shows(page, '#banner'), true, 'still a preview');
