@@ -70,12 +70,12 @@ const shadow = (bars, offset, uniforms, goes) => new ShaderMaterial({
 export function createGrids(win) {
   const { n, rest } = win;
   // Two of everything: the bars that come and the bars that go. The same band of light does both in one pass
-  const fresh = () => windowMaterials({ paint: win.paint }).grid, coming = fresh(), going = fresh(), was = going.onBeforeCompile;
-  going.onBeforeCompile = (sh, r) => { was.call(going, sh, r); sh.fragmentShader = sh.fragmentShader.replace('if (wipeD > 0.0) discard;', 'if (wipeD < 0.0) discard;'); };
-  going.customProgramCacheKey = () => 'grid going';
-  const wipe = coming.userData.u; going.userData.u.uWipe = wipe.uWipe; going.userData.u.uWipeGlow = wipe.uWipeGlow;
-  coming.name = going.name = 'grid';
-  const dusk = duskFor({ coming, going });
+  const fresh = () => { const m = windowMaterials({ paint: win.paint }).grid; m.name = 'grid'; return m; };
+  const leaving = m => { const was = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); sh.fragmentShader = sh.fragmentShader.replace('if (wipeD > 0.0) discard;', 'if (wipeD < 0.0) discard;'); }; m.customProgramCacheKey = () => 'grid going'; return m; };
+  // the bars on the inside of the glass have their own two: seen from the yard they stand in the shade of the room
+  const coming = fresh(), going = leaving(fresh()), roomIn = fresh(), roomOut = leaving(fresh());
+  const wipe = coming.userData.u; for (const m of [going, roomIn, roomOut]) { m.userData.u.uWipe = wipe.uWipe; m.userData.u.uWipeGlow = wipe.uWipeGlow; }
+  const dusk = duskFor({ coming, going, roomIn, roomOut }), INDOORS = [.30, .29, .28];
 
   // where a part stands while nothing has moved
   const home = node => { const v = new Vector3(); for (let o = node; o && o !== win.root; o = o.parent) v.add(rest[o.name] || o.position); return v; };
@@ -97,8 +97,8 @@ export function createGrids(win) {
     for (const s of sashes) {
       const lines = PATTERNS[pattern](s.w, s.h);
       for (const p of shape.both ? [s.between] : [s.out, s.in]) {
-        const half = shape.both ? { w: s.w - FRAME, h: s.h - FRAME } : s, bar = new Mesh(build(lines, shape, half, p.middle, p.facing, p.rest, s.gap + (shape.both ? shape.face[shape.face.length - 1][1] - .0002 : 0)), coming);
-        bar.castShadow = bar.receiveShadow = true; list.push({ mesh: bar, node: p.node, come: coming, go: going });
+        const half = shape.both ? { w: s.w - FRAME, h: s.h - FRAME } : s, bar = new Mesh(build(lines, shape, half, p.middle, p.facing, p.rest, s.gap + (shape.both ? shape.face[shape.face.length - 1][1] - .0002 : 0)), coming), room = p === s.in;
+        bar.castShadow = bar.receiveShadow = true; list.push({ mesh: bar, node: p.node, come: room ? roomIn : coming, go: room ? roomOut : going });
         // the band of light passes both sashes at once, so its way is measured from the middle of each
         if (shape.both) continue;
         const wide = shape.face[shape.face.length - 1][0], tall = shape.face[0][1], bars = [...lines[0].map(v => new Vector4(v, 0, wide, s.h)), ...lines[1].map(v => new Vector4(0, v, s.w, wide))];
@@ -133,7 +133,7 @@ export function createGrids(win) {
       if (now === own && !done) { const u = own[0].come.userData.u; u.uWipe.value = wipe.uWipe.value; u.uWipeGlow.value = v.barsGlow; }
       // no grid, and they play with the Grid move: there has to be one to wipe on
       if (now === NONE && !before) own[0].mesh.visible = move === 'grid';
-      dusk(v.dusk);
+      dusk(v.dusk); for (const m of [roomIn, roomOut]) { const [r, g, b] = INDOORS.map(k => 1 + (k - 1) * v.flip); m.color.setRGB(m.color.r * r, m.color.g * g, m.color.b * b); }
     }
   };
 }
