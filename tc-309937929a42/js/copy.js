@@ -311,6 +311,19 @@ export default {
     more:     "TO BE CONFIRMED: While you wait"            // over the three cards on the thank-you screen
   },
 
+  // PASS IT ON: on the thank-you screen, and under the window once the gift is unlocked. The neighbor opens a box of their own,
+  // with the same offer. Nobody gets anything for sending it. `message` goes out in the sender's name, so keep it true for them.
+  neighbor: {
+    title:   "TO BE CONFIRMED: Know a neighbor with old windows?",
+    text:    "TO BE CONFIRMED: Send them a gift box of their own, with the same offer inside.",
+    button:  "TO BE CONFIRMED: Send this gift to a neighbor",
+    note:    "TO BE CONFIRMED: The link doesn't say who sent it.",
+    subject: "TO BE CONFIRMED: A gift for your home",      // the subject, if they send it as an email
+    message: "TO BE CONFIRMED: I opened this gift from Thompson Creek Window Company and thought of you. Here's one for your home.",
+    copied:  "TO BE CONFIRMED: Copied. Paste it into a message.",      // on a computer or in an app that has no list of ways to send
+    byHand:  "TO BE CONFIRMED: Copy this link and send it:"
+  },
+
   // THE GIFT CODE, for somebody who typed the address instead of scanning the card. Shows only when the link has no code in it.
   code: {
     ask:   "TO BE CONFIRMED: Have a gift code?",

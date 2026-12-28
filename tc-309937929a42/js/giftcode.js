@@ -1,11 +1,11 @@
 // "Have a gift code?" on the first screen, for somebody who typed the address on the card instead of scanning it.
 // The code goes along with their steps and their request, just as if they had scanned it. It changes nothing on the page,
-// is never looked up, and is not kept on the phone.
-import { copy, line, code, useCode } from './state.js';
+// is never looked up, and is not kept on the phone. A neighbor who was sent the gift has no card, and is not asked.
+import { copy, line, code, channel, useCode } from './state.js';
 
 export function createGiftCode({ have, box, announce }) {
   const all = copy.code || {}, [ask, label, use, added] = ['ask', 'label', 'use', 'added'].map(k => line(all[k]));
-  if (code || !ask || !label || !use || !added) return;
+  if (code || channel === 'ref' || !ask || !label || !use || !added) return;
   const input = box.querySelector('input'), wrong = box.querySelector('.err');
   have.textContent = ask; have.hidden = false; box.querySelector('label').textContent = label; box.querySelector('.go').textContent = use;
 
