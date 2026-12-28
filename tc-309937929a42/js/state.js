@@ -83,7 +83,7 @@ function priced() {
   const was = amount((config.price || {}).regular), now = amount((config.price || {}).yours), [regular, yours, each, note] = ['regular', 'yours', 'each', 'note'].map(k => line(priceWords[k]));
   if (!now || now >= was || !regular || !yours || !each || !note) return null;
   const month = monthly(now);
-  return { was, now, dollars, regular, yours, each, note, month, save: line(priceWords.save).replace('{save}', dollars(was - now)), start: line(priceWords.start), said: `${regular} ${dollars(was)}. ${yours} ${dollars(now)} ${each}${month ? `, ${month.each}` : ''}.` };
+  return { was, now, dollars, regular, yours, each, done: line(priceWords.done) || each, note, month, save: line(priceWords.save).replace('{save}', dollars(was - now)), start: line(priceWords.start), said: `${regular} ${dollars(was)}. ${yours} ${dollars(now)} ${each}${month ? `, ${month.each}` : ''}.` };
 }
 // the same price by the month: equal payments over the whole plan. Its rate and its conditions are always with it, or it is not there
 export const payment = (price, years, apr) => { const r = apr / 1200, n = years * 12; return r ? price * r / (1 - Math.pow(1 + r, -n)) : price / n; };

@@ -11,6 +11,7 @@ One row for each fact about the company that the page can show. Everything marke
 | Beside each button | Made in our own factory | "Maryland-manufactured replacement windows & doors, installed by our own experts" | [Home](https://www.thompsoncreek.com/) | To be confirmed |
 | Beside each button | Our own installers | The same sentence | [Home](https://www.thompsoncreek.com/) | To be confirmed |
 | Offer card, form | Minimum of four windows. | Given by Corey on December 28, 2026 | Corey | Confirmed |
+| Offer card, form | Installation included. | Given by Corey on December 28, 2026: the $1,400 includes installation | Corey | Confirmed |
 | Offer card, form, thank-you screen, postcard | Good for 30 days after you claim it. Your offer is good for 30 days from today. | Corey, December 28, 2026: a 30-day limit and no hard dates. **That the 30 days begin when somebody claims it, and the wording, are ours to confirm** | Corey | Length confirmed, wording to confirm |
 | Form, thank-you screen | We'll call you within 10 minutes. | Given by Corey on December 28, 2026. Shown only during the hours in `callHours`: weekdays 8 to 7, Saturday 8 to 5, Sunday 9 to 5. Those are on the website's contact page, and Google showed the same closing time on a Monday | Corey | Confirmed. Hours to check |
 | Window tag, offer card, form | Regular price $2,800, gift price $1,400 a window, for our 7900 double-hung window | Given by Corey on December 28, 2026 | Corey | Confirmed |

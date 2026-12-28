@@ -38,7 +38,7 @@ export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
   for (const s of small) { const seen = el('span', '', el('s', '', was), ` ${now} ${price.each}`); if (month) seen.append(el('small', '', month.each)); seen.setAttribute('aria-hidden', true); s.replaceChildren(el('span', 'sr', price.said), seen); }
 
   /* the card */
-  const old = el('s', 'p-was', was, el('i')), word = el('span', 'p-word', price.regular), each = el('span', 'p-each', price.each), big = el('b', '', now), save = price.save ? el('span', 'p-save', price.save) : '';
+  const old = el('s', 'p-was', was, el('i')), word = el('span', 'p-word', price.regular), each = el('span', 'p-each', price.done), big = el('b', '', now), save = price.save ? el('span', 'p-save', price.save) : '';
   const [before, after = ''] = month ? month.each.split(month.pay) : [], pay = month ? el('span', 'p-month', el('span', '', before, el('strong', '', month.pay), after), el('small', '', month.plan)) : '';
   const seen = el('span', 'r-price', el('span', 'p-line', word, ' ', old), big, el('span', 'p-line', each, ' ', save), pay);
   seen.setAttribute('aria-hidden', true); card.classList.add('priced'); card.querySelector('.r-big').replaceChildren(el('span', 'sr', [price.said, month && month.plan].filter(Boolean).join(' ')), seen);

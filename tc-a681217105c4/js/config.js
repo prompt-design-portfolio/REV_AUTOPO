@@ -21,7 +21,7 @@ export default {
   phone: "",
 
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
-  offerTerms: "Price for our 7900 double-hung window. Minimum of four windows. Good for 30 days after you claim it.",
+  offerTerms: "Price for our 7900 double-hung window. Installation included. Minimum of four windows. Good for 30 days after you claim it.",
 
   // The last day of the offer, written year-month-day, like this: 2030-01-31
   // After that day the offer disappears by itself and the form keeps working.

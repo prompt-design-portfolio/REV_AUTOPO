@@ -12,7 +12,7 @@ const run = (name, t, body) => t.test(name, body);
 // paid back month by month, the way a lender does it, without the formula on the page
 const left = (owed, pay, apr, months) => { for (let i = 0; i < months; i++) owed = owed * (1 + apr / 1200) - pay; return owed; };
 
-test('the settings are what Corey gave: 15 years, 10.99, four windows', () => { assert.deepEqual(config.financing, { years: 15, apr: 10.99, windows: 4 }); assert.deepEqual(config.price, price); assert.equal(config.offerTerms, 'Minimum of four windows.'); });
+test('the settings are what Corey gave: 15 years, 10.99, four windows', () => { assert.deepEqual(config.financing, { years: 15, apr: 10.99, windows: 4 }); assert.deepEqual(config.price, price); assert.equal(config.offerTerms, 'Installation included. Minimum of four windows.'); });
 test('$15.90 a month pays off one window in 180 months, and $63.61 four', () => {
   for (const [owed, pay] of [[1400, 15.90], [5600, 63.61]]) { assert.ok(Math.abs(left(owed, pay, 10.99, 180)) < 5, `${pay} leaves ${left(owed, pay, 10.99, 180)}`); assert.ok(left(owed, pay - .01, 10.99, 180) > left(owed, pay, 10.99, 180)); assert.ok(Math.abs(left(owed, pay, 10.99, 180)) < Math.abs(left(owed, pay + .01, 10.99, 180)) && Math.abs(left(owed, pay, 10.99, 180)) < Math.abs(left(owed, pay - .01, 10.99, 180)), 'the nearest cent'); }
 });
