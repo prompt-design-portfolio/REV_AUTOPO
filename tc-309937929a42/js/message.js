@@ -1,7 +1,7 @@
 // What the page says and suggests, depending on the answer on the gift tag. The words are in js/copy.js.
 // The answer lives until the tab is closed. It is never written where a later visit would find it.
 import { copy, line, progress, settings, version, ORDER } from './state.js';
-import { cures } from './cures.js';
+import { CURES, cures } from './cures.js';
 
 const PLACE = 'tc-gift2-answer', PAINT = 'tc-gift2-color', PROMISES = ['comfort', 'beauty', 'peace'], QUIET = 'looking';
 const all = copy.answers || {};
@@ -47,12 +47,12 @@ export const message = {
   // the next move to suggest: first the ones that suit the answer, then the rest
   next(tried) { return [...plan(given || QUIET).map(k => k.move), ...MOVES].find(move => !tried.includes(move)); },
   // is what they told us still wrong with the window? It shows there until the right part has been moved
-  get cured() { return !given || given === QUIET || progress.keys.some(part => cures(given, part)); },
-  get trouble() { return given && given !== QUIET ? { id: given, see: line(all[given].see) } : { id: '', see: '' }; },
+  get cured() { return !given || !CURES[given] || progress.keys.some(part => cures(given, part)); },
+  get trouble() { return given && CURES[given] ? { id: given, see: line(all[given].see) } : { id: '', see: '' }; },
   // may this part speak about their trouble now? Most lines are only true once it has been put right
   fits(move) { return message.cured || (all[given].anytime || []).includes(move); },
   // said before a part is moved: what it has to do with their answer. The first one speaks of the trouble itself
-  ask(move) { const plan1 = plan(given || QUIET), key = plan1.find(k => k.move === move), first = !!key && key === plan1[0] && given && given !== QUIET; return key && (first ? !message.cured : message.fits(move)) ? line(key.ask) : ''; },
+  ask(move) { const plan1 = plan(given || QUIET), key = plan1.find(k => k.move === move), first = !!key && key === plan1[0] && given && given !== QUIET; return key && (first && CURES[given] ? !message.cured : message.fits(move)) ? line(key.ask) : ''; },
   // the promise a part earns. Nobody is promised the same thing twice: then the key comes with its line and no name
   promise(move, earned) { const p = (own(move) || {}).promise || GIVES[move]; return p && !earned.includes(p) ? p : ''; },
   // what is said when it is earned

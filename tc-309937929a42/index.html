@@ -20,6 +20,7 @@
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preload" href="fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/box.webp" as="image" type="image/webp" fetchpriority="high">
 
 <style>
 /* First view only. Everything after the first tap is styled in css/app.css. */
@@ -97,13 +98,17 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  #words{width:min(46vw,600px)}
  #gift h1{font-size:calc(clamp(32px,min(4.7vw,10vh),66px)*var(--fit,1))}
  #line{font-size:clamp(17px,1.5vw,21px)}#line b{font-size:calc(clamp(22px,2.4vw,34px)*var(--fit,1))}
- #open{max-width:320px}
+ #open,.nocode #room-code{max-width:320px}
  #lost{left:calc(var(--sl) + clamp(24px,6vw,96px));right:auto;top:50%;bottom:auto;width:min(46vw,440px);transform:translateY(-50%);border-radius:20px}
 }
 @media (min-width:1000px) and (min-height:600px){
  #top{left:calc(var(--sl) + 32px);right:calc(var(--sr) + 32px);top:calc(var(--st) + var(--banner) + 24px)}
  .plate{padding:14px 20px;border-radius:12px}.plate img{width:214px}
  #open{margin-top:24px;min-height:62px;font-size:20px}
+}
+@media (min-width:1500px) and (min-height:860px){
+ #gift h1{font-size:calc(clamp(66px,min(4.6vw,9vh),96px)*var(--fit,1))}#line{font-size:24px}#line b{font-size:calc(40px*var(--fit,1))}#words{width:min(46vw,820px)}
+ #open,.nocode #room-code{max-width:380px}#open{margin-top:32px;min-height:72px;font-size:23px}#have{font-size:17px}
 }
 @media (max-width:359px){.plate img{width:118px}.chip{padding:0 12px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}.tapped #poster{opacity:.8}}

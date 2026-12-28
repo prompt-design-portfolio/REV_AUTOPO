@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, read, finish } from './site.mjs';
+const { CURES } = await load('js/cures.js');
 test.after(finish);
 
 const copy = (await load('js/copy.js')).default;
@@ -18,7 +19,7 @@ test('six answers and "Just looking", each with three moves and three different 
     for (const k of a.keys) { assert.ok(MOVES.includes(k.move), k.move); assert.ok(k.ask && k.line, `${id}: a line before and after each move`); }
     // a move out of turn has something to say to them too
     assert.deepEqual([...a.keys.map(k => k.move), ...Object.keys(a.also)].sort(), [...MOVES].sort(), `${id}: every move is covered once`); assert.ok(Object.values(a.also).every(Boolean), id);
-    if (id !== 'looking') assert.ok(a.see, `${id}: words for the trouble on the window`);
+    assert.equal(!!a.see, id in CURES, `${id}: words for the trouble on the window, and only if it has one`);
   }
 });
 const said = a => [...a.keys.flatMap(k => [k.ask, k.line]), ...Object.values(a.also)];

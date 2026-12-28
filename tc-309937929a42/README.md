@@ -76,12 +76,12 @@ to be confirmed counts as empty**, so a draft consent sentence can never turn th
 ## The question and the three promises
 
 Once the box is open, a gift tag asks `What would you fix first about your windows?` The answer
-decides four things: what is wrong with the window until the first move puts it right, which three
+decides four things: what is wrong with the window, if anything, until the first move puts it right, which three
 moves are suggested, in which order, and what is said before and after each move.
 
-- **Their trouble shows on the window.** Cold air blows in, dirt lies on the glass, the paint peels, the
-  glass is fogged, or noise comes in from the street. The first suggested move puts it right in front of their
-  eyes. The words beside it are `see`. Phones without live 3D see the same thing on pictures, which
+- **Their trouble shows on the window.** Cold air blows in, dirt lies on the glass, the glass is
+  fogged, or noise comes in from the street. The first suggested move puts it right in front of their eyes.
+  The frame itself is always new and white: `How they look` and `They're old or hard to open` show no trouble. The words beside it are `see`. Phones without live 3D see the same thing on pictures, which
   `node tools/pictures.mjs` makes. It takes about two minutes, and needs Playwright and Python with Pillow.
 - **Every move talks about their answer.** Each answer has three `keys` in `js/copy.js`: `move`, the
   part; `promise`; `ask`, said before it is moved; and `line`, said when its key is earned. The other
@@ -198,7 +198,7 @@ go down, and a tap goes on at once. `Get my free estimate` still goes straight t
 ## The color of the outside
 
 `Color` goes out into the yard and shows the window in the wall of a house. One tap on a color paints the
-outside. The inside stays white. `House` changes the wall: gray siding, brick, white or tan.
+outside. It starts in white, with `White` picked, and a tap on `White` counts as a choice too. The inside stays white. `House` changes the wall: gray siding, brick, white or tan.
 
 - **The colors are under `color` in `js/copy.js`**: a name, and the shade on the screen. The shades are
   matched by eye, so the line under them says that they are approximate. Compare them with real samples.
@@ -250,7 +250,8 @@ What the page counts, the links for each mailing, the `?c=TEST` link and how to 
   normal page.
 - **`Have a gift code?`** shows on the first screen when the link has no code in it, for people who typed the address
   from the card. The words are under `code` in `js/copy.js`. A code changes nothing on the page. It goes along with the request.
-- **Pictures instead of live 3D:** add `?plain=1`.
+- **Pictures instead of live 3D:** add `?plain=1`. It is the same page: the opening, the question, their trouble on the window, the
+  colors, the offer and the form. A phone that cannot draw the 3D gets this version by itself.
 - **Does hearing from Rick help?** Compare the visits that have `rick_played` with the ones that do not, and see which
   reach `form_sent` more often.
 
@@ -348,6 +349,15 @@ Customers never see it.
 | `fps` | Pictures per second. Around 60 is as smooth as intended. Below 45, the page makes the scene simpler by itself |
 | `level` | The quality the page chose for this phone: `high`, `mid` or `low`. `low` is fine on an older phone if it moves smoothly. `pictures` means the phone is showing still pictures and not live 3D |
 | `first view` | How long until the first words appeared. 1500 ms is the target |
+
+Measured on a computer that imitates a mid-range phone, December 28, 2026, median of five. The 3D, its models and its
+pictures are fetched after the first view:
+
+| Until it is there | On 4G, before | On 4G, now | On slow 4G, before | On slow 4G, now |
+| --- | --- | --- | --- | --- |
+| Headline, offer line and button | 0.35 s | 0.37 s | 0.42 s | 0.42 s |
+| The gift box | 0.86 s | 0.40 s | 1.73 s | 1.14 s |
+| A tap opens the box at once. A tap before that is remembered | 0.87 s | 0.91 s | 1.54 s | 1.72 s |
 
 Open the box, try a few features and unlock the gift. Then take a screenshot and note
 which phone it was. To go again on the same phone, choose **Start over**. It appears once

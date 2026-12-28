@@ -181,9 +181,9 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   // paint the outside. Settles when the last of it is dry
   async function paint(hex) {
     if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
-    if (now) { T.set({ coat: 1, coatGlow: 0 }); if (hand?.name === 'color') cure('color', true); invalidate(); return; }
+    if (now) { T.set({ coat: 1, coatGlow: 0 }); invalidate(); return; }
     T.set({ coat: 0, coatGlow: 1 }); T.to('coat', 1, { dur: .95, curve: ease.inOut2 }).to('coatGlow', 0, { at: .75, dur: .2 }); cue('grid', { rate: .9 }); invalidate();
-    await new Promise(done => T.call(.95, () => { cure('color', true); cue('grid', { rate: 1.12 }); done(); }, true));      // the worn paint goes under the new
+    await new Promise(done => T.call(.95, () => { cue('grid', { rate: 1.12 }); done(); }, true));
   }
   async function build(id) { house = id; if (!win.ready) return; await furnish(); if (reducedMotion || T.v.wall < .5) { win.house.build(id); invalidate(); return; } T.clear(['wall']); T.to('wall', .16, { dur: .22, curve: ease.inOut2 }).to('wall', 1, { at: .24, dur: .6, curve: ease.out2 }); T.call(.23, () => win.house.build(house), true); invalidate(); }
 
@@ -214,7 +214,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     win.dusk(v.dusk); win.root.rotation.y = v.turn + v.flip * Math.PI;
     const o = win.outlook, away = Math.cos(win.root.rotation.y - (rig.at.yaw + rig.orbit.yaw) * Math.PI / 180) < 0;      // on which side of it the visitor is
     o.side(away); o.u.uShow.value = v.view; o.u.uDim.value = v.dim; o.u.uMix.value = v.change; o.u.uSnow.value = outside === 'winter' ? v.change : 0; o.mesh.visible = v.view > .003 && !!(away ? o.u.uIn.value : o.u.uOut.value);
-    const p = win.paint; p.uSweep.value = v.coat >= 1 ? 9 : lerp(-.36, 1.10, v.coat); p.uSweepGlow.value = v.coatGlow; p.uAge.value = named === 'old' || named === 'looks' ? v.bad : 0; p.uFresh.value = active === 'open' && named === 'old' ? part(v.lowY / win.travel, .10, .92) : 0;
+    const p = win.paint; p.uSweep.value = v.coat >= 1 ? 9 : lerp(-.36, 1.10, v.coat); p.uSweepGlow.value = v.coatGlow;
     room.floor.material.depthWrite = v.wall < .003;
     if (!win.house) return;
     win.house.grow(v.wall);
@@ -265,7 +265,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const heard = listen(cue), say = (at, name) => T.call(at, () => cue(name));
   const nudge = { t: 9, s: 0 };
   const labels = { shown: 0, was: [] };
-  const SEEN = { drafts: [.10, .13, .06], noise: [.10, .13, .06], clean: [.12, .44, .03], fogged: [.12, .44, .03], old: [.30, .64, .055], looks: [.37, .70, -.12] };
+  const SEEN = { drafts: [.10, .13, .06], noise: [.10, .13, .06], clean: [.12, .44, .03], fogged: [.12, .44, .03] };
   const GLASS = { outer: ['lower_glass_outer', .5, .82], lowe: ['lower_lowe', .72, .60], space: ['lower_spacer', .70, .38], inner: ['lower_glass_inner', .22, .14] };
   function placeLabels() {
     const list = win.ready ? (LABELS[active] || []).map(([id, text], i) => {
@@ -274,7 +274,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     }) : [];
     // what they told us, beside the place where it shows
     if (win.ready && hand && ailing && seeing && T.v.bad > .5) {
-      const h = active === hand.name ? hand.x : 0, hidden = ['drafts', 'noise', 'fogged'].includes(named) && T.v.flip > .3, [x, y, z] = SEEN[named] || SEEN.old; list.push({ id: 'trouble', text: seeing, ...rig.project(win.root.localToWorld(new Vector3(x, y, z))), show: h < .3 && !hidden && !(hand.wait > 0) && T.v.dim < .1 });
+      const h = active === hand.name ? hand.x : 0, hidden = ['drafts', 'noise', 'fogged'].includes(named) && T.v.flip > .3, [x, y, z] = SEEN[named] || SEEN.clean; list.push({ id: 'trouble', text: seeing, ...rig.project(win.root.localToWorld(new Vector3(x, y, z))), show: h < .3 && !hidden && !(hand.wait > 0) && T.v.dim < .1 });
     }
     const ids = list.map(l => l.id);
     labels.was.filter(l => !ids.includes(l.id)).forEach(l => emit('label', { ...l, show: false }));

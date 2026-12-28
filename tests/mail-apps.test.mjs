@@ -39,13 +39,23 @@ test('from the email to the request', { concurrency: 4 }, async t => {
   ]);
 });
 
+test('the box does not jump when the page takes over from its first picture', { concurrency: 4 }, async t => {
+  // where the green of the bow and the ribbon is on the screen, before and after
+  const green = async page => page.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = innerWidth; c.height = innerHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0, c.width, c.height); const z = document.querySelector('#zone').getBoundingClientRect(), d = x.getImageData(0, 0, c.width, c.height).data; let l = 1e9, t = 1e9, r = 0, b = 0; for (let v = Math.max(0, z.top | 0); v < z.bottom; v++) for (let u = Math.max(0, z.left | 0); u < Math.min(z.right, c.width); u++) { const k = (v * c.width + u) * 4; if (d[k + 1] > d[k + 2] + 60 && d[k + 1] > 130) { l = Math.min(l, u); r = Math.max(r, u); t = Math.min(t, v); b = Math.max(b, v); } } return [l, t, r, b]; }, 'data:image/png;base64,' + (await page.screenshot()).toString('base64'));
+  await Promise.all(['usual', 'mail', 'tablet', 'laptop', 'wide'].map(phone => run(phone, t, async () => {
+    const { page, close } = await visit({ ...all, phone }), only = (a, b) => page.addStyleTag({ content: `#poster{opacity:${a}!important;transition:none!important}.still-stage{opacity:${b}!important;transition:none!important}` });
+    await page.waitForFunction(() => document.documentElement.classList.contains('live') && document.querySelector('.still-stage'), null, { timeout: 20000 }); await page.waitForTimeout(300); await only(1, 0); const first = await green(page); await only(0, 1); const then = await green(page);
+    assert.ok(first[2] - first[0] > 60, `${first}`); first.forEach((v, i) => assert.ok(Math.abs(v - then[i]) <= 4, `${first} and ${then}`)); await close();
+  })));
+});
+
 test('the picture version tells the same story', { concurrency: 3 }, async t => {
   const got = page => page.evaluate(() => performance.getEntriesByType('resource').map(r => /still\/(.*)\.webp/.exec(r.name)?.[1]).filter(Boolean));
   await Promise.all([
-    ...Object.keys(copy.answers).filter(id => id !== 'looking').map(id => run(`${id}: their trouble shows until it is put right`, t, async () => {
+    ...Object.keys(copy.answers).filter(id => copy.answers[id].see).map(id => run(`${id}: their trouble shows until it is put right`, t, async () => {
       const { page, trouble, close } = await visit({ ...all, link: '?plain=1' }); await openBox(page); await answer(page, id); const first = copy.answers[id].keys[0].move; assert.equal(await inHand(page), first);
       await page.waitForFunction(see => [...document.querySelectorAll('#labels *')].some(e => e.textContent.trim() === see && e.offsetParent !== null && getComputedStyle(e).opacity > .5), copy.answers[id].see.replace('TO BE CONFIRMED: ', ''), { timeout: 6000 });
-      assert.ok((await got(page)).some(n => n.startsWith(first === 'color' ? 'looks-color' : `${id}-${first}`))); await earn(page, first); await page.waitForTimeout(500); assert.equal(await page.evaluate(see => [...document.querySelectorAll('#labels *')].some(e => e.textContent.trim() === see && getComputedStyle(e).opacity > .5 && e.offsetParent !== null), copy.answers[id].see.replace('TO BE CONFIRMED: ', '')), false); assert.equal(await keys(page), 1); assert.match(await say(page), /^Key 1 of 3/); assert.deepEqual(trouble, []); await close();
+      assert.ok((await got(page)).some(n => n.startsWith(`${id}-${first}`))); await earn(page, first); await page.waitForTimeout(500); assert.equal(await page.evaluate(see => [...document.querySelectorAll('#labels *')].some(e => e.textContent.trim() === see && getComputedStyle(e).opacity > .5 && e.offsetParent !== null), copy.answers[id].see.replace('TO BE CONFIRMED: ', '')), false); assert.equal(await keys(page), 1); assert.match(await say(page), /^Key 1 of 3/); assert.deepEqual(trouble, []); await close();
     })),
     run('it never asks for the live window', t, async () => { const { page, close } = await visit({ ...all, link: '?plain=1' }); await openBox(page); await answer(page, 'drafts'); assert.deepEqual(await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(n => /three\.js|\.glb|stage\/index/.test(n))), []); await close(); })
   ]);

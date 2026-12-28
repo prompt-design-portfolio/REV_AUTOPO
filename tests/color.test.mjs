@@ -12,7 +12,7 @@ test('picking a color', { concurrency: 4 }, async t => {
   await Promise.all([
     run('one tap earns the key, a second color does not earn another', t, async () => {
       const { page, trouble, close } = await visit(all); await openBox(page); await answer(page, 'looks');
-      assert.equal(await inHand(page), 'color'); assert.ok((await say(page)).includes(plain(copy.answers.looks.keys[0].ask)), await say(page)); assert.equal(await page.locator('.dabs label').count(), 6); assert.equal(await picked(page), '');
+      assert.equal(await inHand(page), 'color'); assert.ok((await say(page)).includes(plain(copy.answers.looks.keys[0].ask)), await say(page)); assert.equal(await page.locator('.dabs label').count(), 6); assert.equal(await picked(page), 'white', 'it starts in white'); assert.deepEqual(await page.$$eval('.dabs label', l => l.map(e => [e.textContent, e.querySelector('i').style.getPropertyValue('--shade')])), copy.color.list.map(c => [plain(c.name), c.shade]), 'every color with its name and shade'); assert.equal(await keys(page), 0, 'and that is not a choice yet'); assert.equal(await page.locator('.flag.on').count(), 0, 'nothing is wrong with it');
       await pick(page, 'bronze'); await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 1, null, { timeout: 8000 }); assert.match(await say(page), /^Key 1 of 3: Beauty/);
       assert.match(await page.getAttribute('#scene', 'aria-label'), /white inside and bronze outside/);
       await pick(page, 'black'); await page.waitForTimeout(900); assert.equal(await keys(page), 1); assert.equal(await picked(page), 'black'); assert.match(await fetched(page), /color-black/);
