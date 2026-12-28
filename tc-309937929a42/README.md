@@ -61,12 +61,12 @@ all of it, and paste it over the current one.
 | `labels` | The names of the three fields on the form | The usual names |
 | `pageVersion` | Goes along with every request. Raise it with each change you publish | Sent empty |
 | `licenseLine` | Contractor license numbers | Shows nothing |
-| `eventsEndpoint` | Where step counts are sent. In preview nothing is counted | Nothing is counted |
+| `eventsEndpoint` | Where step counts are sent: with the Google script, the same address as `leadEndpoint`. In preview nothing is counted. See `docs/measurement.md` | Nothing is counted |
 | `rick` | Rick's button, his film, and the part of it that plays first for each answer (`chapters`). Change `enabled` to `false` to take him away | No button |
 | `installVideo` | The film behind `Watch an installation` | No button |
 | `warranty` | The `Our warranty` button. Change it to `false` to take it away | No button |
 | `headStart` | Shows the opened box as a finished first step beside the keys. Change it to `false` to start at zero | |
-| `variantB` | The words for version B of the postcard | Version A words show |
+| `versions` | Versions of the page to compare, each with one change | Everyone sees the normal page |
 
 **Lines that wait for approval.** Every new line starts with `TO BE CONFIRMED: ` and shows only
 in preview, without those words. The `Preview` bar says how many are left. When Thompson Creek
@@ -129,8 +129,10 @@ Covered for 50 years.`, the terms with the last day, the green button, and the p
   for which window it is true. Approve both or neither.
 - **Proof** shows on the card, beside the other claim buttons and on the form. An empty line shows
   nothing. An average rating shows only with the name of the site it comes from.
-- **Reviews** go in `quotes`, word for word. One shows on the form only if its text, name and source
-  are all filled in. The one that fits the customer's answer comes first.
+- **Reviews** go in `quotes`, word for word, with `…` where something is left out. One shows on the form
+  only if its text, name and source are all filled in. The one that fits the customer's answer comes first.
+- **The photos beside them** are the customers' own, cut so that no house number, car or person is on
+  them. Customers see one only after its `TO BE CONFIRMED: ` is taken off: ask that customer first.
 
 ## The form and the thank-you screen
 
@@ -212,22 +214,20 @@ form. Until `meet` in `js/copy.js` is approved, that button is Rick's, as it was
   Quick Reference and the Buyer Protection Guarantee. If a term changes, change it there.
   `What is not covered`, `How to claim or transfer` and the guarantee open with a tap.
 
-**What to look at once step counts are on:** compare the visits that have `rick_played` with
-the ones that do not, and see which of the two reach `form_sent` more often. That tells you
-whether hearing from Rick helps people ask for an estimate.
+## Measuring, and comparing two versions
 
-## Version B of the postcard
+What the page counts, the links for each mailing, the `?c=TEST` link and how to compare two versions are all in
+[`docs/measurement.md`](../docs/measurement.md). In short:
 
-Use this to print two versions of the card and see which one does better.
-
-1. In `config.js`, find `variantB`. Fill in `line` (the line under the heading), `button`
-   (the first button), or both. Anything left empty shows the version A words.
-2. Open the page with `?v=b` on the end of the link to see it.
-3. Make the QR codes for those cards from the link that ends in `?v=b`.
-
-You can only compare the two if step counts are turned on (`eventsEndpoint`). Fill in the
-version B words before the cards are printed. Until then those cards show, and count as,
-version A.
+- **Links:** `?c=CODE&d=spring1` on a card, `&ch=email` in the email, `?ch=id&d=spring1` for Informed Delivery.
+- **Versions:** under `versions` in `config.js`. Open the page with `?v=b` on the end to see version b, and use that same
+  ending in the QR codes for those cards. Fill it in before the cards are printed: until then they show, and count as, the
+  normal page.
+- **`Have a gift code?`** shows on the first screen when the link has no code in it, for people who typed the address
+  from the card. The words are under `code` in `js/copy.js`. A code changes nothing on the page. It goes along with the request.
+- **Pictures instead of live 3D:** add `?plain=1`.
+- **Does hearing from Rick help?** Compare the visits that have `rick_played` with the ones that do not, and see which
+  reach `form_sent` more often.
 
 ## Go live
 
@@ -236,7 +236,7 @@ version A.
 3. Fill in the settings at the new address. The blue `Preview` bar disappears by itself once the first five
    in the table are all there.
 4. Open the link with `?c=TEST` on the end. Send a request with your own name and number.
-   **Check that it arrived**, with the code `TEST`, where requests are supposed to go.
+   **Check that it arrived**, marked as a test, where requests are supposed to go.
 5. Make the QR codes. Follow `tools/gift-qr/README.md` in this repository.
 6. Scan the printer's proof with an iPhone and an Android phone. Go all the way to the
    thank-you message on both.
@@ -286,12 +286,8 @@ who opens it sees the `Preview` bar.
 
 - Everything about estimate requests is in `docs/lead-receiver.md`: what arrives, what to
   answer within 15 seconds, how to let the browser in, the alert to the callers and what to keep.
-- Step counts arrive as JSON text sent with `sendBeacon`: `step`, `code`, `visit` (a random
-  number), `time` and `variant` (`a` or `b`). Never a name or phone number. The steps are
-  `arrived`, `opened`, `key1`, `key2`, `key3`, `unlocked`, `form_opened`, `form_sent`,
-  `skipped_to_form`, `no_3d`, `people_opened`, `rick_played`, `rick_finished`, `rick_skipped`,
-  `rick_whole`, `install_opened`, `install_finished`, `warranty_opened`, `call_tapped` and
-  `schedule_tapped`. A request carries the same `visit`.
+- Everything about step counts is in `docs/measurement.md`: what each one carries and every step. The small Google
+  script in `docs/email-receiver` takes both.
 
 ## Move the page
 

@@ -160,12 +160,18 @@ export default {
       "TO BE CONFIRMED: Made in our own factory",
       "TO BE CONFIRMED: Our own installers"
     ],
-    // Up to three reviews, copied word for word. A review shows only if text, name and source are all filled in.
+    // Up to three reviews, copied word for word. … marks a place where something is left out, never something that would
+    // change what the customer meant. A review shows only if text, name and source are all filled in.
+    //   stars   how many that customer gave, 1 to 5
     //   about   the answer it fits best (drafts, noise, looks, clean, old or fogged). It then comes first for that answer
+    //   photo   the customer's own photo. Take off "TO BE CONFIRMED: " once that customer said yes to it. sees: what is on it
     quotes: [
-      { text: "", name: "", town: "", source: "", about: "" },
-      { text: "", name: "", town: "", source: "", about: "" },
-      { text: "", name: "", town: "", source: "", about: "" }
+      { text: "The crew that installed our windows and doors did an exceptional job. … When they left, it was like they were never there. They didn’t leave behind any speck of dust or debris. The windows and doors are amazing to look at and so beautiful.",
+        name: "Craig P.", town: "", source: "Google", stars: 5, about: "looks", photo: "TO BE CONFIRMED: img/reviews/craig.webp", sees: "New dark windows on a cream house with gray shutters" },
+      { text: "We are very happy with our new windows from Thompson Creek. I like the fact that they are locally made …",
+        name: "Bill E.", town: "", source: "Google", stars: 5, about: "old", photo: "TO BE CONFIRMED: img/reviews/bill.webp", sees: "A row of white windows above blooming azaleas" },
+      { text: "The doors and windows are very expensive but the quality is beyond reproach. … The windows they replaced weren’t “cheap” they were sold at “mid-range” 25 years ago and you could hear everything outside down to crickets! The install team was led by Mario and they were amazing.",
+        name: "Kristen B.", town: "", source: "Google", stars: 5, about: "noise", photo: "TO BE CONFIRMED: img/reviews/kristen.webp", sees: "Two white double-hung windows on a gray house" }
     ]
   },
 
@@ -188,6 +194,14 @@ export default {
     ],
     schedule: "TO BE CONFIRMED: Pick a time instead",      // the link to scheduleUrl in js/config.js
     more:     "TO BE CONFIRMED: While you wait"            // over the three cards on the thank-you screen
+  },
+
+  // THE GIFT CODE, for somebody who typed the address instead of scanning the card. Shows only when the link has no code in it.
+  code: {
+    ask:   "TO BE CONFIRMED: Have a gift code?",
+    label: "TO BE CONFIRMED: The gift code on your card",
+    use:   "TO BE CONFIRMED: Use this code",
+    added: "TO BE CONFIRMED: Gift code added"
   },
 
   // RICK, THE FILM AND THE WARRANTY

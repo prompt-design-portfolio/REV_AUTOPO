@@ -1,6 +1,6 @@
 // The estimate form. Opens in place, in the same instant as the tap, so an iPhone brings up its keyboard.
 // It sends only when every live setting is filled in. Otherwise it is a preview and sends nothing.
-import { settings, code, channel, drop, variant, copy, line, over as isOver } from './state.js';
+import { settings, code, channel, drop, variant, isTest, copy, line, over as isOver } from './state.js';
 import { message } from './message.js';
 import { proof, reviewsFor, ticks } from './proof.js';
 import { step, took, visit } from './events.js';
@@ -85,7 +85,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
     e.preventDefault();
     if (sending || !isOpen) return;
     const a = checkName(), b = checkPhone();
-    if (!a || !b) { (a ? phone : name).focus(); return; }
+    if (!a || !b) { step('form_error'); (a ? phone : name).focus(); return; }
     $('e-form').textContent = ''; $('f-call').hidden = !settings.phone;
     const told = promised(); if (!settings.live) { clear(); thank('preview', told); return; }
     // reasons to think of a robot. They go along with the request: a phone that fills in forms by itself can set them off too
@@ -103,14 +103,14 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
           now,
           typed: { name: name.value.trim(), phone: digits(phone.value), bestTime: time, suspect },
           seen: { ...said(), tried: tried(), promises: message.seen, visit, seconds: Math.round(performance.now() / 1000), rick: took('rick_played') || took('rick_whole'), whole: took('rick_whole'), rickEnd: took('rick_finished'), film: took('install_opened'), warranty: took('warranty_opened') },
-          link: { code, channel, drop, variant }, shown: { version: settings.version, consent: settings.consent, offer: offer(ended), terms: terms(), month: byMonth(), promise: told, days: ended ? 0 : settings.days, opener: opener() }
+          link: { code, channel, drop, variant, test: isTest() }, shown: { version: settings.version, consent: settings.consent, offer: offer(ended), terms: terms(), month: byMonth(), promise: told, days: ended ? 0 : settings.days, opener: opener() }
         }))
       });
       ok = answer.ok && (!google || (await answer.json()).ok === true);
     } catch { ok = false; }
     clearTimeout(timer); busy(false); send.textContent = sendWords; send.removeAttribute('aria-busy');
     if (ok) { step('form_sent'); clear(); thank('sent', told); buzz(40); return; }
-    $('e-form').textContent = "We couldn't confirm your request went through. Please try again.";
+    step('send_failed'); $('e-form').textContent = "We couldn't confirm your request went through. Please try again.";
     if (settings.phone) { const s = document.createElement('span'); s.append(callLine()); $('e-form').append(s); $('f-call').hidden = true; }
     if (isOpen) send.focus({ preventScroll: true });
     $('e-form').scrollIntoView({ block: 'center' });

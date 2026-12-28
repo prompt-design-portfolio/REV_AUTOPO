@@ -1,6 +1,6 @@
 // What the page says and suggests, depending on the answer on the gift tag. The words are in js/copy.js.
 // The answer lives until the tab is closed. It is never written where a later visit would find it.
-import { copy, line, progress, settings, ORDER } from './state.js';
+import { copy, line, progress, settings, version, ORDER } from './state.js';
 
 const PLACE = 'tc-gift2-answer', PROMISES = ['comfort', 'beauty', 'peace'], QUIET = 'looking';
 const all = copy.answers || {};
@@ -14,7 +14,8 @@ const plan = id => {
 
 // the question, or nothing when it is not ready to be asked
 const answers = Object.keys(all).map(id => ({ id, label: line(all[id].label), quiet: id === QUIET })).filter(a => a.label);
-export const question = line(copy.question) && answers.filter(a => !a.quiet).length > 1 ? { ask: line(copy.question), answers } : null;
+const ask = version.question === false ? '' : version.question || line(copy.question);
+export const question = ask && answers.filter(a => !a.quiet).length > 1 ? { ask, answers } : null;
 
 let given = '';
 try { given = sessionStorage.getItem(PLACE) || ''; } catch { /* the page works without it */ }

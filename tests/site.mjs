@@ -56,7 +56,7 @@ export async function visit({ phone = 'usual', settings = {}, copy = {}, words =
   for (const [file, change] of [['config', settings], ['copy', copy]]) await page.route(`**/js/${file}.js`, r => r.fulfill({ contentType: 'text/javascript', body: `
     import base from './${file}.js?real';
     const mark = ${JSON.stringify(words === 'marked' && file === 'copy' ? 'TO BE CONFIRMED: ' : '')}, asItIs = ${words === 'marked' && file === 'config'};
-    const go = (v, k) => typeof v === 'string' ? (asItIs || !v || k === 'move' || k === 'promise' ? v : mark + v.replace(/^to be confirmed:\\s*/i, '')) : Array.isArray(v) ? v.map(x => go(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k)])) : v;
+    const go = (v, k) => typeof v === 'string' ? (asItIs || !v || k === 'move' || k === 'promise' || k === 'about' ? v : mark + v.replace(/^to be confirmed:\\s*/i, '')) : Array.isArray(v) ? v.map(x => go(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k)])) : v;
     export default { ...go(base), ...${JSON.stringify(change)} };` }));
   await page.route('https://leads.example/**', r => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };

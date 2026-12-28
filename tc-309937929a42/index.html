@@ -83,6 +83,9 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 .lost #words,.lost .still{visibility:hidden}
 .noscript{margin-top:12px;font:600 17px/1.4 var(--body)}
 #open{pointer-events:auto;margin:16px 0 5px}
+/* only for a link without a gift code, and its place is kept free from the start */
+#room-code{display:none}.nocode #room-code{display:block;height:44px;margin-bottom:-8px;text-align:center}
+#have{pointer-events:auto;min-height:44px;padding:0 16px;font:600 15px/1.2 var(--body);color:#dbe6f3;text-decoration:underline;text-underline-offset:3px}#have.done{text-decoration:none;color:#b3df66;cursor:default}
 #fine{margin-top:12px;min-height:18px;font-size:13px;line-height:18px;color:#b9cbe1}   /* its line is kept free from the start, so nothing moves when the license number comes in */
 .tapped #poster{animation:knock .7s cubic-bezier(.3,0,.3,1) infinite;transform-origin:50% 88%}
 @keyframes knock{0%{transform:none}18%{transform:scale(1.03,.95)}30%{transform:scale(.99,1.03) rotate(-1.2deg)}42%{transform:scale(1.02,.98) rotate(1deg)}58%{transform:scale(.99,1.03) rotate(1.4deg)}72%{transform:scale(1.02,.98) rotate(-.8deg)}100%{transform:none}}
@@ -112,7 +115,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 (function(d,w){var r=d.documentElement,KEY='tc-gift2-again',before,clock,g=w.giftEarly={tap:0,ready:false};
  try{if(JSON.parse(localStorage.getItem('tc-gift2')||'{}').opened)r.dataset.screen='window'}catch(e){}
  try{before=sessionStorage.getItem(KEY)}catch(e){}
- g.again=!!before;
+ g.again=!!before;if(!/[?&]c=[\w.-]/.test(location.search))r.classList.add('nocode');
  function say(){r.classList.remove('tapped');r.classList.add('lost')}
  function wait(){clock=clock||setTimeout(function(){if(!g.whole)say()},8000)}   /* still on its way? say so, but leave it running */
  function tap(){g.tap=performance.now();r.classList.add('tapped')}
@@ -149,6 +152,8 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <link rel="modulepreload" href="js/unlock.js">
 <link rel="modulepreload" href="js/form.js">
 <link rel="modulepreload" href="js/lead.js">
+<link rel="modulepreload" href="js/call.js">
+<link rel="modulepreload" href="js/giftcode.js">
 <link rel="modulepreload" href="js/show.js">
 <link rel="modulepreload" href="js/audio.js">
 </head>
@@ -177,6 +182,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <p id="line"><b>This one's on us.</b> Tap the box to open your gift.</p>
   <noscript><p class="noscript">Please turn on JavaScript to open your gift.</p><style>#open{display:none!important}</style></noscript>
   <button class="go" id="open" type="button">Open your gift</button>
+  <p id="room-code"><button id="have" type="button" hidden></button></p>
   <p id="fine"></p>
  </div>
 </section>
@@ -240,6 +246,13 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <svg class="cord" viewBox="0 0 120 480" aria-hidden="true"><use href="#cord"/></svg>
  </div></div>
 </div>
+
+<!-- The gift code from the card, typed by hand. The words come from js/copy.js -->
+<form id="gift-code" role="dialog" aria-modal="true" aria-labelledby="gc-label" novalidate hidden>
+ <div class="fld"><button class="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <label id="gc-label" for="gc-input"></label><input id="gc-input" name="gift-code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="64" aria-describedby="gc-error">
+  <p class="err" id="gc-error" role="alert"></p><button class="go" type="submit"></button></div>
+</form>
 
 <!-- The estimate form -->
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Get my free estimate" hidden>
