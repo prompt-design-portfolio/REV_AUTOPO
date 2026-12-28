@@ -26,13 +26,16 @@ export function createHome({ after, back, onSee, onBack, onChange }) {
     lay(space) {
       if (!shown || !box.offsetParent) return space; const w = innerWidth - space.left - space.right, h = innerHeight - space.top - space.bottom, tag = space.tag, floor = innerHeight - space.bottom;
       let low = h < (out ? 175 : 290); const wide = () => quiet.offsetWidth + (main.hidden ? 0 : GAP + main.offsetWidth) > w - GAP * 2;
-      box.classList.remove('near', 'two', 'low'); if (out && !low) for (const smaller of ['near', 'two']) if (wide()) box.classList.add(smaller);      // both in one row, as large as there is room for
-      if (out && !low && wide()) { box.classList.remove('near', 'two'); low = true; } box.classList.toggle('low', low); const width = main.offsetWidth, tall = Math.max(main.offsetHeight, quiet.offsetHeight), put = (b, x) => { b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(floor - tall - 2) + 'px'; };
+      box.classList.remove('near', 'two', 'low', 'tiny'); if (out && !low) for (const smaller of ['near', 'two']) if (wide()) box.classList.add(smaller);      // both in one row, as large as there is room for
+      if (out && !low && wide()) { box.classList.remove('near', 'two'); low = true; } box.classList.toggle('low', low);
+      // hardly any room, on a small phone with large text: the house needs it more than the words on its buttons
+      const under = () => !tag || !tag.width || floor - Math.max(main.offsetHeight, quiet.offsetHeight) - 2 > tag.bottom + 2, both = () => (under() ? Math.max(main.offsetWidth, tag ? tag.width : 0) : main.offsetWidth + GAP + tag.width);
+      if (out && low && w - quiet.offsetWidth - both() - GAP * 4 < 100) box.classList.add('tiny'); const width = main.offsetWidth, tall = Math.max(main.offsetHeight, quiet.offsetHeight), put = (b, x) => { b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(floor - tall - 2) + 'px'; };
       if (!low) {
         const both = out ? quiet.offsetWidth + (main.hidden ? 0 : GAP + width) : width, x = space.left + (w - both) / 2; put(quiet, x); put(main, out ? x + quiet.offsetWidth + GAP : x);
         return { ...space, bottom: space.bottom + tall + GAP };
       }
-      const right = !tag || !tag.width || floor - tall - 2 > tag.bottom + 2, side = width + GAP * 2;
+      const right = under(), side = width + GAP * 2;
       if (out) { put(quiet, space.left + GAP); put(main, right ? innerWidth - space.right - width - GAP : space.left + GAP * 2 + quiet.offsetWidth); return { ...space, left: space.left + quiet.offsetWidth + GAP * 2 + (right ? 0 : width + GAP), right: space.right + (right && !main.hidden ? side : 0) }; }
       put(main, right ? innerWidth - space.right - width - GAP : space.left + GAP); const half = h * .36, short = Math.max(0, half + side - w / 2) * 2;      // the window stands in the middle, and only moves aside as far as it has to
       return { ...space, [right ? 'right' : 'left']: space[right ? 'right' : 'left'] + Math.min(short, w * .45) };

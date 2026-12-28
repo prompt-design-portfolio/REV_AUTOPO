@@ -37,10 +37,11 @@ test('coming back, skipping and changing course', { concurrency: 4 }, async t =>
     }),
     t.test('a second tap, or one meant for the opening, does not answer the question', async () => {
       // the page taps itself while the tag falls, so that a busy computer is not too late for it
-      const { page, close } = await visit({}); await page.evaluate(() => { window.taps = 0; new MutationObserver((_, me) => { const ask = document.querySelector('#ask'); if (ask.hidden) return; me.disconnect(); const from = performance.now();
+      let page, close; for (let turn = 0; turn < 4; turn++) {      // on a very busy computer it may still be too late: then once more
+      ({ page, close } = await visit({})); await page.evaluate(() => { window.taps = 0; new MutationObserver((_, me) => { const ask = document.querySelector('#ask'); if (ask.hidden) return; me.disconnect(); const from = performance.now();
         const tap = () => { if (performance.now() - from > 540) return; const b = ask.querySelector('[data-answer="drafts"]').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, on = document.elementFromPoint(x, y);
           if (on) { taps++; for (const kind of ['pointerdown', 'pointerup', 'click']) on.dispatchEvent(new (kind === 'click' ? MouseEvent : PointerEvent)(kind, { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1, isPrimary: true })); } setTimeout(tap, 50); }; tap(); }).observe(document.querySelector('#ask'), { attributes: true, attributeFilter: ['hidden'] }); });
-      await page.click('#open'); await page.waitForSelector('#ask:visible'); await page.waitForTimeout(700); assert.ok(await page.evaluate(() => taps) > 0, 'no tap came early enough to count'); assert.equal(await shows(page, '#ask'), true); await page.waitForTimeout(500);
+      await page.click('#open'); await page.waitForSelector('#ask:visible'); await page.waitForTimeout(700); if (await page.evaluate(() => taps) > 0) break; await close(); page = null; } assert.ok(page, 'no tap came early enough to count'); assert.equal(await shows(page, '#ask'), true); await page.waitForTimeout(500);
       assert.equal(await page.$eval('#dock', d => d.dataset.phase), 'ask', 'still waiting for an answer');
       const b = await page.locator('#ask [data-answer="old"]').boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2];
       await page.mouse.click(...at); await page.waitForTimeout(330); await page.mouse.click(...at); await page.waitForTimeout(500);

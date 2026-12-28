@@ -96,7 +96,7 @@ let home = { lay: space => space, show() {}, light() {}, out: false, room: () =>
 const makeHome = () => homely ||= import('./onhome.js').then(m => { home = m.createHome({ after: scene, back: line((copy.people || {}).back) || 'Keep exploring the window', onChange() { same(); nextHouse(); },
   onSee() { same(); audio.play('whoosh', { gain: .35 }); buzz(12); asked = performance.now(); if (longer) longer(LOOK); show.see(true); }, onBack() { same(); audio.play('tap'); asked = -LOOK; if (longer) longer(); show.see(false); } }) || home; refit(); }).catch(() => {});
 const refit = () => { if (hands.part === 'color' && !form.isOpen && ['game', 'last', 'explore', 'ended', 'done'].includes(phase)) fitScene(); };
-show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; dock.look(on); outside(); if (on) { step('house_seen'); announce(houses[wall].name); } refit(); });      // the house forms around the window, or goes again
+show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; dock.look(on); outside(); if (on) { if (longer) longer(LOOK); step('house_seen'); announce(houses[wall].name); } refit(); });      // the house forms around the window, or goes again
 
 // A house that did not come: from another one it goes on to the next, and without any the button goes, so that nobody taps on nothing
 show.on('nohouse', ({ id }) => { lost.add(id); if (street && lost.size < houses.length) { nextHouse(true); return; } lost.clear(); if (street) show.see(false); asked = -LOOK; if (longer) longer(); if (home.gone()) $('say').focus({ preventScroll: true }); refit(); });
@@ -345,7 +345,7 @@ async function pay(f, at) {
   if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, f, promise); if (message.said(f, promise).name) step('promise' + n); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
   if (n > 2) {
     // time to read the last promise before the lights go down. A tap goes on at once
-    if (phase === 'last') { dock.unlock(() => goOn && goOn()); fitScene(); await pause(Math.max((line ? lastLook(line) : 450) + (f === 'color' ? 600 : 0), street || performance.now() - asked < 3000 ? LOOK : 0)); }      // a moment more for looking at a color
+    if (phase === 'last') { dock.unlock(() => goOn && goOn()); fitScene(); await pause(Math.max((line ? lastLook(line) : 450) + (f === 'color' ? 600 : 0), street || performance.now() - asked < LOOK ? LOOK : 0)); }      // a moment more for looking at a color
     goOn = longer = null; if (phase === 'last') startUnlock();
     return;
   }

@@ -45,7 +45,7 @@ test('the panel after the unlock', { concurrency: 4 }, async t => {
     for (const size of [100, 130, 150]) {
       await larger(page, size); await page.evaluate(() => dispatchEvent(new Event('resize'))); await page.click('[data-f=open]', { force: true }); await page.waitForTimeout(450); assert.deepEqual(await bad(page), [], `${size}%, a part`);
       await page.click('[data-f=color]', { force: true }); await page.waitForTimeout(450); assert.deepEqual(await bad(page), [], `${size}%, the colors`);
-      await page.$eval('.y-go', b => b.click()); await page.waitForTimeout(450); assert.deepEqual(await bad(page), [], `${size}%, the choices`); await page.$eval('.y-done', b => b.click()); await page.waitForTimeout(200);
+      await page.$eval('.y-go', b => b.click()); await page.waitForSelector('#yours:visible'); await page.waitForTimeout(450); assert.deepEqual(await bad(page), [], `${size}%, the choices`); await page.$eval('.y-done', b => b.click()); await page.waitForSelector('.tile[data-f=open]:visible'); await page.waitForTimeout(200);
     }
     assert.deepEqual(trouble, []); await close();
   }))));

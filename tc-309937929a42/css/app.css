@@ -56,7 +56,8 @@ html:not(.live) #home,.pictures:not(.homes) #home{display:none}      /* the hous
 #home.near button{font-size:13.5px;gap:6px;padding:5px 12px 5px 9px}#home.near svg,#home.near .h-back svg{width:20px;height:20px}      /* both buttons in one row on a phone */
 #home.two button{white-space:normal;text-align:left;text-wrap:balance;max-width:150px}
 #home.low button{white-space:normal;text-align:left;text-wrap:balance;font-size:13px;gap:6px;padding:4px 12px 4px 9px}#home.low .h-main{width:126px}
-#home.low .h-back{padding:4px 12px;justify-content:center}#home.low .h-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#home.low button{-webkit-text-size-adjust:100%;text-size-adjust:100%}#home.tiny .h-main{width:auto;padding:4px 11px;justify-content:center}
+#home.low .h-back{padding:4px 12px;justify-content:center}#home.low .h-back span,#home.tiny .h-main span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (prefers-reduced-motion:reduce){#home.lit .h-main,#home.lit .h-main::after{animation:none}}
 
 /* ---- Rick, beside the window ---- */
