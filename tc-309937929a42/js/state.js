@@ -48,6 +48,9 @@ function lastDay(text) {
 // From the printed link: ?c= is an opaque label, passed along and never looked up, and ?d= is the mailing the card belongs to.
 const link = new URLSearchParams(location.search), clean = name => (link.get(name) || '').replace(/[^\w.-]/g, '').slice(0, 64);
 export const code = clean('c'), drop = clean('d');
+// how they came: ch=email, id (Informed Delivery) or ref (a neighbor shared it). The printed card has none of these, only its code
+const CHANNELS = ['mail', 'email', 'id', 'ref', 'direct'];
+export const channel = CHANNELS.includes(clean('ch')) ? clean('ch') : code ? 'mail' : 'direct';
 
 // a card shows the end date of its own mailing. A mailing that is not listed, or not approved yet, uses the general one
 const drops = new Map(Object.entries(config.drops || {})), general = lastDay(approved(config.offerExpires));
@@ -62,15 +65,28 @@ const priceWords = copy.price || {}, amount = v => { const n = +line(String(v ??
 function priced() {
   const was = amount((config.price || {}).regular), now = amount((config.price || {}).yours), [regular, yours, each, note] = ['regular', 'yours', 'each', 'note'].map(k => line(priceWords[k]));
   if (!now || now >= was || !regular || !yours || !each || !note) return null;
-  return { was, now, dollars, regular, yours, each, note, save: line(priceWords.save).replace('{save}', dollars(was - now)), start: line(priceWords.start), said: `${regular} ${dollars(was)}. ${yours} ${dollars(now)} ${each}.` };
+  const month = monthly(now);
+  return { was, now, dollars, regular, yours, each, note, month, save: line(priceWords.save).replace('{save}', dollars(was - now)), start: line(priceWords.start), said: `${regular} ${dollars(was)}. ${yours} ${dollars(now)} ${each}${month ? `, ${month.each}` : ''}.` };
 }
+// the same price by the month: equal payments over the whole plan. Its rate and its conditions are always with it, or it is not there
+export const payment = (price, years, apr) => { const r = apr / 1200, n = years * 12; return r ? price * r / (1 - Math.pow(1 + r, -n)) : price / n; };
+function monthly(price) {
+  const { years, apr, windows } = config.financing || {}, all = copy.monthly || {}, cents = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (!(years > 0) || !(apr >= 0) || !(windows >= 1) || !['each', 'plan', 'note'].every(k => line(all[k])) || !/\{pay\}/.test(all.each)) return null;
+  const COUNT = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], facts = { pay: cents(payment(price, years, apr)), all: cents(payment(price * windows, years, apr)), years, apr, payments: years * 12, windows: COUNT[windows] || windows };
+  const [each, plan, note] = ['each', 'plan', 'note'].map(k => line(all[k]).replace(/\{(\w+)\}/g, (m, k) => facts[k] ?? m)); return { pay: facts.pay, each, plan, note };
+}
+
+// the last day can pass while the page stays open, on a phone that keeps its tabs for days
+export const over = () => !!ends && Date.now() > ends.getTime();
 
 export const settings = {
   price: priced(),
-  live, leadEndpoint: approved(config.leadEndpoint), eventsEndpoint: approved(config.eventsEndpoint), phone: line(config.phone),
+  live, leadEndpoint: approved(config.leadEndpoint), eventsEndpoint: approved(config.eventsEndpoint), phone: line(config.phone), callPromise: line(config.callPromise), scheduleUrl: line(config.scheduleUrl),
+  labels: Object.fromEntries(Object.entries(config.labels || {}).map(([k, v]) => [k, line(v)])), version: words(config.pageVersion),
   terms: line(config.offerTerms), consent: line(config.consentText), licence: line(config.licenseLine), privacy: line(config.privacyUrl),
   endsLine: shownEnd ? `Offer ends ${shownEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : '',
-  ended: !!ends && Date.now() > ends.getTime(),
+  ended: over(),
   headStart: config.headStart !== false,
   // the extras beside the window. Each is there only if its setting is
   rick: config.rick && config.rick.enabled !== false && line(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: line(config.rick.clip), captions: line(config.rick.captions), chapters: config.rick.chapters || {} } : null,

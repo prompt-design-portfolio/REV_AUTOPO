@@ -5,7 +5,7 @@ and Playwright installed.
 
 | Command | What it does |
 | --- | --- |
-| `node --test tests/*.test.mjs` | Walks through the page the way a homeowner would, on six screen sizes. About 40 seconds |
+| `node --test tests/*.test.mjs` | Walks through the page the way a homeowner would, on six screen sizes. About three minutes |
 | `node tests/look.mjs` | Saves pictures of every step in `tests/shots/`, for a person to look at |
 | `node tests/check-staged.mjs` | Stops a commit that has customer data or a password in it |
 

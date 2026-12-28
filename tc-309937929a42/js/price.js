@@ -4,7 +4,7 @@ const el = (tag, name, ...kids) => { const e = document.createElement(tag); if (
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
-  const { dollars } = price, was = dollars(price.was), now = dollars(price.now);
+  const { dollars, month } = price, was = dollars(price.was), now = dollars(price.now);
 
   /* the tag on the window */
   const number = el('b', '', was);
@@ -26,14 +26,15 @@ export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
   // a key has gone in: the tag feels it
   function nudge() { if (hung && !reduced()) tag.animate([{ transform: 'none' }, { transform: 'rotate(-7deg)', offset: .2 }, { transform: 'rotate(5deg)', offset: .45 }, { transform: 'rotate(-2.5deg)', offset: .7 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' }); }
 
-  /* the same offer in words on the small paper tags */
-  for (const s of small) s.replaceChildren(el('s', '', was), ` ${now} ${price.each}`);
+  /* the same offer in words on the small paper tags. Read aloud, it says which price is which */
+  for (const s of small) { const seen = el('span', '', el('s', '', was), ` ${now} ${price.each}`); if (month) seen.append(el('small', '', month.each)); seen.setAttribute('aria-hidden', true); s.replaceChildren(el('span', 'sr', price.said), seen); }
 
   /* the card */
   const old = el('s', 'p-was', was, el('i')), word = el('span', 'p-word', price.regular), each = el('span', 'p-each', price.each), big = el('b', '', now), save = price.save ? el('span', 'p-save', price.save) : '';
-  const seen = el('span', 'r-price', el('span', 'p-line', word, ' ', old), big, el('span', 'p-line', each, ' ', save));
-  seen.setAttribute('aria-hidden', true); card.classList.add('priced'); card.querySelector('.r-big').replaceChildren(el('span', 'sr', price.said), seen);
-  const cut = old.lastChild, late = [big, ...(save ? [save] : [])];
+  const [before, after = ''] = month ? month.each.split(month.pay) : [], pay = month ? el('span', 'p-month', el('span', '', before, el('strong', '', month.pay), after), el('small', '', month.plan)) : '';
+  const seen = el('span', 'r-price', el('span', 'p-line', word, ' ', old), big, el('span', 'p-line', each, ' ', save), pay);
+  seen.setAttribute('aria-hidden', true); card.classList.add('priced'); card.querySelector('.r-big').replaceChildren(el('span', 'sr', [price.said, month && month.plan].filter(Boolean).join(' ')), seen);
+  const cut = old.lastChild, late = [big, save, pay].filter(Boolean);
   let moves = [], run = 0;
   const move = (e, frames, options) => { const m = e.animate(frames, { fill: 'both', ...options }); moves.push(m); return m; };
   // everything in its last place: also what somebody sees who taps on before the end
@@ -85,6 +86,10 @@ export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
     move(big, [{ transform: 'scale(1)' }, { transform: 'scale(1.13)', offset: .3, easing: 'ease-in-out' }, { transform: 'scale(1)' }], { duration: 340, easing: 'ease-out' });
     if (save) move(each, [{ transform: middle.each }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.3,0,.1,1)' });
     if (save) move(save, [{ opacity: 0, transform: 'scale(1.5) rotate(-6deg)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 120, easing: 'cubic-bezier(.3,0,.2,1)' });
+    if (!pay) return;
+    await wait(650); if (!on()) return;                  // the new price has a moment to itself
+    audio.play('seat', { gain: .8 }); buzz(18);
+    move(pay, [{ opacity: 0, transform: 'translateY(16px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1.15)' });
   }
   return { hang, takeDown, nudge, prepare, place, reveal, finish };
 }

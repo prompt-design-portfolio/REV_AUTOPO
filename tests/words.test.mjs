@@ -32,7 +32,7 @@ test('a promise fits whichever part was moved, so it names no movement', () => {
 test('no savings figure, tax credit, urgency, chance or part names in the promises', () => {
   const never = [/%|percent|\$|\bsave \d/i, /tax|credit|rebate/i, /pays? for (itself|themselves)/i, /hurry|only \d|last chance|act now|limited time|countdown/i, /\b(win|winner|prize|lucky|draw|spin|scratch)\b/i];
   const parts = /\b(sash|sill|bulb|seal|low-e|argon|cam|lock|latch|balance|pane coating|spacer|vinyl|grid|muntin)\b/i;
-  for (const [where, text] of every(copy)) for (const n of never) assert.doesNotMatch(plain(text), n, where);
+  for (const [where, text] of every(copy)) for (const n of never) assert.doesNotMatch(/^monthly/.test(where) ? plain(text).replace('{apr}% APR', '').replace('with approved credit', '') : plain(text), n, where);      // the rate of the plan is the only percentage, and its credit the only credit
   for (const a of Object.values(copy.answers)) for (const k of a.keys) assert.doesNotMatch(plain(k.line), parts, k.line);
 });
 test('nothing says the windows cut noise until there is an approved line for it', () => {
@@ -42,7 +42,10 @@ test('50 years is only ever said about one window', () => {
   assert.match(copy.card.onceNote, /7900 double-hung/); assert.match(copy.warranty.text, /this window/);      // the two headings below are shown only with these
   for (const [where, text] of every(copy)) if (/50/.test(text) && !['card.once', 'card.onceNote', 'warranty.head'].includes(where)) assert.match(text, /this window/i, `${where}: ${text}`);
 });
+test('the old offer is nowhere: not on the page, the first page, the postcard page or in the notes for IT', () => {
+  for (const f of ['index.html', 'js/main.js', 'js/copy.js', 'js/config.js', 'js/lead.js', '../docs/lead-receiver.md', '../tc-a681217105c4/index.html', '../tc-a681217105c4/js/main.js', '../tc-2f06d237f3ee/index.html', '../tc-2f06d237f3ee/demo/index.html']) assert.doesNotMatch(read(f), /40\s?% off|buy one|get one/i, f);
+});
 test('the approved words are still on the page, unchanged', () => {
   const html = read('index.html').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const w of ['Improving your home this year?', "This one's on us.", 'Open your gift', 'Buy one, get one 40% off', 'Claim my gift', 'Get my free estimate']) assert.ok(html.includes(w), w);
+  for (const w of ['Improving your home this year?', "This one's on us.", 'Open your gift', 'Half price per window', 'Claim my gift', 'Get my free estimate']) assert.ok(html.includes(w), w);
 });

@@ -36,6 +36,8 @@ export const message = {
     const key = plan(given || QUIET).find(k => k.promise === promise);
     return { name: line((copy.promises || {})[promise]), line: key ? line(key.line) : '' };
   },
+  // the promises earned so far that were really on the screen, and not only counted
+  get seen() { return progress.promises.filter(p => message.said(p).name); },
   // their answer, said back on the offer card
   get back() { return given ? line(all[given].back) : ''; },
   headStart: settings.headStart ? settings.price && settings.price.start || line(copy.headStart) : '',

@@ -96,7 +96,7 @@ body.open #demo{opacity:1;transform:none;pointer-events:auto}
 .coupon img{height:64px;width:auto;margin-bottom:10px}
 .coupon .lab{display:inline-block;background:var(--navy);color:#fff;font:700 13px var(--display);padding:4px 14px;border-radius:20px}
 .coupon h2{font-size:clamp(30px,9vw,42px);line-height:1.05;color:var(--navy);margin:14px 0 6px}
-.coupon h2 em{font-style:normal;color:#5f9a1c;display:block}
+.coupon h2 em{font-style:normal;color:#4c7c16;display:block;font-size:1.5em;line-height:1}.coupon h2 small{display:block;font-size:18px;line-height:1.4;color:var(--muted)}
 .coupon p{margin:0 0 18px;color:var(--muted);font-size:15px}
 .coupon .cut{border-top:2px dashed var(--line);margin:0 -24px 16px}
 .coupon .btn{width:100%;font-size:17px;position:relative;z-index:1}
@@ -187,8 +187,8 @@ body.won #cta{background:var(--green);border-color:var(--green)}
  <div class="coupon">
   <img src="img/logo-v.png" alt="Thompson Creek Window Company"><br>
   <span class="lab">Gift unlocked</span>
-  <h2 id="rw">Buy one, <em>get one 40% off</em></h2>
-  <p>Offer terms and the expiry date go here.</p>
+  <h2 id="rw"><small>Regular price <s>$2,800</s></small> <em>$1,400</em> a window</h2>
+  <p>Price for our 7900 double-hung window. Minimum of four windows. The expiry date goes here.</p>
   <div class="cut"></div>
   <button class="btn" id="claim">Claim my gift</button>
   <button class="later" id="later">Keep exploring the window</button>
@@ -385,9 +385,9 @@ const tried=new Set();let unlocked=false,sealTimer=0;const ORDER=['tilt','glass'
 function hint(){document.querySelectorAll('#chips button[data-f]').forEach(b=>b.classList.remove('hint'));if(unlocked||feature)return;const n=ORDER.find(f=>!tried.has(f));const b=n&&document.querySelector('#chips [data-f="'+n+'"]');if(b)b.classList.add('hint')}
 function paintQuest(){const n=Math.min(3,tried.size),q=$('#quest');document.querySelectorAll('#quest .k').forEach((k,i)=>k.classList.toggle('on',unlocked||i<n));
  document.querySelectorAll('#chips button[data-f]').forEach(b=>b.classList.toggle('done',tried.has(b.dataset.f)));q.classList.toggle('won',unlocked);
- $('#qtext').textContent=unlocked?'Gift unlocked: buy one, get one 40% off':n===0?'Try 3 features to unlock your gift':n===2?'One more to unlock your gift':(3-n)+' more to unlock your gift';
+ $('#qtext').textContent=unlocked?'Gift unlocked: $1,400 a window':n===0?'Try 3 features to unlock your gift':n===2?'One more to unlock your gift':(3-n)+' more to unlock your gift';
  $('#cta').textContent=unlocked?'Claim my gift':'See it in your home';document.body.classList.toggle('won',unlocked);
- $('#otitle').textContent=unlocked?'Your gift: buy one, get one 40% off':'Your gift is still locked';$('#otext').textContent=unlocked?'Offer terms and the expiry date go here.':'Try 3 features on the window to unlock it.';hint()}
+ $('#otitle').textContent=unlocked?'Your gift: $1,400 a window':'Your gift is still locked';$('#otext').textContent=unlocked?'Regular price $2,800. Minimum of four windows. The expiry date goes here.':'Try 3 features on the window to unlock it.';hint()}
 function credit(name){if(unlocked||state!=='demo'||tried.has(name))return;tried.add(name);const n=tried.size;paintQuest();
  if(n<=3){const to=$('#toast');to.textContent=n<3?'Key '+n+' of 3':'All 3 keys';to.classList.remove('go');void to.offsetWidth;to.classList.add('go');sfx.key(n);buzz(18)}
  if(n>=3)setTimeout(unlock,900)}

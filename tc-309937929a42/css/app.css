@@ -78,14 +78,14 @@
 .cards button:active{transform:translateY(3px);box-shadow:0 0 0 #9fb2c9,0 2px 4px rgba(0,12,34,.3)}
 .cards .busy{opacity:.7}
 .pic{display:none}
-[data-phase=done]>.cards button{padding:0;overflow:hidden;font-size:14px}
-[data-phase=done]>.cards .pic{display:grid;place-items:center;position:relative;height:64px;background:#dfe8f2}
+:is([data-phase=done]>.cards,.rich) button{padding:0;overflow:hidden;font-size:14px}
+:is([data-phase=done]>.cards,.rich) .pic{display:grid;place-items:center;position:relative;height:64px;background:#dfe8f2}
 .pic img{width:100%;height:100%;object-fit:cover}
 .pic svg{width:44px;height:44px;fill:none;stroke:var(--navy);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.pic .t{fill:#d3e8b2;fill-opacity:1}
 .pic:has(img)::before{content:"";position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:50%;background:var(--green)}
 .pic:has(img)::after{content:"";position:absolute;right:13px;bottom:13px;width:10px;height:12px;background:var(--navy);clip-path:polygon(0 0,100% 50%,0 100%)}
-[data-phase=done]>.cards span{display:grid;place-items:center;min-height:44px;padding:5px 5px 7px}
-[data-phase=done]>.cards>[data-rick]{box-shadow:0 0 0 3px var(--green),0 9px 13px rgba(0,12,34,.32)}
+:is([data-phase=done]>.cards,.rich) span{display:grid;place-items:center;min-height:44px;padding:5px 5px 7px}
+:is([data-phase=done]>.cards,.rich)>[data-rick]{box-shadow:0 0 0 3px var(--green),0 9px 13px rgba(0,12,34,.32)}
 .more{display:block;margin-top:2px}
 /* a phone during the game: "Meet us" puts the three in the place of the tiles and the slider */
 #back,#dock[data-phase=game]:not(.meeting)>.cards{display:none}
@@ -138,11 +138,14 @@
 .p-tag span{display:block;font:600 13px/1.25 var(--body);color:#33475f}.p-tag b{display:block;font:700 32px/1.1 var(--head);letter-spacing:-.025em}
 .p-tag .glint{position:absolute;inset:0;overflow:hidden;transform:translateX(130%);background:linear-gradient(90deg,transparent 25%,rgba(141,198,64,.2) 40%,rgba(255,255,255,.95) 50%,rgba(141,198,64,.2) 60%,transparent 75%)}
 .lights-down #price,#app:has(#dock:is(.talking,[data-phase=ask],[data-phase=link],[data-phase=off])) #price{opacity:0}
+.tag:has(small){padding-block:8px}.tag small{display:block;margin-top:1px;font:600 14px/1.2 var(--body);letter-spacing:0;color:#33475f}
+.p-month{display:block;margin-top:8px;padding:7px 10px 8px;border-radius:12px;background:#eaf4da;box-shadow:inset 0 0 0 1.5px #b9d98a;font:600 18px/1.2 var(--head);letter-spacing:-.005em;color:var(--navy)}
+.p-month>span{display:block}.p-month strong{font-size:27px;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums}.p-month small{display:block;margin-top:1px;font:600 13px/1.3 var(--body);letter-spacing:0;color:#33475f;text-wrap:balance}
 .tag s{margin-right:4px;font-weight:600;color:#4d5e78;text-decoration-thickness:2px}
 .r-price{display:block}.p-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;min-height:30px;white-space:nowrap;font:600 17px/1.2 var(--head);letter-spacing:0;color:#33475f}
 .p-was{position:relative;display:inline-block;font:700 23px/1.2 var(--head);color:#4d5e78;text-decoration:none;will-change:transform}
 .p-was i{position:absolute;left:-6%;right:-6%;top:50%;height:.13em;margin-top:-.065em;border-radius:1em;background:#5a8a20;transform:rotate(-7deg)}
-.tag strong{white-space:nowrap}
+.tag{min-width:0;max-width:100%}.tag strong{min-width:0;text-wrap:balance}
 .p-save{padding:5px 12px 6px;border-radius:99px;background:var(--green);color:var(--navy);font:700 15px/1.2 var(--head)}
 .priced .r-price b{will-change:transform;font-variant-numeric:tabular-nums}
 .priced #r-once{margin-top:16px}.priced #r-note{margin-top:2px;font-size:13px;line-height:1.4;color:#40526d;text-wrap:pretty}
@@ -170,6 +173,7 @@
 /* the offer is over: no tag in any phase, so the panel starts higher and holds its own words */
 .ended #offer{display:none}
 .ended .surface{inset:0}
+.ended #dock[data-phase=done]>#shortcut{display:inline-block}   /* no way to start over then, and a wrong number has to be put right somewhere */
 .ended .say{margin-top:16px;font-size:16px;color:#fff}
 
 /* the lock: a plate that sits on the edge of the panel, with three keyholes */
@@ -290,6 +294,7 @@
 .act .link{margin:13px 0 0}
 /* large text: the offer, its terms and the button come first, and the rest stands below them */
 .crowded .paper{padding-top:50px}.crowded .deal img{width:96px;margin-top:0}.crowded.priced .deal img{display:none}.crowded .p-line{column-gap:6px;row-gap:2px;font-size:15px}.crowded .p-save{font-size:14px}.crowded .r-small{margin-top:4px}.crowded .act .go{margin-top:12px}.crowded .act :is(#r-back,#r-once){margin-top:16px}.crowded .act #r-note{margin-top:2px;font-size:13px;line-height:1.4;color:#40526d}
+.tight .p-month{margin-top:6px;padding:4px 6px 5px;font-size:15px;white-space:nowrap}.tight .p-month strong{font-size:21px}.tight .p-month small{display:none}.tight #r-month{margin-top:14px;font-size:13px;line-height:1.4;color:#40526d;text-wrap:pretty}
 .shine{position:absolute;inset:-20% 0;transform:translateX(-120%) skewX(-16deg);pointer-events:none;background:linear-gradient(90deg,transparent 18%,rgba(1,100,180,.10) 34%,rgba(141,198,64,.16) 42%,rgba(255,255,255,.95) 50%,rgba(141,198,64,.16) 58%,rgba(1,100,180,.10) 66%,transparent 82%)}
 #reward.leaving{z-index:46}   /* over the shade behind the form */
 #reward.leaving::before{animation:fadeout .3s both}
@@ -311,6 +316,7 @@
 .shut{flex:none;width:44px;height:44px;margin-left:auto;display:grid;place-items:center;border-radius:12px}
 .shut svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
 .shut:hover{background:rgba(255,255,255,.12)}
+.busy .shut,.busy .times button{opacity:.45}.busy .fld input{background:#eef2f7;color:#40526d}
 #form{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;padding:16px calc(var(--sr) + 16px) calc(var(--sb) + 16px) calc(var(--sl) + 16px)}
 .card :focus-visible{outline-color:var(--navy);outline-width:3px}
 .sheet :focus-visible{outline-color:var(--blue);box-shadow:none}
@@ -340,6 +346,20 @@
 .small a{padding:0!important}
 #f-consent a{position:relative}
 #f-consent a::after{content:"";position:absolute;inset:-19px -8px -7px}   /* a full-size target for a finger, more of it above than below, so a near miss of the green button does not open it */
+.promise{margin-top:12px;text-align:center;font:600 16px/1.4 var(--body);color:var(--navy);text-wrap:balance}
+.next-steps{margin-top:20px;padding-top:16px;border-top:1px solid #d3dce8}
+.next-steps h3,#th-more h3{font:600 16px/1.3 var(--head);color:var(--navy)}
+.next-steps ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;counter-reset:n}
+.next-steps li{counter-increment:n;display:flex;gap:12px;font-size:15px;line-height:1.45}
+.next-steps li::before{content:counter(n);flex:none;width:26px;height:26px;margin-top:-2px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font:700 13px/1 var(--head)}
+.extra{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}   /* nobody sees it. A robot fills it in */
+/* the request is in */
+#thanks{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:24px calc(var(--sr) + 16px) calc(var(--sb) + 20px) calc(var(--sl) + 16px)}
+#thanks[hidden]{display:none}#thanks>*{flex:none}
+#th-title{font:700 22px/1.3 var(--head);color:var(--navy);text-align:center;text-wrap:balance}#th-title:focus{outline:none}
+#th-more{margin-top:20px;padding-top:16px;border-top:1px solid #d3dce8}
+.rich{max-width:none}.rich button{box-shadow:inset 0 0 0 1px #c3cfde,0 3px 0 #9fb2c9}
+#th-back{flex:none;margin-top:24px}
 #f-foot{margin-top:auto;padding-top:24px;text-align:center}
 #f-foot img{width:158px;height:28px;margin:0 auto 4px;display:block}
 #f-foot .small{margin:8px 0 0}
@@ -438,7 +458,7 @@ details p{font-size:14px!important;color:#40526d}
  #app:is(.back,:has(~.sheet:not([hidden]))) .chip{visibility:hidden}   /* the form would cut the two small buttons in half. They cannot be used behind it anyway */
  @keyframes shade{from{box-shadow:0 30px 80px rgba(0,14,40,0)}}
  @keyframes shadeout{to{box-shadow:0 30px 80px rgba(0,14,40,0)}}
- #form{padding:24px 24px 20px}.strip{padding-left:24px;padding-right:14px}
+ #form{padding:24px 24px 20px}#thanks{padding:28px 24px 24px}.strip{padding-left:24px;padding-right:14px}
 }
 /* room for all three beside the window: they stand in the panel all through the game, and only Rick's stop button is at the top */
 @media (min-width:600px) and (min-height:700px){

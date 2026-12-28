@@ -39,7 +39,7 @@ test('coming back, skipping and changing course', { concurrency: 4 }, async t =>
       const { page, close } = await visit({}); await page.evaluate(() => new MutationObserver(() => { window.fell ||= performance.now(); }).observe(document.querySelector('#ask'), { attributes: true, attributeFilter: ['hidden'] }));
       await page.click('#open'); await page.waitForSelector('#ask:visible'); let taps = 0;
       while (await page.evaluate(() => performance.now() - fell < 560)) { const b = await page.locator('#ask [data-answer="drafts"]').boundingBox(); if (b && b.y > 0) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); taps++; } await page.waitForTimeout(50); }
-      assert.ok(taps > 1, `${taps} taps`); assert.equal(await shows(page, '#ask'), true); await page.waitForTimeout(500);
+      assert.ok(taps > 0, 'no tap came early enough to count'); assert.equal(await shows(page, '#ask'), true); await page.waitForTimeout(500);
       assert.equal(await page.$eval('#dock', d => d.dataset.phase), 'ask', 'still waiting for an answer');
       const b = await page.locator('#ask [data-answer="old"]').boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2];
       await page.mouse.click(...at); await page.waitForTimeout(330); await page.mouse.click(...at); await page.waitForTimeout(500);

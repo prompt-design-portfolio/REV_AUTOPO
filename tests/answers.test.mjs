@@ -25,7 +25,7 @@ many('every answer, from the box to the offer', Object.keys(copy.answers).map(id
   await page.waitForFunction(() => document.querySelector('#dock').dataset.phase !== 'game', null, { timeout: 9000 });
   assert.ok(Date.now() - from > need, `${Date.now() - from} ms for a line that needs ${need}`);
   await page.waitForSelector('#reward:visible', { timeout: 9000 });
-  assert.match(await page.locator('#card').innerText(), /40% off/);
+  assert.match(await page.locator('#card').innerText(), /Half price\s+per window/);
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'claim', null, { timeout: 5000 });
   await page.click('#claim'); await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '(410) 555-0123'); await page.click('#send');
   await page.waitForFunction(() => /Thank you/.test(document.querySelector('#say').textContent), null, { timeout: 5000 });

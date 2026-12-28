@@ -2,7 +2,7 @@
 
 This is the page a homeowner sees after scanning the QR code on the postcard. They open
 a gift box, answer one question about their windows, move three parts of a window with a
-finger, unlock **Buy one, get one 40% off**, and ask for a free estimate. After that they are back at the window, where they can
+finger, unlock **half price per window**, and ask for a free estimate. After that they are back at the window, where they can
 hear from Rick, watch an installation and read the warranty.
 
 The link: https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-309937929a42/
@@ -48,13 +48,18 @@ all of it, and paste it over the current one.
 | `leadEndpoint` | Where estimate requests are sent | Page stays in preview |
 | `consentText` | The sentence above the send button, word for word from legal | Page stays in preview |
 | `offerTerms` | The conditions of the offer. Aim for 20 words, never over 30 | Page stays in preview |
-| `price` | The regular price of a window and the price the gift brings it down to (see "The gift as a price") | The offer is `Buy one, get one 40% off` |
+| `price` | The regular price of a window and the price the gift brings it down to (see "The gift as a price") | The offer is `Half price per window`, without an amount |
+| `financing` | The plan behind the monthly price: years, rate and the smallest order (see "The gift as a price") | No monthly price |
 | `offerExpires` | Last day of the offer, written like `2030-01-31` | Page stays in preview |
 | `drops` | A last day for each mailing, when they end on different days (see "Mail drops") | Every card uses `offerExpires` |
 | `privacyUrl` | Link to the privacy policy | Page stays in preview |
-| `phone` | Shows "Or call us" under the form | Shows nothing |
+| `phone` | Shows "Or call us" under the form and on the thank-you screen | Shows nothing |
+| `callPromise` | When somebody will call, in one short sentence. Fill it in only once the callers can keep it every time | Shows nothing |
+| `scheduleUrl` | A page where people pick a time themselves. Adds `Pick a time instead` under the form | Shows nothing |
+| `labels` | The names of the three fields on the form | The usual names |
+| `pageVersion` | Goes along with every request. Raise it with each change you publish | Sent empty |
 | `licenseLine` | Contractor license numbers | Shows nothing |
-| `eventsEndpoint` | Where step counts are sent | Nothing is counted |
+| `eventsEndpoint` | Where step counts are sent. In preview nothing is counted | Nothing is counted |
 | `rick` | Rick's button, his film, and the part of it that plays first for each answer (`chapters`). Change `enabled` to `false` to take him away | No button |
 | `installVideo` | The film behind `Watch an installation` | No button |
 | `warranty` | The `Our warranty` button. Change it to `false` to take it away | No button |
@@ -93,15 +98,24 @@ While `price` is filled in and approved, the regular price hangs on the window o
 first move to the third key. At the unlock the same price stands large on the card, a cut goes through
 it, and the new price counts down into its place. The small tags and the form then say both prices.
 
-- **It takes the place of `Buy one, get one 40% off`.** The page never shows two offers. Customers see
-  the words again as soon as a price, or one of the lines `regular`, `yours`, `each` or `note` in
-  `js/copy.js`, is empty or still to be confirmed.
-- **The regular price has to be real:** a price at which this window was openly offered, for a
-  reasonably long time, recently. A price made up for the sake of the cut is what the FTC calls a
-  fictitious former price (16 CFR 233.1). Legal should confirm both numbers.
-- `note` says for which window and what can change the price. It stands right under the price.
+- **The offer is half price per window.** It replaced the offer on the first cards in December 2026.
+  As long as a price, or one of the lines `regular`, `yours`, `each` or `note` in `js/copy.js`, is empty
+  or still to be confirmed, customers see `Half price per window` without an amount.
+- **The regular price has to stay real:** a price at which this window was openly offered, for a
+  reasonably long time, recently (16 CFR 233.1). If it changes, change it here too.
+- `note` says for which window the price is. It stands right under the price and on the form.
 - `You save` is worked out from the two prices. Everyone gets the same ones, whatever they answer.
 - The postcard has to carry the same offer as the page.
+
+**The gift price by the month** comes last: `or $15.90 a month`, right under the new price, then on the
+small tags, on the form and in every request.
+
+- **The page works it out** from `financing` in `js/config.js`: 15 years at 10.99% APR, equal payments,
+  nothing down. $1,400 is $15.90 a month, and the smallest order, four windows at $5,600, is $63.61.
+- The words are under `monthly` in `js/copy.js`. Customers see a monthly price only when all three lines
+  are approved, because an advertised payment has to have its rate, its payments and its down payment
+  beside it (12 CFR 1026.24).
+- To take it away, change it to `financing: null`.
 
 ## The offer card
 
@@ -115,6 +129,27 @@ Covered for 50 years.`, the terms with the last day, the green button, and the p
   nothing. An average rating shows only with the name of the site it comes from.
 - **Reviews** go in `quotes`, word for word. One shows on the form only if its text, name and source
   are all filled in. The one that fits the customer's answer comes first.
+
+## The form and the thank-you screen
+
+The form asks for three things: a name, a mobile number and the best time to call. Under the button
+stand the call promise, the phone number, a link to pick a time and three steps under `What happens
+next`. The steps are in `js/copy.js` under `next`. Anything empty is not there.
+
+Once the request is in, the form makes way for a thank-you screen: the same steps, the promise and
+the number, and Rick, the film and the warranty for whoever has a minute. In preview it says that
+nothing was sent.
+
+- **What goes along with a request** is in `docs/lead-receiver.md`, for the people who build the
+  other end: what they would fix first, what they tried and watched, the exact consent sentence and
+  offer they saw, and a `brief` of three or four lines for the caller.
+- **The last line of the brief** is something to open the call with. There is one for each answer,
+  `opener` in `js/copy.js`. It is never on the page.
+- **The last day** can pass while the page stays open on a phone. The page then starts again and says
+  that the offer has ended, and a form that is open says so without losing what was typed.
+- **Robots.** A field that nobody can see and a minimum of five seconds catch most of them. The page
+  sends those requests too, with the reason in `suspect`, because a phone that fills in forms by
+  itself can look like one.
 
 ## Mail drops
 
@@ -213,11 +248,14 @@ who opens it sees the `Preview` bar.
 - [ ] 1. **Where estimate requests go.** It must accept a request from a public web page
   without a secret key, answer yes or no, and filter out junk itself.
 - [ ] 2. **Where step counts go**, or a decision to leave them off.
-- [ ] 3. **Offer terms, what "one" means, and the expiry date.** The same words on the page
-  and the card.
+- [ ] 3. **The last day of the offer, and the two lines about the monthly price** in
+  `js/copy.js`: is 10.99% the APR with any lender fee counted, and is it nothing down? The
+  price, the window and the minimum of four are confirmed. The same words on the page and
+  the card.
 - [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek's
   legal team. Ask them two more things: does the form need a tick box (it has none now), and
-  does the privacy policy cover step counts that carry a card's code?
+  does the privacy policy cover step counts that carry a card's code, and a request that
+  says what the person did on the page?
 - [ ] 5. **Final approval of the wording** on the page and the card from marketing or legal,
   `gift`, `This one's on us` and `Something didn't load. Please try again.` included.
 - [ ] 6. **License line and phone number**, with a license number for every state that is mailed.
@@ -227,7 +265,8 @@ who opens it sees the `Preview` bar.
 - [ ] 10. **New QR codes on both sides of the card.** The ones on the current artwork are
   for testing only.
 - [ ] 11. **New box and window pictures for the card**, so it matches the finished page.
-- [ ] 12. **How the caller will know which offer to honor**, and who calls.
+- [ ] 12. **Who calls, and how fast.** The request says which offer the person saw (`offer`). Fill in
+  `callPromise` only when the callers can keep it.
 - [ ] 13. **Tests on your own phone and one Android phone**, Rick's sound included.
 - [ ] 14. **Rick's captions: not yet checked by a person.** Someone should watch the film
   once and read along in `video/rick-story.vtt`. Three places to listen closely: `they'd buy
@@ -243,17 +282,14 @@ who opens it sees the `Preview` bar.
 
 **For the person who sets up numbers 1 and 2:**
 
-- Estimate requests arrive as one JSON `POST` from the customer's browser, with `name`,
-  `phone` (10 digits), `bestTime` (can be blank), `code` (blank if the link had none) and
-  `submittedAt`. The address must allow cross-origin requests from the page's address,
-  `Content-Type` header included. Any reply in the 200s within 15 seconds counts as
-  received.
+- Everything about estimate requests is in `docs/lead-receiver.md`: what arrives, what to
+  answer within 15 seconds, how to let the browser in, the alert to the callers and what to keep.
 - Step counts arrive as JSON text sent with `sendBeacon`: `step`, `code`, `visit` (a random
   number), `time` and `variant` (`a` or `b`). Never a name or phone number. The steps are
   `arrived`, `opened`, `key1`, `key2`, `key3`, `unlocked`, `form_opened`, `form_sent`,
   `skipped_to_form`, `no_3d`, `people_opened`, `rick_played`, `rick_finished`, `rick_skipped`,
-  `rick_whole`,
-  `install_opened`, `install_finished` and `warranty_opened`.
+  `rick_whole`, `install_opened`, `install_finished`, `warranty_opened`, `call_tapped` and
+  `schedule_tapped`. A request carries the same `visit`.
 
 ## Move the page
 

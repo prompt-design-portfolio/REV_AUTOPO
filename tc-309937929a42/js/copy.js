@@ -33,11 +33,13 @@ export default {
   // For each answer: the words on its button, the line that says it back on the offer card, then its three keys in order.
   //   move     the part of the window that is suggested: open, tilt, lock, glass, seal or grid
   //   promise  comfort, beauty or peace. Each answer uses all three once
+  //   opener   the first thing the person who calls could say. It goes along with the request and is never on the page
   //   line     what is said when the key is earned. It is said whichever part they move, so it must not name one
   answers: {
     drafts: {
       label: "TO BE CONFIRMED: Drafts and cold rooms",
       back: "TO BE CONFIRMED: You'd start with the drafts. So would we.",
+      opener: "TO BE CONFIRMED: You said drafts come first. Which room is the coldest?",
       keys: [
         { move: "seal", promise: "comfort", line: "TO BE CONFIRMED: Sit by the window in January and leave the blanket on the couch." },
         { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: We make it, install it, and stand behind this window for 50 years." },
@@ -47,6 +49,7 @@ export default {
     noise: {
       label: "TO BE CONFIRMED: Noise from outside",
       back: "TO BE CONFIRMED: You'd start with the noise outside. Tell us about it.",
+      opener: "TO BE CONFIRMED: You said noise comes first. Which room is the loudest?",
       keys: [
         { move: "glass", promise: "comfort", line: "TO BE CONFIRMED: Show us your noisiest room, and we'll start there." },
         { move: "seal",  promise: "peace",   line: "TO BE CONFIRMED: Our own crew does the work, so one company answers to you." },
@@ -56,6 +59,7 @@ export default {
     looks: {
       label: "TO BE CONFIRMED: How they look",
       back: "TO BE CONFIRMED: You'd start with how they look. So would we.",
+      opener: "TO BE CONFIRMED: You said you'd start with how they look. What would you change first?",
       keys: [
         { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Made to order for your house, so it looks like it was always there." },
         { move: "open", promise: "comfort", line: "TO BE CONFIRMED: A window you'll want to sit beside, in any season." },
@@ -65,6 +69,7 @@ export default {
     clean: {
       label: "TO BE CONFIRMED: They're hard to clean",
       back: "TO BE CONFIRMED: You'd start with easier cleaning. So would we.",
+      opener: "TO BE CONFIRMED: You said they're hard to clean. Which ones are the worst?",
       keys: [
         { move: "tilt", promise: "comfort", line: "TO BE CONFIRMED: Window washing from inside the house, with both feet on the floor." },
         { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Clear views, and a house that looks well kept from the street." },
@@ -74,6 +79,7 @@ export default {
     old: {
       label: "TO BE CONFIRMED: They're old or hard to open",
       back: "TO BE CONFIRMED: You'd start with the old, stuck ones. So would we.",
+      opener: "TO BE CONFIRMED: You said they give you trouble. Which one sticks or stays shut?",
       keys: [
         { move: "open", promise: "comfort", line: "TO BE CONFIRMED: Fresh air whenever you want it, and no more wrestling with the window." },
         { move: "lock", promise: "peace",   line: "TO BE CONFIRMED: In most cases, our own crew can replace every double-hung window in one day." },
@@ -83,6 +89,7 @@ export default {
     fogged: {
       label: "TO BE CONFIRMED: Fogged or damaged glass",
       back: "TO BE CONFIRMED: You'd start with the fogged glass. So would we.",
+      opener: "TO BE CONFIRMED: You said some glass is fogged or damaged. How many windows is it?",
       keys: [
         { move: "glass", promise: "peace",   line: "TO BE CONFIRMED: If this window ever fogs between the panes, it's covered for 50 years." },
         { move: "seal",  promise: "comfort", line: "TO BE CONFIRMED: A clear view again, and a room that holds its warmth." },
@@ -93,6 +100,7 @@ export default {
     looking: {
       label: "TO BE CONFIRMED: Just looking",
       back: "TO BE CONFIRMED: Just looking is fine. It's still yours.",
+      opener: "TO BE CONFIRMED: You had a look at our window. Is there one at home that bothers you?",
       keys: [
         { move: "open", promise: "comfort", line: "TO BE CONFIRMED: Cozier in winter, cooler in summer, and less energy to get there." },
         { move: "grid", promise: "beauty",  line: "TO BE CONFIRMED: Made to order in our own factory, to suit your house." },
@@ -111,12 +119,21 @@ export default {
   // THE GIFT AS A PRICE. The two amounts are in js/config.js. {save} is worked out from them.
   // Customers see a price only when all of these but the last two are approved.
   price: {
-    regular: "TO BE CONFIRMED: Regular price",
-    yours:   "TO BE CONFIRMED: Your price",
-    each:    "TO BE CONFIRMED: a window",
-    note:    "TO BE CONFIRMED: Price for one 7900 double-hung window. Size and options can change it.",
+    regular: "Regular price",
+    yours:   "Gift price",
+    each:    "a window",
+    note:    "Price for our 7900 double-hung window.",
     save:    "TO BE CONFIRMED: You save {save}",
     start:   "TO BE CONFIRMED: Your box is open. Three moves bring this price down."      // with the first move, in place of headStart
+  },
+
+  // THE GIFT PRICE BY THE MONTH, right under it on the card. The page fills in what is between { and }.
+  // {pay} is one window a month and {all} the smallest order a month. The rest comes from "financing" in js/config.js.
+  // Customers see it only when all three are approved: a monthly price needs its rate and its payments beside it.
+  monthly: {
+    each: "or {pay} a month",
+    plan: "TO BE CONFIRMED: {years} years at {apr}% APR. No prepayment penalty.",
+    note: "TO BE CONFIRMED: {pay} a month is for one window: {payments} payments, nothing down, with approved credit. {windows} windows are {all} a month."
   },
 
   // PROOF, beside every button that claims the offer, and on the form. Anything left empty shows nothing.
@@ -146,6 +163,18 @@ export default {
       "TO BE CONFIRMED: No obligation"
     ],
     address: "TO BE CONFIRMED: 4200 Parliament Place, Suite 600, Lanham, MD 20706"
+  },
+
+  // UNDER THE FORM AND ON THE THANK-YOU SCREEN. The steps show only when there is a heading for them. Empty steps are left out.
+  next: {
+    title: "TO BE CONFIRMED: What happens next",
+    steps: [
+      "TO BE CONFIRMED: We call you to set a time that suits you.",
+      "TO BE CONFIRMED: We visit, measure your windows and answer your questions.",
+      "TO BE CONFIRMED: You get your price in writing, with no obligation."
+    ],
+    schedule: "TO BE CONFIRMED: Pick a time instead",      // the link to scheduleUrl in js/config.js
+    more:     "TO BE CONFIRMED: While you wait"            // over the three cards on the thank-you screen
   },
 
   // RICK, THE FILM AND THE WARRANTY

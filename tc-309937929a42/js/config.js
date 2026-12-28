@@ -25,18 +25,39 @@ export default {
   // Thompson Creek's phone number, the way it should be read. Shown under the form as "Or call us".
   phone: "TO BE CONFIRMED: (301) 450-6862",
 
+  // When somebody will call, in one short sentence, like: "We call within one business hour."
+  // Shown under the form and on the thank-you screen. Leave it empty until the callers can keep it every time.
+  callPromise: "",
+
+  // The full web address of a page where people pick a time themselves. It adds a link under the form. Leave empty for none.
+  scheduleUrl: "",
+
+  // The names of the three fields on the form.
+  labels: {
+    name:  "Your name",
+    phone: "Mobile number",
+    time:  "Best time to call"
+  },
+
+  // The version of this page. It goes along with every request. Raise it with each change that is published.
+  pageVersion: "2.3",
+
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
-  offerTerms: "TO BE CONFIRMED: Minimum of four windows. New customers only. Cannot be combined with other discounts.",
+  offerTerms: "Minimum of four windows.",
 
   // THE GIFT AS A PRICE. The regular price hangs on the window during the game, and the unlock cuts it to the new one.
   // Whole dollars, no $ sign. The words around it are under "price" in js/copy.js.
   // While either price, or any of the words it needs, is empty or still to be confirmed, customers see
-  // "Buy one, get one 40% off" instead.
-  // The regular price has to be one that this window is really and regularly sold at. Ask legal before approving it.
+  // "Half price per window" instead, without an amount.
   price: {
-    regular: "TO BE CONFIRMED: 2800",
-    yours:   "TO BE CONFIRMED: 1400"
+    regular: "2800",
+    yours:   "1400"
   },
+
+  // THE GIFT PRICE BY THE MONTH. The page works out the payment itself, from "yours" above.
+  // years: how long the plan runs. apr: the annual percentage rate. windows: the fewest somebody can order.
+  // The words are under "monthly" in js/copy.js. To take the monthly price away, change this to financing: null
+  financing: { years: 15, apr: 10.99, windows: 4 },
 
   // The last day of the offer, written year-month-day, like this: 2030-01-31
   // After that day the offer disappears by itself and the form keeps working.

@@ -133,6 +133,8 @@
  background:linear-gradient(180deg,var(--green) 4px,#fff 4px,#f6f8f3 calc(100% - 4px),var(--green) calc(100% - 4px));
  box-shadow:0 2px 0 #c6d1bd,0 10px 22px rgba(0,16,42,.36)}
 .tag strong{font:700 17px/1.2 var(--head);letter-spacing:-.005em}
+:is(.tag,.r-big) s{color:#4d5e78;font-weight:600;text-decoration-thickness:2px}
+@media (max-width:359px){.strip .tag strong{font-size:15px;white-space:nowrap}}
 .tag-hole{flex:none;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#00224d 0 4.5px,#dfe8d4 5px 5.6px,#8dc640 6px 8.4px,#5a8a20 9px)}
 
 .say{width:100%;max-width:440px;min-height:46px;margin-top:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.35;color:#e4edf7;text-wrap:balance}

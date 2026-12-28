@@ -15,7 +15,7 @@ test('the offer card', { concurrency: 5 }, async t => {
     const { page, trouble, close } = await visit({ ...all, phone, settings: { ...LIVE, offerTerms, price } }); await larger(page, size); await openBox(page); await answer(page, 'noise');
     for (const k of copy.answers.noise.keys) await earn(page, k.move); await page.waitForSelector('#reward:visible', { timeout: 9000 }); await page.waitForFunction(() => document.activeElement.id === 'claim', null, { timeout: 5000 });
     const [top, bottom, high, wide, words] = await page.evaluate(() => [document.querySelector('.r-big').getBoundingClientRect().top, document.querySelector('#claim').getBoundingClientRect().bottom, innerHeight, document.querySelector('.paper').scrollWidth - document.querySelector('.paper').clientWidth, document.querySelector('#card').innerText]);
-    assert.ok(top >= 0 && bottom <= high, `the button ends at ${bottom} of ${high}`); assert.ok(wide <= 0, `${wide} too wide`); for (const w of ['Covered for 50 years', '7900 double-hung', 'Minimum of four windows', 'Offer ends']) assert.ok(words.includes(w), w); assert.deepEqual(trouble, []); await close();
+    assert.ok(top >= 0 && bottom <= high, `the button ends at ${bottom} of ${high}`); assert.ok(wide <= 0, `${wide} too wide`); for (const w of ['Covered for 50 years', '7900 double-hung', 'Minimum of four windows', 'Offer ends', ...(price.yours ? ['or $15.90 a month', '10.99% APR', '180 payments', '$63.61 a month'] : [])]) assert.ok(words.includes(w), w); assert.deepEqual(trouble, []); await close();
   }))));
 });
 

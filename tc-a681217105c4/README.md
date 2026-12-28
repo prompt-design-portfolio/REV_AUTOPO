@@ -1,8 +1,8 @@
 # Thompson Creek gift page
 
 This is the page a homeowner sees after scanning the QR code on the postcard. They open
-a gift box, move three parts of a window with a finger, unlock **Buy one, get one 40%
-off**, and ask for a free estimate. After that they are back at the window, where they can
+a gift box, move three parts of a window with a finger, unlock **our 7900 double-hung
+window for $1,400 instead of $2,800**, and ask for a free estimate. After that they are back at the window, where they can
 hear from Rick, watch an installation and read the warranty.
 
 The link: https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-a681217105c4/
@@ -133,7 +133,7 @@ who opens it sees the `Preview` bar.
 - [ ] 1. **Where estimate requests go.** It must accept a request from a public web page
   without a secret key, answer yes or no, and filter out junk itself.
 - [ ] 2. **Where step counts go**, or a decision to leave them off.
-- [ ] 3. **Offer terms, what "one" means, and the expiry date.** The same words on the page
+- [ ] 3. **Offer terms and the expiry date.** The same words on the page
   and the card.
 - [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek's
   legal team. Ask them two more things: does the form need a tick box (it has none now), and

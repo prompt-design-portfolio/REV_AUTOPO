@@ -16,7 +16,7 @@ test('the offer card', { concurrency: 4 }, async t => {
   await Promise.all([
     ...Object.keys(copy.answers).map(id => run(`says "${id}" back, and the offer is the same`, t, async () => {
       const { page, trouble, close } = await visit(all); await unlock(page, id); const card = await text(page, '#card');
-      for (const w of [plain(copy.answers[id].back), 'Buy one, get one 40% off', 'Do it once. Covered for 50 years.', plain(copy.card.onceNote), LIVE.offerTerms, 'Offer ends January\u00a031,\u00a02090.', 'Claim my gift'].map(w => w.replace(/\s+/g, ' '))) assert.ok(card.includes(w), `${w} | ${card}`);
+      for (const w of [plain(copy.answers[id].back), 'Half price per window', 'Do it once. Covered for 50 years.', plain(copy.card.onceNote), LIVE.offerTerms, 'Offer ends January\u00a031,\u00a02090.', 'Claim my gift'].map(w => w.replace(/\s+/g, ' '))) assert.ok(card.includes(w), `${w} | ${card}`);
       for (const other of Object.keys(copy.answers)) if (other !== id) assert.ok(!card.includes(plain(copy.answers[other].back)));
       assert.deepEqual(trouble, []); await close();
     })),

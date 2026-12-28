@@ -16,7 +16,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const still = matchMedia('(prefers-reduced-motion: reduce)'), reduced = () => still.matches;
 const announce = text => { $('live').textContent = ''; setTimeout(() => { $('live').textContent = text; }, 40); };
 const buzz = ms => { try { if (!reduced() && navigator.vibrate) navigator.vibrate(ms); } catch { /* not every phone */ } };
-const OFFER = 'Buy one, get one 40% off';
+const OFFER = 'Regular price $2,800. Gift price $1,400 a window';
 const test = new URLSearchParams(location.search).get('view') === 'test';
 
 /* ---- sound ---- */
@@ -62,7 +62,7 @@ function fitWords() {
     if (title.scrollWidth <= title.clientWidth && title.getBoundingClientRect().top >= roof && $('zone').clientHeight >= innerHeight * .1 && $('open').getBoundingClientRect().bottom < innerHeight - 8) break;
   }
 }
-// and "40% off" stays whole on its card. The holder has a size only while the card is showing.
+// and the price stays whole on its card. The holder has a size only while the card is showing.
 new ResizeObserver(() => {
   const big = $('card').querySelector('.r-big b');
   big.style.setProperty('--fit', 1);

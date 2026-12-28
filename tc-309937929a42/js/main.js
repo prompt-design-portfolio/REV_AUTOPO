@@ -1,6 +1,6 @@
 // The whole visit, from the box to the thank-you. Each part of the screen has its own file;
 // this one decides what happens next.
-import { progress, remember, forget, settings, unconfirmed, versionB, copy, line } from './state.js';
+import { progress, remember, forget, settings, unconfirmed, versionB, copy, line, over } from './state.js';
 import { message, question } from './message.js';
 import { step, recount } from './events.js';
 import { createShow } from './show.js';
@@ -21,7 +21,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const still = matchMedia('(prefers-reduced-motion: reduce)'), reduced = () => still.matches;
 const announce = text => { $('live').textContent = ''; setTimeout(() => { $('live').textContent = text; }, 40); };
 const buzz = ms => { try { if (!reduced() && navigator.vibrate) navigator.vibrate(ms); } catch { /* not every phone */ } };
-const OFFER = settings.price ? settings.price.said : 'Buy one, get one 40% off.';
+const OFFER = settings.price ? settings.price.said : 'Half price per window.';
 const test = new URLSearchParams(location.search).get('view') === 'test';
 
 /* ---- sound ---- */
@@ -50,7 +50,7 @@ $('fine').textContent = settings.licence;
   // "50 years" is on the card only together with the line that says for which window
   if (note) put('r-once', line(card.once));
   put('r-note', $('r-once').textContent && note);
-  if (settings.price && !settings.ended) { put('r-for', settings.price.note); $('later').before($('r-once'), $('r-note')); }      // the price has the card to itself: what lasts 50 years comes after the button
+  if (settings.price && !settings.ended) { put('r-for', settings.price.note); put('r-month', settings.price.month && settings.price.month.note); $('later').before($('r-once'), $('r-note')); }      // the price has the card to itself: what lasts 50 years comes after the button
   $('r-terms').textContent = settings.terms; $('r-ends').textContent = settings.endsLine;
   smallPrint();
   const facts = [proof(), proof()]; if (facts[0]) { $('later').before(facts[0]); $('claim2').before(facts[1]); }
@@ -66,7 +66,15 @@ const tag = question && createQuestion({ box: $('ask'), question, reduced, onAns
 const labels = createLabels($('labels'), () => { const i = windowSpace(); return { top: i.top, left: i.left, right: innerWidth - i.right, bottom: innerHeight - i.bottom, tag: $('price').hidden ? null : $('price').getBoundingClientRect() }; });
 const unlock = createUnlock({ dock: dockEl, lock, fx: $('fx'), reward, card: $('card'), shine: $('shine'), show, audio, buzz, reduced });
 const price = settings.price && !settings.ended ? createPrice({ price: settings.price, tag: $('price'), card: $('card'), small: document.querySelectorAll('.tag strong'), reduced, audio, buzz }) : null;
-const form = createForm({ sheet: $('sheet'), onOpen: formOpened, onClose: formClosed, onEnd: formEnded, announce, buzz });
+const form = createForm({
+  sheet: $('sheet'), onOpen: formOpened, onClose: formClosed, onEnd: formEnded, announce, buzz,
+  offer: ended => (ended ? 'None. The offer had ended.' : [OFFER, settings.endsLine].filter(Boolean).join(' ')),
+  tried: () => [...new Set([...progress.keys, ...moved])],
+  // Rick, the film and the warranty, offered on the thank-you screen as well
+  extras: { get back() { return line((copy.people || {}).back) || 'Keep exploring the window'; }, list: () => [...$('cards').children].filter(b => !b.hidden && !(b.dataset.rick !== undefined ? !rick : b.dataset.more === 'install' ? !settings.installVideo : !settings.warranty)) },
+  onExtra(card) { form.close(card.dataset.more ? { more: 1 } : null); card.click(); }
+});
+const moved = new Set();      // every part that was moved all the way on this visit, also after the third key
 
 show.on('cue', ({ name, ...how }) => { audio.play(name, how); if (name === 'lock_snap' || name === 'seat') buzz(12); });
 show.on('buzz', ({ ms }) => buzz(ms));
@@ -91,9 +99,11 @@ function fitCard() {
   big.style.setProperty('--fit', 1);
   if (big.scrollWidth > big.clientWidth) big.style.setProperty('--fit', .99 * big.clientWidth / big.scrollWidth);
   // Large text: if the button would be off the screen, the lines that can wait stand below it. Its place without the movement of the card
-  let low = button.offsetHeight; for (let e = button; e && e !== holder && holder.contains(e); e = e.offsetParent) low += e.offsetTop;
-  if (low <= holder.clientHeight - 6 || card.classList.contains('crowded')) return;
-  card.classList.add('crowded'); $('later').before($('r-back'), $('r-once'), $('r-note')); smallPrint();
+  const off = () => { let low = button.offsetHeight; for (let e = button; e && e !== holder && holder.contains(e); e = e.offsetParent) low += e.offsetTop; return low > holder.clientHeight - 6; };
+  if (off() && !card.classList.contains('crowded')) { card.classList.add('crowded'); $('later').before($('r-back'), $('r-once'), $('r-note')); smallPrint(); }
+  // still off the screen: the terms of the monthly price go below it as well, in one piece
+  const month = settings.price && settings.price.month;
+  if (month && off() && !card.classList.contains('tight')) { card.classList.add('tight'); $('r-month').textContent = `${month.plan} ${month.note}`; button.after($('r-month')); }
 }
 function smallPrint() { $('r-small').hidden = ![...$('r-small').querySelectorAll('p')].some(p => p.textContent.trim()); }
 new ResizeObserver(fitCard).observe($('holder'));
@@ -243,7 +253,7 @@ function begin(f, first) {
   hands.start(f, { keep: phase !== 'game' });
 }
 function onDone(f, at) {
-  buzz(12);
+  buzz(12); moved.add(f);
   if (phase !== 'game') return;
   if (!progress.keys.includes(f)) pay(f, at); else dock.next(progress.keys);
 }
@@ -288,7 +298,7 @@ function startUnlock() {
   dock.phase('unlocking'); fitScene(); step('unlocked'); if (price) price.prepare();
   act = unlock.run({
     onShown() { fitCard(); if (price) price.place(); },
-    onReadable() { announce(['Gift unlocked.', message.back, OFFER, ...['r-for', 'r-once', 'r-terms', 'r-ends', 'r-note'].map(id => $(id).textContent)].filter(Boolean).join(' ')); },
+    onReadable() { announce(['Gift unlocked.', message.back, OFFER, settings.price && settings.price.month && settings.price.month.plan, ...['r-for', 'r-terms', 'r-ends', 'r-month', 'r-once', 'r-note'].map(id => $(id).textContent)].filter(Boolean).join(' ')); },
     onReady() {
       if (phase !== 'unlocking') return;
       phase = 'reward'; dock.phase('reward'); ready = true; act = null;
@@ -324,7 +334,7 @@ function keepExploring() {
 let cameFrom = null;
 $('claim').addEventListener('click', () => { if (ready) { cameFrom = $('claim2'); form.open(); } });
 $('claim2').addEventListener('click', () => { cameFrom = $('claim2'); form.open(); });
-$('shortcut').addEventListener('click', () => { step('skipped_to_form'); cameFrom = $('claim2'); form.open(); });
+$('shortcut').addEventListener('click', () => { if (phase !== 'done') step('skipped_to_form'); cameFrom = $('claim2'); form.open(); });
 
 // the card becomes the form: it goes to the tag at the top while the form comes up, and only then is it put away
 let folding = false;
@@ -351,13 +361,11 @@ function backToWindow() {
   folded(); app.inert = false; app.classList.remove('back');
   show.resume(); fitScene(); daylight();
 }
-function formClosed() { backToWindow(); (cameFrom || $('claim2')).focus({ preventScroll: true }); }
-function formEnded(how) {
-  form.leave(); backToWindow();
-  const words = how === 'sent' ? "Thank you. We'll call you to set up your free estimate." : 'This is a preview. Nothing was sent.';
+function formClosed(sent) { backToWindow(); setTimeout(late, 350); if (sent) { fitScene(); $('say').focus({ preventScroll: true }); } else (cameFrom || $('claim2')).focus({ preventScroll: true }); }
+// the panel behind the thank-you screen says the same, for when they go back to the window
+function formEnded(how, words) {
   if (how === 'sent') remember({ opened: true, sent: true });
-  thanked = words; settle(); fitScene(); announce(words + ' ' + inviting());
-  $('say').focus({ preventScroll: true });
+  thanked = words; folded(); settle(); buzz(12);
 }
 
 /* Rick, the installation film and the warranty: during the game, beside the window after it, and offered again once the request is in */
@@ -407,7 +415,7 @@ $('cards').addEventListener('click', e => {
 
 /* start over */
 $('again').addEventListener('click', () => {
-  if (rick) rick.stop(); people.close(); hands.stop(); forget(); message.answer = ''; untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
+  if (rick) rick.stop(); people.close(); hands.stop(); forget(); moved.clear(); message.answer = ''; untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
   labels.clear(); dock.leave(); dock.tried([]); lock.show(0); if (price) price.takeDown();
   dock.phase('off'); phase = 'gift'; $('again').hidden = true;
   root.classList.remove('on-window', 'opening', 'tapped'); root.dataset.screen = 'gift'; $('open').classList.remove('down');
@@ -415,6 +423,11 @@ $('again').addEventListener('click', () => {
   show.setInsets(giftSpace()); show.reset(); audio.play('idle_shimmer');
   $('open').focus({ preventScroll: true });
 });
+
+/* the last day of the offer passed while the page was open: it starts again and says so. What they are typing stays */
+function late() { if (!settings.ended && over() && !form.isOpen) location.reload(); }
+const back = () => { if (document.visibilityState !== 'visible') return; if (form.isOpen && !settings.ended && over()) form.expire(); else late(); };
+document.addEventListener('visibilitychange', back); addEventListener('pageshow', e => { if (e.persisted) back(); });
 
 /* taps and keys that are not on a button */
 let press = null;

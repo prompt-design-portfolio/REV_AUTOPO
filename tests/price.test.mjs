@@ -20,14 +20,14 @@ test('the price from the window to the form', { concurrency: 5 }, async t => {
       await answer(page, 'drafts'); assert.equal(await text(page, '#price'), 'Regular price $2,800 a window'); assert.ok((await text(page, '#dock')).includes(words.start));
       for (const k of copy.answers.drafts.keys) await earn(page, k.move);
       await page.waitForSelector('#reward:visible', { timeout: 9000 }); await ready(page);
-      assert.match(await text(page, '#card .r-price'), /^Regular price \$2,800 \$1,400 a window You save \$1,400$/); assert.ok((await text(page, '#card')).includes(words.note));
-      await hears(page, 'Regular price $2,800. Your price $1,400 a window.'); assert.equal(await page.getAttribute('.r-price', 'aria-hidden'), 'true', 'read out once, not twice');
-      await page.click('#later'); await page.waitForTimeout(600); assert.equal(await shows(page, '#price'), false); assert.equal(await text(page, '#offer'), '$2,800 $1,400 a window');
-      await page.click('#claim2'); assert.equal(await text(page, '#f-offer'), '$2,800 $1,400 a window'); assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /40% off/, 'one offer, not two');
+      assert.match(await text(page, '#card .r-price'), /^Regular price \$2,800 \$1,400 a window You save \$1,400 or \$15\.90 a month 15 years at 10\.99% APR\. No prepayment penalty\.$/); assert.ok((await text(page, '#card')).includes(words.note));
+      await hears(page, 'Regular price $2,800. Gift price $1,400 a window, or $15.90 a month.'); assert.equal(await page.getAttribute('.r-price', 'aria-hidden'), 'true', 'read out once, not twice');
+      await page.click('#later'); await page.waitForTimeout(600); assert.equal(await shows(page, '#price'), false); assert.equal(await text(page, '#offer [aria-hidden]'), '$2,800 $1,400 a window or $15.90 a month');
+      await page.click('#claim2'); assert.equal(await text(page, '#f-offer [aria-hidden]'), '$2,800 $1,400 a window or $15.90 a month'); assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /Half price|40% off/, 'one offer, not two');
       assert.deepEqual(trouble, []); await close();
     }),
     ...['noise', 'looks', 'clean', 'old', 'fogged', 'looking'].map(id => run(`"${id}" gets the same price`, t, async () => {
-      const { page, close } = await visit(all); await play(page, id); await ready(page); assert.match(await text(page, '#card .r-price'), /\$2,800 \$1,400 a window You save \$1,400$/); await close();
+      const { page, close } = await visit(all); await play(page, id); await ready(page); assert.match(await text(page, '#card .r-price'), /\$2,800 \$1,400 a window You save \$1,400 or \$15\.90 a month/); await close();
     })),
     run('starting over takes the tag down and hangs it again', t, async () => {
       const { page, close } = await visit(all); await play(page); await ready(page); await page.click('#later'); await page.waitForTimeout(600); await page.click('#again'); await page.waitForTimeout(500);
@@ -59,14 +59,14 @@ test('the cut', { concurrency: 2 }, async t => {
   ]);
 });
 
-test('without a full, approved price it is "Buy one, get one 40% off", as before', { concurrency: 5 }, async t => {
+test('without a full, approved price it is "Half price per window", without an amount', { concurrency: 5 }, async t => {
   const M = 'TO BE CONFIRMED: ', cases = {
     'no price': { price: {} }, 'no price setting at all': { price: null }, 'one price missing': { price: { regular: '2800', yours: '' } }, 'a price still to be confirmed': { price: { regular: M + '2800', yours: '1400' } },
     'a new price that is not lower': { price: { regular: '1400', yours: '1400' } }, 'not a number': { price: { regular: 'about 2800', yours: '1400' } }
   }, check = async (settings, words, whole) => {      // the words are in place as soon as the page is; one of the cases is played to the end
     const { page, trouble, close } = await visit({ ...all, settings: { ...LIVE, ...settings }, copy: words ? { price: words } : {} }); await page.waitForFunction(() => window.giftEarly.ready);
-    if (whole) { await play(page); await ready(page); await hears(page, 'Buy one, get one 40% off.'); }
-    for (const place of ['#card', '#offer', '#f-offer']) assert.match((await page.locator(place).textContent()).replace(/\s+/g, ' '), /Buy one, get one 40% off/); assert.doesNotMatch(await page.evaluate(() => document.documentElement.textContent.replace(/<script[\s\S]*?<\/script>/g, '')), /\$\d/); assert.equal(await shows(page, '#price'), false); assert.deepEqual(trouble, []); await close();
+    if (whole) { await play(page); await ready(page); await hears(page, 'Half price per window.'); }
+    for (const place of ['#card', '#offer', '#f-offer']) assert.match((await page.locator(place).textContent()).replace(/\s+/g, ' '), /Half price per window/); assert.doesNotMatch(await page.evaluate(() => document.documentElement.textContent.replace(/<script[\s\S]*?<\/script>/g, '')), /\$\d/); assert.equal(await shows(page, '#price'), false); assert.deepEqual(trouble, []); await close();
   };
   await Promise.all([
     ...Object.entries(cases).map(([name, s]) => run(name, t, () => check(s, null, name === 'a price still to be confirmed'))),
@@ -74,7 +74,7 @@ test('without a full, approved price it is "Buy one, get one 40% off", as before
     run('the words "Regular price" still to be confirmed', t, () => check({ price }, { ...words, regular: M + words.regular })),
     run('an offer that has ended shows no price', t, async () => {
       const { page, close } = await visit({ ...all, settings: { ...settings, offerExpires: '2026-01-31' } }); await page.waitForFunction(() => /This offer has ended/.test(document.querySelector('#say').textContent), null, { timeout: 15000 });
-      assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /\$\d|40% off/); await close();
+      assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /\$\d|Half price|40% off/); await close();
     })
   ]);
 });
