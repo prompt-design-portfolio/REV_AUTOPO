@@ -94,7 +94,7 @@ let home = { lay: space => space, show() {}, light() {}, out: false, room: () =>
 const makeHome = () => homely ||= import('./onhome.js').then(m => { home = m.createHome({ after: scene, back: line((copy.people || {}).back) || 'Keep exploring the window', onChange: nextHouse,
   onSee() { audio.play('whoosh', { gain: .35 }); buzz(12); step('house_seen'); if (longer) longer(6500); show.see(true); }, onBack() { audio.play('tap'); if (longer) longer(); show.see(false); } }) || home; refit(); }).catch(() => {});
 const refit = () => { if (hands.part === 'color' && !form.isOpen && ['game', 'last', 'explore', 'ended', 'done'].includes(phase)) fitScene(); };
-show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; outside(); if (on) announce(houses[wall].name); refit(); });      // the house forms around the window, or goes again
+show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; dock.look(on); outside(); if (on) announce(houses[wall].name); refit(); });      // the house forms around the window, or goes again
 
 /* ---- how much of the screen the interface covers ---- */
 const wide = () => matchMedia('(min-width:640px) and (orientation:landscape),(min-width:1000px)').matches;
