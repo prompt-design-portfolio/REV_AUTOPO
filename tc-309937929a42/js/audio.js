@@ -119,8 +119,26 @@ function lateness(sound) {
   return Math.abs(found) > 0.002 && Math.abs(found) < 0.075 ? found : 0;
 }
 
-function play(cue, { rate = 1, gain = 1, delay = 0 } = {}) {
+// A part that is being moved is heard for as long as it moves, and louder and brighter the faster it goes. Made here, out of noise.
+//   the middle of the sound (Hz), how much it rises with speed, how narrow, how loud
+const RUB = { open: [620, 900, .8, .085], seal: [620, 900, .8, .085], tilt: [420, 500, .9, .060], glass: [2300, 1500, 1.6, .030], lock: [1500, 900, 2.2, .040] };
+let rubbing = null;
+function rub({ part, speed }) {
+  const how = RUB[part]; if (!how || ctx.state !== 'running') return;
+  if (!rubbing) {
+    const noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 1.7), ctx.sampleRate), data = noise.getChannelData(0); let slow = 0;
+    for (let i = 0; i < data.length; i++) { slow += (Math.random() * 2 - 1 - slow) * .35; data[i] = slow * (.75 + .25 * Math.sin(i / ctx.sampleRate * Math.PI * 2 * 20 / 1.7)); }      // a slight grain, as of a brush in a track
+    const source = ctx.createBufferSource(), tone = ctx.createBiquadFilter(), volume = ctx.createGain();
+    source.buffer = noise; source.loop = true; tone.type = 'bandpass'; volume.gain.value = 0; source.connect(tone).connect(volume).connect(master); source.start(); rubbing = { tone, volume };
+  }
+  const now = ctx.currentTime, much = Math.min(1, speed / 2.2), { tone, volume } = rubbing;
+  tone.Q.value = how[2]; tone.frequency.setTargetAtTime(how[0] + how[1] * much, now, .03);
+  volume.gain.cancelScheduledValues(now); volume.gain.setTargetAtTime(how[3] * Math.pow(much, .7) * 3.2, now, .022); volume.gain.setTargetAtTime(0, now + .07, .045);      // and still as soon as the hand is
+}
+
+function play(cue, { rate = 1, gain = 1, delay = 0, ...more } = {}) {
   if (!ctx || document.hidden || !ready()) return;
+  if (cue === 'rub') { try { rub(more); } catch { /* the page is simply quieter */ } return; }
   const at = ctx.currentTime + Math.max(0, delay);
   if (buffer) start(cue, { rate, gain }, at);
   else if (waiting.length < 40) waiting.push({ cue, options: { rate, gain }, at });
@@ -188,6 +206,7 @@ function stop(seconds = 0.08) {
   waiting = [];
   if (!ctx) return;
   const now = ctx.currentTime;
+  if (rubbing) { rubbing.volume.gain.cancelScheduledValues(now); rubbing.volume.gain.setTargetAtTime(0, now, .03); }
   for (const { source, volume } of playing) {
     try {
       const level = volume.gain.value;

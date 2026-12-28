@@ -13,7 +13,7 @@ export class CameraRig {
     this.from = null; this.goal = { ...this.at }; this.move = null; this.shot = null;
     this.orbit = { yaw: 0, pitch: 0, zoom: 1 }; this.orbitGoal = { yaw: 0, pitch: 0, zoom: 1 };
     this.held = false; this.idle = 99; this.kick = { x: 0, y: 0, roll: 0, push: 1 };
-    this.focus = [.5, .5];
+    this.focus = [.5, .5]; this.pushed = 0; this.swing = 0;      // how far a hand has just turned it, and how fast in degrees a second
   }
   resize(w, h) { this.size = [w, h]; this.cam.aspect = w / h; this.reframe(); }
   // the free space changes size smoothly, so the picture never jumps when a panel comes or goes
@@ -55,14 +55,14 @@ export class CameraRig {
   to(shot, dur = .8, curve) {
     this.shot = shot; this.goal = this.solve(shot);
     if (!dur) { this.at = { ...this.goal }; this.move = null; return; }
-    this.from = { ...this.at }; this.move = { t: 0, dur, curve: curve || (x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)) };
+    this.from = { ...this.at }; this.move = { t: 0, dur, arc: this.still ? 0 : Math.min(.07, Math.abs(this.goal.yaw - this.at.yaw) * .0022), curve: curve || (x => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)) };
   }
   release(now = false) { this.orbitGoal = { yaw: 0, pitch: 0, zoom: 1 }; if (now) this.orbit = { yaw: 0, pitch: 0, zoom: 1 }; }
   drag(dx, dy) {
     const w = this.size[0], [left, right] = this.shot && this.shot.turn || [-58, 58];      // how far around it a hand may go
     this.orbitGoal.yaw = clamp(this.orbitGoal.yaw - dx / w * 110, left, right);
     this.orbitGoal.pitch = clamp(this.orbitGoal.pitch + dy / w * 70, -16, 30);
-    this.idle = 0;
+    this.idle = 0; this.pushed -= dx / w * 110;
   }
   zoom(k) { this.orbitGoal.zoom = clamp(this.orbitGoal.zoom * k, .5, 1.25); this.idle = 0; }
   get busy() {
@@ -78,7 +78,12 @@ export class CameraRig {
     if (this.move) {
       this.move.t += dt; const k = this.move.curve(clamp(this.move.t / this.move.dur));
       for (const n in this.goal) this.at[n] = n === 'dist' ? Math.exp(lerp(Math.log(this.from.dist), Math.log(this.goal.dist), k)) : lerp(this.from[n], this.goal[n], k);
+      this.at.dist *= 1 + this.move.arc * Math.sin(Math.PI * k);      // a step back on the way, as a person takes who walks round something
       if (this.move.t >= this.move.dur) { this.move = null; this.at = { ...this.goal }; }
+    }
+    if (this.held) { this.swing += (this.pushed / Math.max(dt, .004) - this.swing) * Math.min(1, dt * 14); this.pushed = 0; }
+    else if (this.swing) {      // let go in the middle of a turn: it turns on a little
+      const [left, right] = this.shot && this.shot.turn || [-58, 58]; if (this.idle < .1 && !this.still) this.orbitGoal.yaw = clamp(this.orbitGoal.yaw + clamp(this.swing * .11, -16, 16), left, right); this.swing = this.pushed = 0;
     }
     if (!this.held) { this.idle += dt; if (this.idle > 2.2) this.release(); }
     const pull = 1 - Math.exp(-dt * (this.held ? 18 : this.idle > 2.2 ? 3.2 : 9));

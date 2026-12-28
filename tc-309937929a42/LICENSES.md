@@ -18,6 +18,9 @@ this file in the folder.
 The 3D models, the textures, the lighting, the pictures rendered from the models and
 the sounds. No outside models, photos or recordings are in them.
 
+The four views behind the glass in `img/view/`: a yard in summer and in winter, a street and a living room,
+modelled and rendered for this page. They show no real place, and no outside models or photos are in them.
+
 The captions in `video/rick-story.vtt`, written down from the film.
 
 ## Supplied by Thompson Creek
