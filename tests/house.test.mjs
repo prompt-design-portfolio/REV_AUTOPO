@@ -61,6 +61,13 @@ test('the live house', async t => {
     });
     assert.deepEqual(s.colors, ['3b3632']); assert.equal(s.turned, 1, 'the window does not turn while the house can still be seen'); assert.deepEqual(s.end, [0, 0, false, true]); assert.deepEqual(trouble, []); await page.close();
   });
+  await run('their trouble is not on the house: no cold, noise, dirt or fog there, and it is back at the window', t, async () => {
+    const { page, trouble } = await open(), s = await page.evaluate(async () => {
+      const o = {}, now = () => { const { trouble: t, root } = stage._.win; let n = 0; root.traverse(m => { if (m.isMesh && m.visible && m.renderOrder > 1 && Object.values(t).includes(m)) n++; }); return [+t.gloom.toFixed(2), n]; };
+      for (const id of ['clean', 'drafts', 'noise', 'fogged']) { await stage.trouble(id, false, 'x'); stage.hold('open'); await nap(60); go(.05, 40); const before = now(); await out(); const house = now(); stage.hold('open'); await nap(60); go(.05, 60); o[id] = { before, house, after: now() }; } return o;
+    });
+    for (const [id, o] of Object.entries(s)) assert.deepEqual(o.house, [0, 0], id); assert.ok(s.clean.before[0] > 0 && s.clean.before[1] > 0, 'the dirt is on the window'); assert.deepEqual(s.clean.after, s.clean.before, 'and there again afterwards'); assert.deepEqual(trouble, []); await page.close();
+  });
   await run('with reduced motion the camera never travels, and no light runs along the house', t, async () => {
     const { page, trouble } = await open(true), s = await page.evaluate(async () => {
       stage.hold('color'); go(.05, 10); await until(() => stage._.whole?.ready('gray')); stage.paint('#3b3632'); go(.05, 10); stage.see(true); await until(() => told.length); const seen = new Set(); for (let i = 0; i < 40; i++) { go(.02, 1); seen.add(stage._.rig.at.dist.toFixed(2)); }
@@ -133,6 +140,42 @@ test('the button on every screen: large enough, on the screen, and never on the 
       if (all.length > 1 && hit(all[0][1], all[1][1])) out.push('the two buttons on each other'); if (!all.length) out.push('no button'); return out;
     });
     assert.deepEqual(await bad(), [], 'at first'); await pick(page, 'black'); await page.waitForTimeout(1500); assert.deepEqual(await bad(), [], 'after a pick'); await see(page); await outside(page); await page.waitForTimeout(700); assert.deepEqual(await bad(), [], 'on the house'); assert.deepEqual(trouble, []); await close();
+  })));
+});
+
+test('the whole house is always seen: all four homes, with some air around them, clear of the price tag, the panel and the buttons', { concurrency: 3 }, async t => {
+  // the page says how much of the screen is free, and the live stage puts each home into it
+  const deep = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); t.after(() => deep.close());
+  const pictures = read('js/stage/pictures.js').replace('setInsets(i) {', 'setInsets(i) { window.free = JSON.parse(JSON.stringify(i));'); assert.match(pictures, /window\.free/);
+  await Promise.all([[1366, 768], [1024, 768], [1440, 900], [844, 390], [768, 1024], [390, 844], [360, 640], [320, 568]].map(([width, height]) => run(`${width} x ${height}`, t, async () => {
+    PHONES[`w${width}`] = { viewport: { width, height }, ...(width < 1000 ? { isMobile: true, hasTouch: true } : {}), deviceScaleFactor: 1 };
+    const { page, close } = await visit({ ...all, words: 'real', phone: `w${width}`, link: '?plain=1', files: { 'js/stage/pictures.js': pictures } }); await openBox(page); await answer(page, 'looks'); await page.waitForTimeout(3200); await see(page); await outside(page); await page.waitForTimeout(400);
+    const { free, buttons } = await page.evaluate(() => ({ free: window.free, buttons: [...document.querySelectorAll('#home button:not([hidden])')].map(b => { const { left, top, right, bottom } = b.getBoundingClientRect(); return { left, top, right, bottom }; }) })); await close(); assert.ok(free.tag, 'the price tag hangs there'); assert.ok(buttons.length === 2);
+    const live = await deep.newPage({ viewport: { width, height } }); live.setDefaultTimeout(60000); await live.route('**/bare.html', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><style>canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="c"></canvas>' })); await live.goto(ADDRESS + 'bare.html');
+    const seen = await live.evaluate(async ({ folder, free, homes }) => {
+      const { createStage } = await import(folder + 'js/stage/index.js'), s = await createStage({ canvas: document.getElementById('c'), quality: 'low', manual: true, reducedMotion: true }), nap = ms => new Promise(r => setTimeout(r, ms)), out = {}; await s.loadWindow(); s._.renderer.render = () => {};      // only where things stand is of interest here, and drawing takes long without a graphics chip
+      s.setInsets(free, true); s.showWindow(); s.hold('color'); for (let i = 0; i < 20; i++) { s._.advance(.02, 1); await nap(10); } s.see(true); for (let i = 0; i < 400 && s._.T.v.whole < 1; i++) { s._.advance(.02, 1); await nap(20); }
+      for (const id of homes) {
+        let done = false; s.build(id).then(() => (done = true)); for (let i = 0; i < 400 && !done; i++) { s._.advance(.05, 1); await nap(15); } if (!done || s._.whole.shown !== id) throw new Error(id + ' never came'); s._.advance(.05, 1); const { position, surf } = s._.whole.get(id).body.geometry.attributes, w = innerWidth, h = innerHeight, p = { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 };
+        for (let i = 0; i < position.count; i++) { const y = position.getY(i), kind = Math.round(surf.getZ(i)); if (y < -1.2 || kind === 14 || kind === 15) continue; const q = s._.rig.project({ x: position.getX(i), y, z: position.getZ(i) }); p.left = Math.min(p.left, q.x); p.right = Math.max(p.right, q.x); p.top = Math.min(p.top, q.y); p.bottom = Math.max(p.bottom, q.y); }
+        out[id] = p;
+      }
+      return out;
+    }, { folder: ADDRESS, free, homes: HOMES }); await live.close();
+    const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, right = width - free.right, bottom = height - free.bottom;
+    for (const id of HOMES) { const h = seen[id], says = `${id} ${JSON.stringify(h)} in ${free.left}, ${free.top}, ${right}, ${bottom}`; assert.ok(h.left > free.left + 1 && h.right < right - 1 && h.top > free.top - 1 && h.bottom < bottom + 1, says); assert.ok(!over(h, free.tag), 'behind the price tag: ' + says); for (const b of buttons) assert.ok(!over(h, b), 'behind a button: ' + says); assert.ok(h.right - h.left > 90, 'too small: ' + says); }
+  })));
+});
+
+test('large text: the button stays, in one piece, and lies on nothing', { concurrency: 3 }, async t => {
+  await Promise.all(['small', 'short', 'usual', 'sideways'].map(phone => run(phone, t, async () => {
+    const { page, trouble, close } = await visit({ ...all, words: 'real', phone, link: '?plain=1' }); await openBox(page); await answer(page, 'looks'); await page.waitForTimeout(3200);
+    for (const size of [130, 150]) {
+      await page.evaluate(size => { let s = document.querySelector('#larger'); if (!s) { s = document.createElement('style'); s.id = 'larger'; document.head.append(s); } s.textContent = `html,body{-webkit-text-size-adjust:${size}%!important;text-size-adjust:${size}%!important}`; dispatchEvent(new Event('resize')); }, size); await page.waitForTimeout(500);
+      const bad = () => page.evaluate(() => { const out = [], box = q => { const e = document.querySelector(q); return e && e.offsetParent ? e.getBoundingClientRect() : null; }, all = [...document.querySelectorAll('#home button:not([hidden])')].filter(b => b.offsetParent); if (!all.length) out.push('no button'); for (const b of all) { const r = b.getBoundingClientRect(); if (r.width < 44 || r.height < 44 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight || b.scrollWidth > b.clientWidth + 1) out.push(`${b.textContent} at ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); for (const q of ['.p-tag', '.surface', '#rail', '.plate', '#pill']) { const o = box(q); if (o && r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1) out.push(`${b.textContent} on ${q}`); } } return out; });
+      assert.deepEqual(await bad(), [], `${size}%`); await see(page); await outside(page); await page.waitForTimeout(400); assert.deepEqual(await bad(), [], `${size}%, on the house`); await page.click('.h-back'); await inside(page); await page.waitForTimeout(300);
+    }
+    assert.deepEqual(trouble, []); await close();
   })));
 });
 
