@@ -224,7 +224,15 @@ go down, and a tap goes on at once. `Get my free estimate` still goes straight t
 ## The color of the outside
 
 `Color` goes out into the yard and shows the window in the wall of a house. One tap on a color paints the
-outside. It starts in white, with `White` picked, and a tap on `White` counts as a choice too. The inside stays white. `House` changes the wall: gray siding, brick, white or tan.
+outside. It starts in white, with `White` picked, and a tap on `White` counts as a choice too. The inside stays white. `House` changes the home: gray siding, brick, white or tan.
+
+- **After a pick the camera goes back until the whole house stands there**, and the color runs across all its windows. The next color, a
+  pattern of `Make it yours` and `House` then show on the house right away. A style of grid is shown from close by, because nobody could
+  see it from the street. The next part brings the camera back to the window.
+- **The four homes are drawn by code**, without a photo or a model of a real place: `js/stage/homes.js` has their shapes and colors in
+  meters, `js/stage/home.js` how they are drawn. They are made when somebody goes outside for the first time, a little in every frame.
+- **Phones without 3D** see the same homes on pictures in `img/home/`, about 40 KB for each home. After a change to a home, run
+  `node tools/pictures.mjs homes` from the main folder and look at what it makes.
 
 - **The colors are under `color` in `js/copy.js`**: a name, and the shade on the screen. The shades are
   matched by eye, so the line under them says that they are approximate. Compare them with real samples.
