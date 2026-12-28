@@ -10,9 +10,9 @@ export const LEAVES = /* glsl */`
   float leafBlob(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(leafHash(i), leafHash(i + vec2(1.0, 0.0)), f.x), mix(leafHash(i + vec2(0.0, 1.0)), leafHash(i + 1.0), f.x), f.y); }
   vec3 leafShade(vec2 at){
     if (dot(at - vec2(0.0, .62), vec2(-.70, .72)) < -.26) return vec3(1.0);      // none here: most of the wall, and nothing to work out
-    vec2 p = mat2(.88, .47, -.47, .88) * at; float big = leafBlob(p * 2.1 + 3.0), small = leafBlob(p * 8.5 + big * 1.5) * .62 + leafBlob(p * 19.0) * .38;
+    vec2 p = mat2(.88, .47, -.47, .88) * at; float big = leafBlob(p * 2.1 + 3.0), small = leafBlob(p * 4.2 + big * 1.5) * .70 + leafBlob(p * 10.0) * .30;
     float there = smoothstep(.10, .95, dot(at - vec2(0.0, .62), vec2(-.70, .72)) + (big - .5) * .7);      // from the upper right, as seen from the yard
-    return mix(vec3(1.0), vec3(.60, .66, .76), smoothstep(.36, .60, small + (there - .5) * .22) * there);
+    return mix(vec3(1.0), vec3(.74, .79, .87), smoothstep(.22, .78, small + (there - .5) * .22) * there);      // soft: with sharper edges it looks like stains
   }`;
 export const NOISE = /* glsl */`
   float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
