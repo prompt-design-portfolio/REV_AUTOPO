@@ -486,7 +486,8 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
 
   /* ---------- showing things ---------- */
   function showGift() {
-    mode = 'gift'; letGo(); Object.assign(op, { on: false, breath: false, froze: false, hit: null, done: null }); box.t = 0; T.clear();
+    mode = 'gift'; letGo(); if (fading) { const f = fading; fading = null; veil.colour.value.set(1, 1, 1); f.done(); }      // a fade on its way would still move the camera to the window
+    Object.assign(op, { on: false, breath: false, froze: false, hit: null, done: null }); box.t = 0; T.clear();
     T.set({ ...REST, wipe: 2, day: 0, dim: 0, dusk: 0, halo: 0, envLight: 1, keyLight: GIFTKEY, turn: 0, view: 0, bad: 0 }); named = seeing = ''; ailing = false; lookOut('summer', true);
     scene.environment = env.gift.texture; if (win.root) win.root.visible = false; if (still) still.visible = false;
     if (gift.ready) { const n = gift.n; gift.root.visible = true; ['wall_front', 'wall_back', 'wall_left', 'wall_right'].forEach(k => n[k].rotation.set(0, 0, 0)); fadeBox(1); gift.release(0); gift.tails.forEach(s => s(0)); poseGift({}); rig.kick.push = 1; rig.release(true); rig.to(shots.gift(), 0); }

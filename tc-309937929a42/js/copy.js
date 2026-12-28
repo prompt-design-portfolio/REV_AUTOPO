@@ -239,7 +239,7 @@ export default {
     each:    "a window",
     note:    "Price for our 7900 double-hung window.",
     save:    "TO BE CONFIRMED: You save {save}",
-    start:   "TO BE CONFIRMED: Three moves bring this price down."      // with the first move, in place of headStart
+    start:   "TO BE CONFIRMED: Three moves unlock your gift price."      // with the first move, in place of headStart
   },
 
   // THE GIFT PRICE BY THE MONTH, right under it on the card. The page fills in what is between { and }.
@@ -292,6 +292,7 @@ export default {
 
   // ON THE FORM
   trust: {
+    heading: "TO BE CONFIRMED: Where should we call you?",      // over the fields
     lines: [
       "TO BE CONFIRMED: No payment requested",
       "TO BE CONFIRMED: No obligation"
@@ -309,6 +310,19 @@ export default {
     ],
     schedule: "TO BE CONFIRMED: Pick a time instead",      // the link to scheduleUrl in js/config.js
     more:     "TO BE CONFIRMED: While you wait"            // over the three cards on the thank-you screen
+  },
+
+  // THE GREEN BUTTON AFTER EACH KEY: what comes next, for each part of the window, and the way to the gift after the third.
+  // A part without a line, or with one that is still to be confirmed on a live page, keeps its green tile alone.
+  onward: {
+    open:   "TO BE CONFIRMED: Next: slide it open",
+    tilt:   "TO BE CONFIRMED: Next: tilt it in",
+    lock:   "TO BE CONFIRMED: Next: try the locks",
+    glass:  "TO BE CONFIRMED: Next: look inside the glass",
+    seal:   "TO BE CONFIRMED: Next: close the seal",
+    grid:   "TO BE CONFIRMED: Next: change the grid",
+    color:  "TO BE CONFIRMED: Next: pick a color",
+    unlock: "TO BE CONFIRMED: Unlock my gift"
   },
 
   // PASS IT ON: on the thank-you screen, and under the window once the gift is unlocked. The neighbor opens a box of their own,

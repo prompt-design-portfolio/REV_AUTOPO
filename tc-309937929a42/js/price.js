@@ -9,11 +9,19 @@ export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
   /* the tag on the window */
   const number = el('b', '', was);
   const glint = el('i', 'glint');
-  tag.querySelector('.p-tag').append(el('span', 'p-word', price.regular), number, el('span', 'p-each', price.each), glint);
-  let hung = false;
+  tag.querySelector('.p-tag').append(el('span', 'p-word', price.regular), number, ' ', el('span', 'p-each', price.each), glint);
+  let hung = false, later = 0;
+  // once it has been read it makes room for the window. Only a phone needs the room (css/app.css)
+  function shrink() {
+    if (!hung) return;
+    const paper = tag.querySelector('.p-tag'), was = paper.getBoundingClientRect(); tag.classList.add('less'); const is = paper.getBoundingClientRect();
+    if (reduced() || !is.width || was.width - is.width < 2) return;
+    paper.animate([{ transform: `translate(${was.left + was.width / 2 - is.left - is.width / 2}px,0) scale(${was.width / is.width},${was.height / is.height})` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,0,.15,1)' });
+  }
   function hang(drop) {
     if (hung) return;
     hung = true; tag.hidden = false;
+    tag.classList.toggle('less', !drop); clearTimeout(later); if (drop) later = setTimeout(shrink, 2700);
     if (reduced()) { tag.animate([{ opacity: 0 }, { opacity: 1 }], 250); return; }
     if (!drop) return;
     audio.play('whoosh', { gain: .4 });
@@ -22,7 +30,7 @@ export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
       { transform: 'translateY(-3px) rotate(3deg)', offset: .7, easing: 'ease-in-out' }, { transform: 'rotate(-1.2deg)', offset: .87, easing: 'ease-in-out' }, { transform: 'none' }], 900);
     glint.animate([{ transform: 'translateX(-130%) skewX(-16deg)' }, { transform: 'translateX(130%) skewX(-16deg)' }], { duration: 800, delay: 950, easing: 'cubic-bezier(.4,0,.5,1)', fill: 'backwards' });
   }
-  function takeDown() { hung = false; tag.hidden = true; }
+  function takeDown() { hung = false; clearTimeout(later); tag.hidden = true; }
   // a key has gone in: the tag feels it
   function nudge() { if (hung && !reduced()) tag.animate([{ transform: 'none' }, { transform: 'rotate(-7deg)', offset: .2 }, { transform: 'rotate(5deg)', offset: .45 }, { transform: 'rotate(-2.5deg)', offset: .7 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' }); }
 
@@ -63,11 +71,11 @@ export function createPrice({ price, tag, card, small, reduced, audio, buzz }) {
   async function reveal() {
     if (reduced()) return;
     const mine = ++run, on = () => mine === run && old.isConnected && !!old.offsetParent;
-    await wait(620); if (!on()) return;                  // long enough to read the old price once more
+    await wait(420); if (!on()) return;                  // long enough to read the old price once more
     audio.play('seam'); buzz(30);
     move(cut, [{ transform: 'rotate(-7deg) scaleX(0)' }, { transform: 'rotate(-7deg) scaleX(1)' }], { duration: 170, easing: 'cubic-bezier(.6,0,.9,.6)' });
     move(old, [{ transform: from }, { transform: from + ' rotate(-2.5deg)', offset: .5 }, { transform: from }], { duration: 260, delay: 120 });
-    await wait(520); if (!on()) return;
+    await wait(420); if (!on()) return;
     audio.play('unlatch'); move(word, [{ transform: middle.word }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,0,.1,1)' }); move(old, [{ transform: from }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.4,0,.15,1)' });
     await wait(200); if (!on()) return;
     move(big, [{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 200, easing: 'ease-out' });

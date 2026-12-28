@@ -1,0 +1,14 @@
+# Finished QR codes and lists of codes stay on your own computer.
+# This repository is public.
+out*/
+*.svg
+codes*.txt
+Codes*.txt
+CODES*.txt
+*.csv
+*.xls
+*.xlsx
+__pycache__/
+
+# Made-up rows for trying the tool
+!sample/sample-*.csv

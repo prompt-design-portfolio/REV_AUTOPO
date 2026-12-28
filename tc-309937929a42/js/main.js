@@ -1,7 +1,7 @@
 // The whole visit, from the box to the thank-you. Each part of the screen has its own file;
 // this one decides what happens next.
 import { progress, remember, forget, settings, unconfirmed, version, variant, changes, plain, copy, line, over } from './state.js';
-import { message, question, colors, houses } from './message.js';
+import { message, question, colors, houses, WHITE } from './message.js';
 import { step, recount } from './events.js';
 import { createShow } from './show.js';
 import { createLock } from './keys.js';
@@ -81,7 +81,7 @@ const form = createForm({
   onExtra(card) { form.close(card.dataset.more ? { more: 1 } : null); card.click(); }
 });
 createGiftCode({ have: $('have'), box: $('gift-code'), announce(text) { announce(text); step('code_added'); } });
-createNeighbor({ card: $('th-pass'), again: $('pass'), announce });
+const neighbor = createNeighbor({ card: $('th-pass'), again: $('pass'), announce });
 const moved = new Set();      // every part that was moved all the way on this visit, also after the third key
 
 show.on('cue', ({ name, ...how }) => { audio.play(name, how); if (name === 'lock_snap' || name === 'seat') buzz(12); });
@@ -219,7 +219,7 @@ let asking = false, spot = null;
 // the second half of a double tap on an answer: the same place, a moment later, when something else is there
 // It goes by when the finger came down, not by when a busy phone gets round to it. A tap anywhere else ends the watch
 const stray = () => !!(spot && press && press.at < spot.until && Math.hypot(press.x - spot.x, press.y - spot.y) < 40);
-addEventListener('click', e => { if (!e.detail) return; if (stray()) { e.preventDefault(); e.stopPropagation(); } else spot = null; }, true);
+addEventListener('click', e => { if (!e.detail) { spot = null; return; } if (stray()) { e.preventDefault(); e.stopPropagation(); } else spot = null; }, true);
 const same = () => { spot = press && { ...press, until: performance.now() + 550 }; };
 const hang = () => {      // just above the way to the form
   $('ask').style.setProperty('--floor', Math.round(innerHeight - $('shortcut').getBoundingClientRect().top + 10) + 'px'); $('ask').style.setProperty('--tall', innerHeight + 'px');
@@ -281,6 +281,7 @@ function onDone(f, at) {
 let goOn = null, longer = null;      // end the pause after the third key, or start it again
 const pause = ms => new Promise(done => { let timer = setTimeout(done, ms); goOn = done; longer = () => { clearTimeout(timer); timer = setTimeout(done, Math.max(ms, 3500)); }; });
 const reading = line => 900 + 190 * line.split(' ').length;      // milliseconds to read a line once
+const lastLook = line => Math.max(1800, 240 * line.split(' ').length);      // the last one: they can go on at once with the button, and it goes on by itself
 async function pay(f, at) {
   const keys = [...progress.keys, f], n = keys.length, promise = message.promise(f, progress.promises);
   remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 }); ill();      // told to a picture that comes later, too
@@ -296,7 +297,7 @@ async function pay(f, at) {
   if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, f, promise); if (message.said(f, promise).name) step('promise' + n); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
   if (n > 2) {
     // time to read the last promise before the lights go down. A tap goes on at once
-    if (phase === 'last') await pause((line ? reading(line) : 450) + (f === 'color' ? 1500 : 0));      // a moment more for looking at a color
+    if (phase === 'last') { dock.unlock(() => goOn && goOn()); fitScene(); await pause((line ? lastLook(line) : 450) + (f === 'color' ? 600 : 0)); }      // a moment more for looking at a color
     goOn = longer = null; if (phase === 'last') startUnlock();
     return;
   }
@@ -308,7 +309,7 @@ async function pay(f, at) {
     return;
   }
   await wait(150);
-  if (phase === 'game' && hands.part === f && !form.isOpen && progress.keys.length === n) dock.next(progress.keys);
+  if (phase === 'game' && hands.part === f && !form.isOpen && progress.keys.length === n) { dock.next(progress.keys); fitScene(); }
 }
 
 /* the unlock */
@@ -345,7 +346,7 @@ function daylight() { if (night) { night = false; show.daylight(); } }
 $('later').addEventListener('click', keepExploring);
 function keepExploring() {
   if (!ready) return;
-  ready = false; audio.play('tap'); if (price) price.finish();
+  ready = false; same(); neighbor.check(); audio.play('tap'); if (price) price.finish();
   settle(); fitScene(); daylight();
   app.inert = false; $('claim2').focus({ preventScroll: true });
   if (reduced()) { closeReward(); return; }
@@ -370,7 +371,7 @@ function folded() { if (folding) { folding = false; closeReward(); settle(); } }
 function formOpened() {
   if (['opening', 'last', 'unlocking'].includes(phase)) audio.hush();
   if (rick) rick.stop('rick_skipped');
-  audio.play('tap'); labels.clear();
+  neighbor.check(); audio.play('tap'); labels.clear();
   if (phase === 'opening') { show.skipOpen(); root.classList.remove('opening'); toWindow(); }
   untie(true);
   if (act) { act.cancel(); act = null; }
@@ -387,6 +388,7 @@ function backToWindow() {
 function formClosed(sent) { backToWindow(); setTimeout(late, 350); if (sent) { fitScene(); $('say').focus({ preventScroll: true }); } else (cameFrom || $('claim2')).focus({ preventScroll: true }); }
 // the panel behind the thank-you screen says the same, for when they go back to the window
 function formEnded(how, words) {
+  neighbor.check();
   if (how === 'sent') remember({ opened: true, sent: true });
   thanked = words; folded(); settle(); buzz(12);
 }
@@ -438,7 +440,7 @@ $('cards').addEventListener('click', e => {
 
 /* start over */
 $('again').addEventListener('click', () => {
-  if (rick) rick.stop(); people.close(); hands.stop(); forget(); moved.clear(); message.answer = ''; message.color = ''; wall = 0; root.classList.remove('outside'); show.trouble('', true); show.build('gray'); if (colors[0]) show.paint(colors[0].shade, colors[0].id); untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
+  if (rick) rick.stop(); neighbor.check(); people.close(); hands.stop(); forget(); moved.clear(); message.answer = ''; message.color = ''; wall = 0; root.classList.remove('outside'); show.trouble('', true); show.build('gray'); show.paint(WHITE.shade, WHITE.id); untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
   labels.clear(); dock.leave(); dock.tried([]); lock.show(0); if (price) price.takeDown();
   dock.phase('off'); phase = 'gift'; $('again').hidden = true;
   root.classList.remove('on-window', 'opening', 'tapped'); root.dataset.screen = 'gift'; $('open').classList.remove('down');

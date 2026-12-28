@@ -167,10 +167,21 @@ nothing was sent.
   sends those requests too, with the reason in `suspect`, because a phone that fills in forms by
   itself can look like one.
 
+## From one key to the next
+
+- **After a key** a wide green button takes the place of the slider and goes to the next move: `Next: try the locks`. After the third
+  key it says `Unlock my gift`. Nobody has to tap it: after the third key the page goes on by itself once the line has been
+  there long enough to read. On small phones there is no room for the button beside the colors, so the green tile leads there.
+- **The words are under `onward` in `js/copy.js`**, one for each move. A move without approved words shows no button, only the green tile.
+- **The price tag** drops in large and then makes itself small on phones, so that it does not hide the window. On the smallest
+  phones a label that would end up behind the tag is left out.
+- **The form** starts with the heading (`trust.heading`), then name, number, time, consent and the button. The small print, the next
+  steps and the reviews are below the button.
+
 ## Send this gift to a neighbor
 
 After a request is sent, the thank-you screen offers `Send this gift to a neighbor`. The same words stand under the window once
-the gift is unlocked, except on the smallest phones, where the window needs the room.
+the gift is unlocked, except on low screens (the smallest phones, a phone held sideways), where the window needs the room.
 
 - **A tap opens the phone's own list of ways to send**: a message, an email and so on. A computer, or an app without such a
   list, copies the message and the link instead. If even that is not allowed, the link shows, ready to copy by hand.

@@ -31,6 +31,9 @@ test('picking a color', { concurrency: 4 }, async t => {
     run('white counts too', t, async () => {
       const { page, close } = await visit(all); await openBox(page); await answer(page, 'looking'); await earn(page, 'open'); await page.click('[data-f=color]'); await pick(page, 'white'); await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 2, null, { timeout: 8000 }); await close();
     }),
+    run('white with the keyboard: Space and Enter count on the one that is on already', t, async () => {
+      for (const key of [' ', 'Enter']) { const { page, trouble, close } = await visit({ ...all, phone: 'laptop' }); await openBox(page); await answer(page, 'looks'); await page.focus('.dabs input[value=white]'); await page.keyboard.press(key); await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 1, null, { timeout: 8000 }); await page.waitForTimeout(400); assert.equal(await keys(page), 1); assert.deepEqual(trouble, []); await close(); }
+    }),
     run('it goes along with the request', t, async () => {
       const { page, sent, close } = await visit({ ...all, settings: LIVE }); await openBox(page); await answer(page, 'looks'); await earn(page, 'color'); await page.click('#shortcut'); await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); await page.click('#send'); await page.waitForSelector('#thanks:visible', { timeout: 15000 });
       assert.equal(sent[0].color, 'Bronze'); assert.deepEqual(sent[0].featuresTried, ['color']); assert.match(sent[0].brief.join(' '), /Liked the outside in Bronze\./); await close();
