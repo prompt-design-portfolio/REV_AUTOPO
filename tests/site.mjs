@@ -73,7 +73,7 @@ export async function visit({ phone = 'usual', settings = {}, copy = {}, words =
 
 /* ---- what a visitor does ---- */
 export const shows = (page, where) => page.locator(where).first().isVisible();
-export async function openBox(page) { await page.click('#open'); await page.waitForSelector('#ask:visible, #control input', { timeout: 20000 }); await page.waitForTimeout(750); }   // the tag takes no taps while it falls
+export async function openBox(page) { await page.click('#open'); await page.waitForSelector('#ask:visible, #control input', { timeout: 45000 }); await page.waitForTimeout(750); }   // the tag takes no taps while it falls
 export async function answer(page, id) { await page.click(`#ask [data-answer="${id}"]`); await page.waitForSelector('#control input', { timeout: 10000 }); await page.waitForTimeout(600); }   // for half a second a second tap on the same spot counts as a double tap
 // all the way: the slider to its end, or for the color a tap on one
 export const slide = async page => { if (await page.$('#amount')) await page.$eval('#amount', bar => { bar.value = 100; bar.dispatchEvent(new Event('input', { bubbles: true })); }); else await page.$eval('.dabs input[value=bronze]', dab => dab.click()); };

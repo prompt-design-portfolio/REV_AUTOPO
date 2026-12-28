@@ -8,7 +8,13 @@ const copy = (await load('js/copy.js')).default, plain = s => s.replace(/^TO BE 
 
 test('going live', { concurrency: 4 }, async t => {
   await Promise.all([
-    // each of the five on its own, and every way someone might type the marker
+    // the consent sentence may be left out: the form works, and only the link to the privacy policy stands there
+    t.test('without a consent sentence the form is live, and nothing stands in its place', async () => {
+      const { page, trouble, sent, close } = await visit({ words: 'approved', settings: { ...LIVE, consentText: '' }, calm: true }); assert.equal(await shows(page, '#banner'), false); await openBox(page); await page.click('#shortcut'); await page.waitForTimeout(500);
+      assert.equal((await page.textContent('#f-consent')).trim(), 'Privacy policy'); assert.equal(await page.getAttribute('#f-consent a', 'href'), LIVE.privacyUrl);
+      await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); await page.waitForTimeout(600); await page.click('#send'); await page.waitForSelector('#thanks:visible', { timeout: 10000 }); assert.equal(sent.length, 1); assert.equal(sent[0].consentText, ''); assert.deepEqual(trouble, []); await close();
+    }),
+    // each setting on its own, and every way someone might type the marker
     ...[...['leadEndpoint', 'consentText', 'offerTerms', 'offerExpires', 'privacyUrl'].map(k => [k, `TO BE CONFIRMED: ${LIVE[k]}`]), ...['TO BE CONFIRMED', 'to be confirmed by legal', 'TO BE CONFIRMED - draft', 'TO BE CONFIRMED : draft', '"TO BE CONFIRMED: draft"', '[To be confirmed] draft', 'Draft, to be confirmed'].map(v => ['consentText', v])].map(([k, v]) =>
       t.test(`${k} set to ${v} does not switch the form on`, async () => {
         const { page, sent, close } = await visit({ settings: { ...LIVE, [k]: v }, calm: true });

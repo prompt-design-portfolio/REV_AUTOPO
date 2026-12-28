@@ -4,8 +4,8 @@
 // Change only what is between the quote marks, and keep the comma at the end of each line.
 // If your sentence has a double quote mark in it, use a single one ' instead.
 //
-// THE FORM GOES LIVE BY ITSELF once all five of these are filled in:
-//   leadEndpoint, consentText, offerTerms, a time limit (offerDays or offerExpires), privacyUrl
+// THE FORM GOES LIVE BY ITSELF once all four of these are filled in:
+//   leadEndpoint, offerTerms, a time limit (offerDays or offerExpires), privacyUrl
 // Until then the page says "Preview" at the top and nothing anyone types is sent anywhere.
 //
 // Any line may start with "TO BE CONFIRMED: ". Such a line shows only in preview, without those words, and it counts
@@ -88,8 +88,8 @@ export default {
   drops: {
   },
 
-  // The sentence directly above the button that sends the form.
-  // It must come from Thompson Creek's legal team, word for word.
+  // A consent sentence directly above the button that sends the form. It may stay empty: then only the link to the privacy
+  // policy stands there. If one is used, it must come from Thompson Creek's legal team, word for word.
   consentText: "",
 
   // Contractor license numbers, as they must appear in advertising.

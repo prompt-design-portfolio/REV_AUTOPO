@@ -76,7 +76,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
 | `visit` | A random number for this visit. It matches the step counts of the same visit, which are in [`docs/measurement.md`](measurement.md) | No |
 | `pageVersion` | The version of the page that sent it | No |
 | `secondsOnPage` | From arriving to sending | No |
-| `consentText` | **The exact consent sentence that was on the screen.** Keep it with the lead | No |
+| `consentText` | **The exact consent sentence that was on the screen.** Keep it with the lead. Empty if the page shows none | Yes |
 | `offer` | **The offer that was on the screen**, with its time limit. If the page shows prices, both are in it. This is the offer to honor, together with `offerTerms`. After the last day it says `None. The offer had ended.` | No |
 | `offerTerms` | The conditions that were on the form, for which window the price is, and the terms of the monthly price. Read them out with the price | After the last day |
 | `honorThrough` | The last day to honor the offer, when it is good for a number of days after somebody claims it (`offerDays` in `js/config.js`). The page itself shows no date | When the offer has one last day for everybody |

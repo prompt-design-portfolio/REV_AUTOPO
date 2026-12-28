@@ -63,7 +63,7 @@ test('proof', { concurrency: 4 }, async t => {
       }
     }),
     run('a photo waits for the customer to say yes, and the review does not', t, async () => {
-      const { page, close } = await visit({ ...all, copy: { proof: copy.proof } }); await openBox(page); await page.click('#shortcut'); assert.equal(await page.locator('.quote').count(), 3); assert.equal(await page.locator('.quote img').count(), 0); await close();
+      const { page, close } = await visit({ ...all, copy: { proof: { ...copy.proof, quotes: copy.proof.quotes.map(q => ({ ...q, photo: 'TO BE CONFIRMED: ' + plain(q.photo) })) } } }); await openBox(page); await page.click('#shortcut'); assert.equal(await page.locator('.quote').count(), 3); assert.equal(await page.locator('.quote img').count(), 0); await close();
     }),
     run('empty settings show nothing at all', t, async () => {
       const { page, close } = await visit({ ...all, copy: { proof: { reviews: '', rating: '', site: '', points: [], quotes: [] }, trust: {}, card: {} } }); await unlock(page);

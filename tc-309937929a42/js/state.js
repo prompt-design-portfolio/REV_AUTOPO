@@ -66,7 +66,8 @@ const drops = new Map(Object.entries(config.drops || {})), general = lastDay(app
 const ends = lastDay(approved(drops.get(drop))) || general;
 // without a date the offer is good for a number of days after it is claimed. That is a limit only once it is said on the page
 const days = Number.isInteger(config.offerDays) && config.offerDays > 0 ? config.offerDays : 0, limit = copy.limit || {};
-const live = !!(approved(config.leadEndpoint) && approved(config.consentText) && approved(config.offerTerms) && (general || (days && approved(limit.line))) && approved(config.privacyUrl));
+// the consent sentence may be left out. One that is still a draft holds the form back
+const live = !!(approved(config.leadEndpoint) && (!words(config.consentText).trim() || approved(config.consentText)) && approved(config.offerTerms) && (general || (days && approved(limit.line))) && approved(config.privacyUrl));
 // what may be shown: approved lines always, and in preview the ones still to be confirmed as well
 export const line = v => (live ? approved(v) : words(v).replace(MARK, '').trim());
 const shownEnd = lastDay(line(drops.get(drop))) || lastDay(line(config.offerExpires)), forDays = !shownEnd && !ends && days && line(limit.line) ? days : 0;

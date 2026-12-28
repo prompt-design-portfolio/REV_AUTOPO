@@ -308,11 +308,11 @@ export default {
     //   photo   the customer's own photo. Take off "TO BE CONFIRMED: " once that customer said yes to it. sees: what is on it
     quotes: [
       { text: "The crew that installed our windows and doors did an exceptional job. … When they left, it was like they were never there. They didn’t leave behind any speck of dust or debris. The windows and doors are amazing to look at and so beautiful.",
-        name: "Craig P.", town: "", source: "Google", stars: 5, about: "looks", photo: "TO BE CONFIRMED: img/reviews/craig.webp", sees: "New dark windows on a cream house with gray shutters" },
+        name: "Craig P.", town: "", source: "Google", stars: 5, about: "looks", photo: "img/reviews/craig.webp", sees: "New dark windows on a cream house with gray shutters" },
       { text: "We are very happy with our new windows from Thompson Creek. I like the fact that they are locally made …",
-        name: "Bill E.", town: "", source: "Google", stars: 5, about: "old", photo: "TO BE CONFIRMED: img/reviews/bill.webp", sees: "A row of white windows above blooming azaleas" },
+        name: "Bill E.", town: "", source: "Google", stars: 5, about: "old", photo: "img/reviews/bill.webp", sees: "A row of white windows above blooming azaleas" },
       { text: "The doors and windows are very expensive but the quality is beyond reproach. … The windows they replaced weren’t “cheap” they were sold at “mid-range” 25 years ago and you could hear everything outside down to crickets! The install team was led by Mario and they were amazing.",
-        name: "Kristen B.", town: "", source: "Google", stars: 5, about: "noise", photo: "TO BE CONFIRMED: img/reviews/kristen.webp", sees: "Two white double-hung windows on a gray house" }
+        name: "Kristen B.", town: "", source: "Google", stars: 5, about: "noise", photo: "img/reviews/kristen.webp", sees: "Two white double-hung windows on a gray house" }
     ]
   },
 

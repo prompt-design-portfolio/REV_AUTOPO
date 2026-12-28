@@ -10,7 +10,7 @@ The link: https://prompt-design-portfolio.github.io/REV_AUTOPO/tc-309937929a42/
 This is version 2. The first version stays as it was, in its own folder, until Thompson Creek
 decides to replace it.
 
-- **It stays in preview until five settings are filled in** (see the table below). Until
+- **It stays in preview until four settings are filled in** (see the table below). Until
   then the form can be tried, but nothing anyone types is sent anywhere.
 - **The link is hard to guess, but not locked.** Anyone who has it can open the page.
   Search engines are asked to leave it out.
@@ -46,7 +46,7 @@ all of it, and paste it over the current one.
 | Setting | What it does | If it is empty |
 | --- | --- | --- |
 | `leadEndpoint` | Where estimate requests are sent | Page stays in preview |
-| `consentText` | The sentence above the send button, word for word from legal | Page stays in preview |
+| `consentText` | A consent sentence above the send button, word for word from legal | Only the privacy link stands there |
 | `offerTerms` | The conditions of the offer. Aim for 20 words, never over 30 | Page stays in preview |
 | `price` | The regular price of a window and the price the gift brings it down to (see "The gift as a price") | The offer is `Half price per window`, without an amount |
 | `financing` | The plan behind the monthly price: years, rate and the smallest order (see "The gift as a price") | No monthly price |
@@ -339,10 +339,11 @@ who opens it sees the `Preview` bar.
   `js/copy.js`: is 10.99% the APR with any lender fee counted, and is it nothing down? The
   price, the window, the minimum of four and the 30 days are confirmed. The same words on
   the page and the card.
-- [ ] 4. **The consent sentence and the privacy link**, word for word from Thompson Creek's
-  legal team. Ask them two more things: does the form need a tick box (it has none now), and
-  does the privacy policy cover step counts that carry a card's code, and a request that
-  says what the person did on the page?
+- [ ] 4. **The privacy link.** Corey decided on December 28, 2026 to leave the consent sentence out.
+  Without one, call the people who ask for an estimate by hand: no automatic calls, recorded messages
+  or marketing texts. If one is wanted later, it goes into `consentText`. One question
+  is open: does the privacy policy cover step counts that carry a card's code, and a request that says
+  what the person did on the page?
 - [ ] 5. **Final approval of the wording** on the page and the card from marketing or legal,
   `gift`, `This one's on us` and `Something didn't load. Please try again.` included.
 - [ ] 6. **License line and phone number**, with a license number for every state that is mailed.

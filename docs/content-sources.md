@@ -51,7 +51,7 @@ Three five-star reviews from the Google listing, copied from screenshots that Co
 | Bill E. | That the windows are guaranteed for life, and that he would like to see the factory | The warranty on this window is 50 years, so the page cannot repeat "for life" |
 | Kristen B. | Who should and should not buy them | Length. "Very expensive" stays in: leaving it out would change what the review says |
 
-The photos are the customers' own, from the same reviews. **They stay in preview until each customer has agreed to it.**
+The photos are the customers' own, from the same reviews. Corey confirmed on December 28, 2026 that they may be shown.
 
 ## Still empty
 
