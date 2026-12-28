@@ -132,7 +132,7 @@ const GIVES = ['less-names', 'less-ways', 'less-proof', 'less-price'], ROOM = 10
 function fitPanel() {
   dockEl.classList.remove(...GIVES, 'rolls'); if (!['game', 'explore', 'done', 'ended'].includes(phase) || !dockEl.offsetHeight) return;
   const beside = wide(), roof = $('top').getBoundingClientRect().bottom, sky = $('banner').hidden ? 0 : $('banner').offsetHeight, price = $('offer');
-  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky - 8; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= ROOM; };
+  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= ROOM; };
   // names that would run into each other go back to their usual size, also when there is room enough
   const across = [...dockEl.querySelectorAll('.dabs span,.tile span')].filter(e => e.offsetParent && e.offsetHeight).map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
   if (across.some((r, i) => i && Math.abs(r.top - across[i - 1].top) < 4 && r.left < across[i - 1].right + 2)) dockEl.classList.add('less-names');

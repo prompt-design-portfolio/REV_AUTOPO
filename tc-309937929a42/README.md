@@ -234,6 +234,13 @@ outside. It starts in white, with `White` picked, and a tap on `White` counts as
   It is what they liked on the screen, not an order. It is forgotten when the tab is closed.
 - **While no color name is approved**, a page that is live has no `Color` button, and six moves.
 
+## Large text
+
+Many people make the text on their phone larger. When the panel then leaves too little room for the window, it gives things
+up in this order, only as far as needed: the names under the small buttons return to their usual size, the ways to other
+pages go, then the line with the reviews, then the price tag returns to its usual size. Beside the window, on a phone on its
+side, it scrolls if it is still too tall (`fitPanel` in `js/main.js`, checked by `tests/large-text.test.mjs`).
+
 ## Make it yours
 
 Once the gift is unlocked, the panel offers `Make it yours` right under the price. One tap opens it, and `Skip this` takes it
