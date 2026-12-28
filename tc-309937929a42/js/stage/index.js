@@ -190,7 +190,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   /* ---------- the window's parts ---------- */
   const T = new Tracks({
     lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, wipe: 2, wipeGlow: 0, seal: 0, sealShow: 0, line: 0,
-    day: 0, dim: 0, dusk: 0, halo: 0, haloZ: 0, sun: 1, envLight: 1, keyLight: 1.5, rim: .16, veil: 0, turn: 0, bob: 0, flip: 0, wall: 0, view: 0, change: 1, bad: 0, coat: 1, coatGlow: 0
+    day: 0, dim: 0, dusk: 0, halo: 0, haloZ: 0, sun: 1, envLight: 1, keyLight: 1.5, rim: .16, veil: 0, turn: 0, bob: 0, flip: 0, wall: 0, view: 0, change: 1, bad: 0, coat: 1, coatGlow: 0, gleam: 1
   });
   const REST = { lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, seal: 0, sealShow: 0, line: 0, wipeGlow: 0, flip: 0, wall: 0 };
   const PARTS = Object.keys(REST);
@@ -215,6 +215,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     const o = win.outlook, away = Math.cos(win.root.rotation.y - (rig.at.yaw + rig.orbit.yaw) * Math.PI / 180) < 0;      // on which side of it the visitor is
     o.side(away); o.u.uShow.value = v.view; o.u.uDim.value = v.dim; o.u.uMix.value = v.change; o.u.uSnow.value = outside === 'winter' ? v.change : 0; o.mesh.visible = v.view > .003 && !!(away ? o.u.uIn.value : o.u.uOut.value);
     look.mirror.uYard.value = o.u.uOut.value; look.mirror.uMirror.value = v.view * (1 - v.dim);      // what the glass mirrors
+    look.gleam(v.gleam);
     const p = win.paint; p.uSweep.value = v.coat >= 1 ? 9 : lerp(-.36, 1.10, v.coat); p.uSweepGlow.value = v.coatGlow;
     room.floor.material.depthWrite = v.wall < .003;
     if (!win.house) return;
@@ -298,6 +299,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     home(.40, goal); if (name === 'grid') T.to('wipe', goal.wipe, { dur: .40, curve: ease.inOut2 });
     h.ready = true; rig.to(shots[name](), .70, ease.glide); invalidate();
   }
+  const shineOver = () => { T.clear(['gleam']); T.set({ gleam: 0 }); T.to('gleam', 1, { dur: .95, curve: ease.inOut2 }); };
   function drive(x) { quietFor = 0; if (hand) { hand.aim = clamp(x); if (!hand.ready) hand.x = hand.aim; invalidate(); } }
   const moving = () => !!hand && hand.ready && (hand.wait > 0 || hand.x !== hand.aim || !!hand.speed);
   function follow(dt) {      // the part comes after the finger with a little weight
@@ -308,7 +310,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     T.set(POSE[h.name](h.x)); labels.shown = words(h.name, h.x); heard(h.name, from, h.x);
     if (from < .985 && h.x >= .985) cure(h.name);
     if (h.x < .8) h.home = false;
-    if (h.x >= .985 && !h.home && !reducedMotion) { h.home = true; if (h.name !== 'glass' && h.name !== 'grid') { nudge.t = 0; nudge.s = .0035 * force; } h.struck = 0; }      // it seats, and the light catches the glass
+    if (h.x >= .985 && !h.home && !reducedMotion) { h.home = true; if (h.name !== 'glass' && h.name !== 'grid') { nudge.t = 0; nudge.s = .0035 * force; } shineOver(); h.struck = 0; }      // it seats, and the light catches the glass
   }
   // the handle's way over the screen, from x = 0 to 1; nothing while the camera is still coming
   function path() { return hand && hand.name !== 'color' && hand.ready && active === hand.name && !rig.move && !fading ? Array.from({ length: 11 }, (_, i) => { const p = rig.project(GRIP[active](i / 10)); return { x: p.x, y: p.y }; }) : null; }
@@ -373,7 +375,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     T.clear(); T.set({ ...REST, wipe: 2, day: 1, dim: 0, dusk: 0, halo: 0, sun: 1, envLight: 1, keyLight: DAYKEY, turn: 0, bob: 0, rim: .16, ...kept });
     if (win.ready) { shineUp(0); win.root.visible = true; win.root.position.y = 0; win.root.scale.setScalar(1); if (still) still.visible = false; }
     if (all) rig.to(shots.home(), 0);
-    T.set({ change: 1, coat: 1, coatGlow: 0 }); if (win.ready) ail();
+    T.set({ change: 1, coat: 1, coatGlow: 0, gleam: 1 }); if (win.ready) ail();
     if (reducedMotion) T.set({ view: 1 }); else T.to('view', 1, { dur: .7, curve: ease.inOut2 });
     if (win.ready && !manual) setTimeout(() => furnish().catch(() => { furnished = null; }), 900);
     if (!win.ready) { standIn(); setTimeout(() => win.ready || emit('toolate'), 8000 - (performance.now() - op.at)); }
@@ -461,7 +463,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     scene.environment = env[which].texture; T.set(which === 'night' ? { envLight: NIGHTFALL, dusk: 0, keyLight: 0 } : { envLight: DUSK, dusk: 1 });
   }
   function dim() {
-    letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bad: 0 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
+    letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bad: 0, gleam: 1 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
     T.to('dim', 1, { dur: .50, curve: ease.inOut2 }).to('dusk', 1, { at: .08, dur: .30 }).to('envLight', DUSK, { at: .08, dur: .32, curve: ease.inOut2 }).to('keyLight', 0, { at: .08, dur: .32, curve: ease.inOut2 }).to('halo', .66, { at: .20, dur: .45 });
     T.call(.42, () => { studio('night'); T.to('envLight', .95, { dur: .30, curve: ease.out2 }); }, true);
     if (!reducedMotion) rig.to(shots.unlock(), .62, ease.inOut3); else rig.to(shots.unlock(), 0);
@@ -470,7 +472,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function burst() {
     T.clear(['halo', 'envLight', 'keyLight', 'dusk']); T.calls = []; studio('night');      // a tap may have cut the stillness short
     T.to('halo', reducedMotion ? .9 : 1.7, { dur: .07, curve: ease.out2 }).to('halo', .80, { at: .08, dur: .9, curve: ease.out3 }).to('envLight', 2.6, { dur: .08 }).to('envLight', 1.15, { at: .1, dur: .9, curve: ease.out3 });
-    invalidate();
+    if (!reducedMotion) shineOver(); invalidate();
   }
   function daylight() {
     T.clear(['dim', 'dusk', 'envLight', 'keyLight', 'halo']);
