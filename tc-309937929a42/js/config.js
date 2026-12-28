@@ -55,7 +55,7 @@ export default {
   },
 
   // The version of this page. It goes along with every request. Raise it with each change that is published.
-  pageVersion: "3.1",
+  pageVersion: "3.2",
 
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
   offerTerms: "Installation included. Minimum of four windows.",

@@ -47,7 +47,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     using = live; live.setInsets(insets); say('whole', { on: false });
     root.classList.add('live'); root.classList.toggle('pictures', live.kind === 'pictures');
     if (wish.trouble) call('trouble', ...wish.trouble); if (wish.build) call('build', wish.build); if (wish.paint) call('paint', ...wish.paint); if (wish.grid) call('grid', ...wish.grid);
-    if (held) call('hold', held.f, held.x);
+    if (held) call('hold', held.f, held.x); if (wish.see && held && held.f === 'color') call('see', true);      // they were looking at the house: it stays, on pictures too
     if (paused) call('pause'); say('ready');
   }
   const call = (name, ...a) => { try { const r = using[name] && using[name](...a); if (r && r.catch) r.catch(e => console.warn(e)); return r; } catch (e) { console.warn(e); return undefined; } };
@@ -144,7 +144,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     skipOpen() { if (endWait) endWait(); else call('skipOpen'); },
     setInsets(i) { insets = i; call('setInsets', i); },
     // one part at a time: hold it at x, move it, let it go. path() is the handle's way over the screen, if there is one yet
-    hold(f, x = 0) { held = { f, x }; call('hold', f, x); }, drive(x) { if (held) { held.x = x; call('drive', x); } }, rest() { if (held) { held = null; call('rest'); } },
+    hold(f, x = 0) { held = { f, x }; if (f !== 'color') wish.see = false; call('hold', f, x); }, drive(x) { if (held) { held.x = x; call('drive', x); } }, rest() { if (held) { held = null; wish.see = false; call('rest'); } },
     // what is wrong with the window they have now: id is their answer, mended is true once it is put right, see is the words beside it
     trouble(id, mended, see) { wish.trouble = [id, mended, see]; call('trouble', id, mended, see); },
     // settles when the paint is on, or after a while if nobody can see it
@@ -152,13 +152,13 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     // the bars of the grid: a pattern and a style, or 'none'. Nothing is the grid the window came with
     grid(pattern = '', style = '') { wish.grid = [pattern, style]; call('grid', pattern, style); }, build(id) { wish.build = id; call('build', id); },
     // the whole house around the window, or the window alone again. 'whole' says when it has begun
-    see(yes) { call('see', yes); },
+    see(yes) { wish.see = yes; call('see', yes); },
     grab(yes) { grabbed = yes; },
     path() { return call('path') || null; }, partAt(x, y) { return call('partAt', x, y) || null; },
-    dim() { dark = true; held = null; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },
+    dim() { dark = true; held = null; wish.see = false; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },
     pause() { paused = true; call('pause'); }, resume() { paused = false; call('resume'); swap(); },
     reset() {
-      screen = 'gift'; dark = false; held = null; stills.showGift();
+      screen = 'gift'; dark = false; held = null; wish.see = false; stills.showGift();
       if (live && boxIn) { live.reset(); live.showGift(); if (using !== live) goLive(); } else { using = stills; root.classList.remove('live'); if (live) needBox(); }
     },
     get middle() { return middle(); },

@@ -28,8 +28,8 @@ export const ADDRESS = `http://127.0.0.1:${server.address().port}/${FOLDER}/`;
 // Without a graphics chip live 3D runs at a few pictures a second, so most tests use the page's still pictures
 const flat = await chromium.launch({ args: ['--disable-gpu', '--disable-3d-apis'] });
 let deep = null;
-const withDepth = async () => (deep ||= await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
-export async function finish() { await flat.close(); if (deep) await deep.close(); server.close(); server.closeAllConnections(); }
+const withDepth = () => (deep ||= chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }));
+export async function finish() { await flat.close(); if (deep) await (await deep).close(); server.close(); server.closeAllConnections(); }
 
 export const PHONES = {
   small: { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },

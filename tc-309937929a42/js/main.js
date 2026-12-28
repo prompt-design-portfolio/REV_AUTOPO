@@ -99,7 +99,7 @@ const refit = () => { if (hands.part === 'color' && !form.isOpen && ['game', 'la
 show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; dock.look(on); outside(); if (on) { if (longer) longer(LOOK); step('house_seen'); announce(houses[wall].name); } refit(); });      // the house forms around the window, or goes again
 
 // A house that did not come: from another one it goes on to the next, and without any the button goes, so that nobody taps on nothing
-show.on('nohouse', ({ id }) => { lost.add(id); if (street && lost.size < houses.length) { nextHouse(true); return; } lost.clear(); if (street) show.see(false); asked = -LOOK; if (longer) longer(); if (home.gone()) $('say').focus({ preventScroll: true }); refit(); });
+show.on('nohouse', ({ id }) => { lost.add(id); if (street && lost.size < houses.length) { nextHouse(true); return; } lost.clear(); show.see(false); asked = -LOOK; if (longer) longer(); if (home.gone()) $('say').focus({ preventScroll: true }); refit(); });
 show.on('ready', refit);      // the pictures or the live window came after the panel: only now the button has a size
 
 /* ---- how much of the screen the interface covers ---- */

@@ -187,6 +187,15 @@ test('the button in other hands', { concurrency: 4 }, async t => {
   ]);
 });
 
+test('a phone that is too slow for 3D changes to pictures: whoever looks at the house stays there, and nobody else is taken there', { concurrency: 2 }, async t => {
+  const index = read('js/stage/index.js').replace('average() < 14', 'false').replace('  function watch(dt) {', "  window.tooSlow = () => emit('tooslow', { fps: 5 });\n  function watch(dt) {"); assert.match(index, /tooSlow/); PHONES.tiny ||= { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 };
+  const change = page => page.evaluate(() => tooSlow()).then(() => page.waitForFunction(() => document.documentElement.classList.contains('pictures'), null, { timeout: 20000 }));
+  await Promise.all([true, false].map(there => run(there ? 'on the house' : 'at the window, after the house', t, async () => {
+    const { page, trouble, close } = await visit({ ...all, calm: false, phone: 'tiny', depth: true, files: { 'js/stage/index.js': index } }); page.setDefaultTimeout(40000); await openBox(page); await answer(page, 'looks'); await pick(page, 'bronze'); await page.waitForTimeout(600); await see(page); await outside(page); if (!there) { await page.click('.h-back'); await inside(page); }
+    await change(page); await page.waitForTimeout(2500); assert[there ? 'match' : 'doesNotMatch'](await seen(page), /two-story house/); assert.equal((await files(page)).includes('gray.webp'), there); assert.equal(await page.locator('.h-back:visible').count(), there ? 1 : 0); if (there) { await page.click('.h-back'); await inside(page); } assert.deepEqual(trouble, []); await close();
+  })));
+});
+
 test('the button on every screen: large enough, on the screen, and never on the window, the house, the price tag or the panel', { concurrency: 3 }, async t => {
   PHONES.narrow = { ...PHONES.usual, viewport: { width: 360, height: 640 } };
   await Promise.all(['small', 'narrow', 'short', 'usual', 'mail', 'sideways', 'tablet', 'laptop'].map(phone => run(phone, t, async () => {
