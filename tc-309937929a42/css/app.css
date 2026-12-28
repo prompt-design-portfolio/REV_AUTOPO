@@ -322,6 +322,7 @@ html:not(.live) .house,.pictures .house{display:none!important}      /* the wall
 @keyframes fadeout{to{opacity:0}}
 
 /* ---- the form ---- */
+@media (min-width:1001px){#app.back.back::after{background:rgba(0,20,50,.16)}}      /* beside the form there is room for the window: it stays in the light */
 #app.back::after{content:"";position:absolute;inset:0;z-index:45;background:rgba(0,20,50,.42);animation:fadein .3s both}
 .sheet{position:absolute;z-index:50;left:0;right:0;top:var(--vt,var(--banner));height:var(--vh,calc(100% - var(--banner)));display:flex;flex-direction:column;background:var(--ground);color:var(--ink);animation:sheet .3s cubic-bezier(.4,0,.2,1)}
 /* solid from the first moment and already in its place, so the field with the cursor is never off the screen. The room at the sides
