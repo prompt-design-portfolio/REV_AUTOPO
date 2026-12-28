@@ -1,17 +1,57 @@
 # QR codes for the gift postcard
 
-This makes one QR code for each gift code on your list. Each QR code is its own
-SVG file: navy on white, sharp at any size, ready for the printer.
+There are two tools here:
+
+- `make-cards.py` starts from **a list of homes**. It gives every home its own secret code, and
+  makes the QR code and the links. Use this for the pilot.
+- `make-qr.py` starts from **a list of codes you already have**, or makes one code on its own.
 
 **Before you print, use the final web address.** A printed QR code cannot be
 changed. If the page moves later, every card already mailed stops working.
 
-## What you need
+First time? Read "Set up once" in the README one folder up.
 
-- A computer with Python 3.8 or newer (free, from python.org). Nothing else to install.
-- This folder on your computer. On GitHub, open the repository's first page and
-  choose **Code**, then **Download ZIP**. Unzip it and open `tools`, then `gift-qr`.
-- A plain text file with one gift code on each line, saved in this folder as `codes.txt`:
+## Cards for a list of homes
+
+1. Use `assignment.csv`, the file the `split` tool made. Any CSV file with the columns **Address**
+   and **Zip** (or **City**) works too.
+2. Open Terminal or Command Prompt in this folder. Try the made-up homes first:
+
+   ```
+   python3 make-cards.py https://example.com/ sample/sample-assignment.csv --drop drop1
+   ```
+
+   On Windows, type `py` in place of `python3`.
+3. Look in the new folder `out-cards`:
+   - `cards.csv` is your list with four new columns: **Code**, **QR file**, **Card link** and
+     **Email link**.
+   - `qr` holds one QR code for each home.
+4. **Scan a few with a phone** and check that the right page opens. Scan the printer's proof too.
+5. Done practicing? Delete `out-cards` before you make the real cards.
+
+| Add | What it does |
+| --- | --- |
+| `--drop drop1` | Puts the name of the mailing in every link |
+| `--version b` | Opens version B of the page. Leave it out for the normal page |
+| `--out out-drop2` | Uses another folder. Do this for every new drop or version |
+| `--book FILE` | Uses a code book from another place |
+
+**Keep the code book.** The tool saves `code-book.csv` beside your list of homes. It says which
+code belongs to which home. With it, a home gets the same code every time. Without it, new codes
+are made that do not match the printed cards. The `matchback` tool needs it too. Copy it to a
+safe, private place, and use the same one for every drop.
+
+**Who gets what.** If your file has a **Group** column, homes in `no contact` and `not in pilot`
+get no code and no card. Homes in `card only` get no email link. Two rows for the same home make
+one card.
+
+**About the codes.** They are random and have nothing to do with the address. Letters and digits
+that look alike are left out, such as 0 and O.
+
+## QR codes for a list of codes
+
+What you need: a plain text file with one gift code on each line, saved in this folder as
+`codes.txt`:
 
 ```
 K7M2QX
@@ -23,7 +63,7 @@ A code can have letters, digits and hyphens, up to 40 characters. Use codes that
 mean nothing on their own. The code shows in the web address when a phone opens it,
 so never put a name, street or phone number in one.
 
-## Make the QR codes
+### Make them
 
 1. Open Terminal on a Mac, or Command Prompt on Windows, in this folder.
 2. Type this, with your own web address:
@@ -46,7 +86,7 @@ python3 make-qr.py "https://example.com/gift/?v=b" codes-b.txt --out out-b
 
 Give each card its own code. Do not use the same code on an A card and a B card.
 
-## What it checks for you
+### What it checks for you
 
 | What it finds | What it does |
 | --- | --- |
@@ -65,7 +105,7 @@ Give each card its own code. Do not use the same code on an A card and a B card.
 ## Keep your list private
 
 This repository is public. The finished QR codes and any text file whose name starts
-with `codes` are left out when you use git on your computer. **GitHub's upload page does
+with `codes` are left out when you use git on your computer, and so are CSV files. **GitHub's upload page does
 not check that.** Never upload a list of codes, or a list of which code belongs to
 which home, to this repository.
 

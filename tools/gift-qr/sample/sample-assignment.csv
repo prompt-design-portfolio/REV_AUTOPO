@@ -1,0 +1,243 @@
+﻿Address,Unit,City,State,Zip,County,Owner Name,Email,Year Built,Last Sale Date,Permit Type,Rank,Score,Score tier,Group
+17 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 17,home17@example.com,1972,10/20/2010,Siding,1,88,A,card plus email
+16 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 16,home16@example.com,1972,12/16/1991,Siding,1,88,A,card only
+5 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 5,home5@example.com,1980,2/2/1998,Siding,1,88,A,card only
+5 Example Ct,,Sampletown,MD,00001,North Example County,Sample Person 5,home5@example.com,1980,2/2/1998,Siding,1,88,A,card only
+189 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 189,home189@example.com,1982,7/6/2010,Siding,1,88,A,no contact
+11 Example Lane,Apt 2,Sampletown,MD,00001,North Example County,Sample Person 11,,1962,2/4/2024,Siding,1,88,A,card plus email
+40 Example Road,,Testville,MD,00002,South Example County,Sample Person 40,home40@example.com,1961,2/1/1997,Siding,1,88,A,card only
+204 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 204,home204@example.com,1967,2/25/2010,Siding,1,88,A,card plus email
+79 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 79,home79@example.com,1987,12/10/2007,Roof replacement,8,85,A,card plus email
+47 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 47,home47@example.com,1973,7/20/2007,Roof replacement,8,85,A,no contact
+123 Example Lane,,Testville,MD,00002,South Example County,Sample Person 123,,1986,10/3/2002,Roof replacement,8,85,A,card plus email
+18 Example Road,,Testville,MD,00002,South Example County,Sample Person 18,home18@example.com,1989,2/25/1991,Roof replacement,8,85,A,not in pilot
+196 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 196,,1974,5/18/1991,Roof replacement,8,85,A,card plus email
+10 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 10,home10@example.com,1989,1/13/2011,Roof replacement,8,85,A,card plus email
+103 Example Court,,Testville,MD,00002,South Example County,Sample Person 103,home103@example.com,1963,5/10/1991,Roof replacement,8,85,A,no contact
+202 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 202,home202@example.com,1969,11/3/1996,Roof replacement,8,85,A,card plus email
+52 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 52,home52@example.com,1970,2/4/1995,"Addition, two story",16,82,A,no contact
+236 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 236,home236@example.com,1966,7/5/2012,Siding,16,82,A,card only
+55 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 55,,1972,9/9/1996,"Addition, two story",16,82,A,no contact
+166 Example Road,,Testville,MD,00002,South Example County,Sample Person 166,home166@example.com,1980,8/24/2017,Siding,16,82,A,no contact
+195 Example Road,,Testville,MD,00002,South Example County,Sample Person 195,home195@example.com,1965,3/6/2003,"Addition, two story",16,82,A,card plus email
+109 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 109,home109@example.com,1983,1/6/1992,"Addition, two story",16,82,A,not in pilot
+205 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 205,home205@example.com,1972,12/15/2000,"Addition, two story",16,82,A,card only
+46 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 46,home46@example.com,1954,3/5/2007,Siding,23,80,A,not in pilot
+216 Example Court,,Testville,MD,00002,South Example County,Sample Person 216,home216@example.com,1946,4/17/2024,Siding,23,80,A,no contact
+148 Example Lane,,Testville,MD,00002,South Example County,Sample Person 148,home148@example.com,1947,11/27/1993,Siding,23,80,A,card only
+50 Example Lane,,Testville,MD,00002,South Example County,Sample Person 50,home50@example.com,1949,4/21/1994,Siding,23,80,A,card only
+227 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 227,home227@example.com,1969,3/19/2008,Deck,27,79,A,card only
+63 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 63,home63@example.com,1975,10/14/2015,Roof replacement,27,79,A,card only
+66 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 66,home66@example.com,1987,12/21/1990,,27,79,A,no contact
+149 Example Road,,Testville,MD,00002,South Example County,Sample Person 149,home149@example.com,1981,1/23/2011,,27,79,A,card only
+207 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 207,home207@example.com,1964,10/16/2024,,27,79,A,no contact
+168 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 168,home168@example.com,1970,4/28/2013,Roof replacement,27,79,A,card plus email
+99 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 99,home99@example.com,1985,2/1/1999,,27,79,A,no contact
+33 Example Lane,,Testville,MD,00002,South Example County,Sample Person 33,home33@example.com,1973,6/14/1997,,27,79,A,card plus email
+58 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 58,,1967,11/15/1997,Deck,27,79,A,card only
+133 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 133,home133@example.com,1988,7/7/1994,,27,79,A,card only
+34 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 34,home34@example.com,1980,6/15/2024,,27,79,A,card only
+197 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 197,home197@example.com,1967,2/7/2014,Roof replacement,27,79,A,no contact
+157 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 157,home157@example.com,1962,5/18/2010,,27,79,A,card only
+209 Example Lane,,Testville,MD,00002,South Example County,Sample Person 209,,1973,4/28/2011,,27,79,A,card only
+173 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 173,home173@example.com,1971,3/1/1992,,27,79,A,card plus email
+134 Example Court,,Testville,MD,00002,South Example County,Sample Person 134,home134@example.com,1972,7/23/2025,Deck,27,79,A,card plus email
+124 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 124,home124@example.com,1981,8/4/2010,Deck,27,79,A,not in pilot
+194 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 194,home194@example.com,1962,9/4/1997,,27,79,A,card plus email
+38 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 38,home38@example.com,1985,6/19/2024,,27,79,A,no contact
+143 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 143,home143@example.com,1985,9/17/2005,Deck,27,79,A,card plus email
+64 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 64,home64@example.com,1981,10/6/2002,Deck,27,79,A,no contact
+229 Example Lane,,Testville,MD,00002,South Example County,Sample Person 229,,1977,6/4/1990,,27,79,A,card plus email
+208 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 208,home208@example.com,1965,2/22/2001,,27,79,A,card only
+74 Example Lane,,Testville,MD,00002,South Example County,Sample Person 74,home74@example.com,1972,10/13/2004,,27,79,A,card plus email
+49 Example Court,,Testville,MD,00002,South Example County,Sample Person 49,,1976,11/18/1991,,27,79,A,no contact
+102 Example Court,,Testville,MD,00002,South Example County,Sample Person 102,home102@example.com,1992,11/12/2000,Roof replacement,52,77,A,no contact
+212 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 212,home212@example.com,1940,11/11/1991,Roof replacement,52,77,A,card plus email
+163 Example Court,,Testville,MD,00002,South Example County,Sample Person 163,home163@example.com,1950,5/12/2001,Roof replacement,52,77,A,card only
+2 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 2,home2@example.com,1944,12/16/2024,Roof replacement,52,77,A,card plus email
+96 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 96,home96@example.com,1957,4/12/1993,Roof replacement,52,77,A,no contact
+240 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 240,home240@example.com,1958,3/9/2001,Roof replacement,52,77,A,card plus email
+146 Example Court,,Testville,MD,00002,South Example County,Sample Person 146,home146@example.com,1988,,Roof replacement,58,76,A,no contact
+1 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 1,home1@example.com,1985,3/12/2020,Siding,58,76,A,card only
+20 Example Lane,,Testville,MD,00002,South Example County,Sample Person 20,home20@example.com,1997,4/15/2000,"Addition, two story",60,74,A,card plus email
+233 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 233,home233@example.com,1992,5/7/1998,"Addition, two story",60,74,A,card only
+201 Example Road,,Testville,MD,00002,South Example County,Sample Person 201,home201@example.com,1950,9/13/2006,"Addition, two story",60,74,A,card plus email
+112 Example Lane,,Testville,MD,00002,South Example County,Sample Person 112,home112@example.com,1954,3/19/2010,"Addition, two story",60,74,A,not in pilot
+158 Example Court,,Testville,MD,00002,South Example County,Sample Person 158,home158@example.com,1956,12/25/2012,Siding,60,74,A,card only
+45 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 45,home45@example.com,1991,3/6/1996,"Addition, two story",60,74,A,no contact
+131 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 131,home131@example.com,1947,5/14/2007,"Addition, two story",60,74,A,card plus email
+6 Example Road,,Testville,MD,00002,South Example County,Sample Person 6,home6@example.com,1968,7/19/2012,,67,73,A,card only
+100 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 100,home100@example.com,1961,5/16/2017,,67,73,A,card only
+43 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 43,home43@example.com,1969,8/20/2015,Deck,67,73,A,no contact
+83 Example Lane,,Testville,MD,00002,South Example County,Sample Person 83,,1977,10/21/2015,,67,73,A,card only
+118 Example Court,,Testville,MD,00002,South Example County,Sample Person 118,,1962,12/3/2017,,67,73,A,no contact
+12 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 12,home12@example.com,1983,6/11/2013,Deck,67,73,A,no contact
+178 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 178,home178@example.com,1937,11/10/1994,Siding,73,72,A,card plus email
+199 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 199,home199@example.com,1934,5/27/2005,Siding,73,72,A,not in pilot
+29 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 29,home29@example.com,1931,3/27/1990,Siding,73,72,A,no contact
+71 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 71,home71@example.com,1950,4/16/2010,,76,71,A,card plus email
+120 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 120,home120@example.com,1947,,Siding,76,71,A,card plus email
+165 Example Lane,,Testville,MD,00002,South Example County,Sample Person 165,home165@example.com,1990,2/11/1999,,76,71,A,no contact
+7 Example Road,,Testville,MD,00002,South Example County,Sample Person 7,home7@example.com,1998,11/23/2000,,76,71,A,card plus email
+121 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 121,home121@example.com,1952,3/28/1999,Deck,76,71,A,no contact
+28 Example Court,,Testville,MD,00002,South Example County,Sample Person 28,home28@example.com,1940,9/16/1993,,76,71,A,no contact
+97 Example Road,,Testville,MD,00002,South Example County,Sample Person 97,home97@example.com,1993,4/24/2003,Deck,76,71,A,card only
+51 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 51,home51@example.com,1948,12/22/1992,Deck,76,71,A,not in pilot
+85 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 85,home85@example.com,1959,7/15/2004,,76,71,A,card plus email
+25 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 25,,1956,4/28/1994,,76,71,A,no contact
+150 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 150,home150@example.com,1954,8/23/2003,,76,71,A,card only
+234 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 234,home234@example.com,1951,7/27/2006,Deck,76,71,A,card plus email
+122 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 122,home122@example.com,1941,3/1/2007,Deck,76,71,A,card only
+137 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 137,home137@example.com,1990,6/27/2003,Deck,76,71,A,no contact
+9 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 9,home9@example.com,1940,2/14/1999,,76,71,A,no contact
+70 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 70,home70@example.com,1951,2/28/1992,,76,71,A,card only
+237 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 237,home237@example.com,1952,12/23/2015,Roof replacement,76,71,A,card plus email
+188 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 188,home188@example.com,1955,7/16/2002,,76,71,A,no contact
+13 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 13,,1959,11/18/1996,Deck,76,71,A,card only
+39 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 39,home39@example.com,1947,1/17/1995,,76,71,A,card only
+132 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 132,home132@example.com,1962,,,96,70,B,no contact
+105 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 105,home105@example.com,1971,,,96,70,B,no contact
+181 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 181,home181@example.com,1986,,,96,70,B,card plus email
+222 Example Road,,Testville,MD,00002,South Example County,Sample Person 222,home222@example.com,1963,4/27/2023,"Addition, two story",96,70,B,not in pilot
+217 Example Court,,Testville,MD,00002,South Example County,Sample Person 217,home217@example.com,1976,,Deck,96,70,B,card plus email
+81 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 81,home81@example.com,1986,,,96,70,B,card only
+164 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 164,home164@example.com,1935,6/24/2011,Roof replacement,102,69,B,card only
+211 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 211,home211@example.com,1935,11/18/1995,Roof replacement,102,69,B,no contact
+53 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 53,home53@example.com,1934,6/1/1991,Roof replacement,102,69,B,no contact
+77 Example Lane,,Testville,MD,00002,South Example County,Sample Person 77,home77@example.com,1928,12/23/1993,Roof replacement,102,69,B,card only
+167 Example Lane,,Testville,MD,00002,South Example County,Sample Person 167,home167@example.com,1925,10/13/1999,Roof replacement,102,69,B,card only
+22 Example Road,,Testville,MD,00002,South Example County,Sample Person 22,home22@example.com,1959,11/3/2012,"Addition, two story",107,68,B,card plus email
+182 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 182,home182@example.com,1941,5/10/2020,Siding,107,68,B,card plus email
+111 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 111,home111@example.com,1957,9/4/2016,"Addition, two story",107,68,B,card plus email
+172 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 172,home172@example.com,,10/15/2006,Siding,107,68,B,no contact
+219 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 219,home219@example.com,1949,10/9/2021,Siding,107,68,B,card only
+180 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 180,home180@example.com,1978,2/3/2021,,112,67,B,card plus email
+61 Example Court,,Testville,MD,00002,South Example County,Sample Person 61,home61@example.com,1982,4/23/2022,,112,67,B,card plus email
+162 Example Lane,,Testville,MD,00002,South Example County,Sample Person 162,,1939,8/9/2010,"Addition, two story",114,66,B,card plus email
+116 Example Lane,,Testville,MD,00002,South Example County,Sample Person 116,home116@example.com,1935,9/10/1992,"Addition, two story",114,66,B,card only
+93 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 93,home93@example.com,1939,11/28/2012,Siding,114,66,B,card only
+72 Example Court,,Testville,MD,00002,South Example County,Sample Person 72,home72@example.com,1927,12/3/2024,"Addition, two story",114,66,B,card only
+200 Example Lane,,Testville,MD,00002,South Example County,Sample Person 200,home200@example.com,1939,3/12/2003,"Addition, two story",114,66,B,no contact
+218 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 218,home218@example.com,1932,11/12/1990,"Addition, two story",114,66,B,no contact
+192 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 192,home192@example.com,1996,2/20/2015,Deck,120,65,B,card only
+214 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 214,home214@example.com,1991,1/7/2017,Deck,120,65,B,card plus email
+60 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 60,home60@example.com,1942,12/13/2012,,120,65,B,card plus email
+213 Example Court,,Testville,MD,00002,South Example County,Sample Person 213,home213@example.com,,12/20/2009,Roof replacement,120,65,B,no contact
+110 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 110,home110@example.com,1948,10/17/2016,,120,65,B,card only
+161 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 161,home161@example.com,1974,9/22/2000,Window replacement,125,64,B,no contact
+175 Example Lane,,Testville,MD,00002,South Example County,Sample Person 175,home175@example.com,1975,1/12/2003,Window replacement,125,64,B,no contact
+155 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 155,home155@example.com,1982,6/17/1999,Window replacement,125,64,B,card only
+108 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 108,home108@example.com,1977,11/6/2005,Window replacement,125,64,B,card only
+125 Example Road,,Testville,MD,00002,South Example County,Sample Person 125,home125@example.com,2001,5/15/1999,Siding,125,64,B,card plus email
+90 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 90,home90@example.com,1978,2/8/2008,Window replacement,125,64,B,no contact
+15 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 15,home15@example.com,1970,7/20/1998,Window replacement,125,64,B,card plus email
+239 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 239,home239@example.com,1964,7/28/1992,Window replacement,125,64,B,card plus email
+73 Example Court,,Testville,MD,00002,South Example County,Sample Person 73,home73@example.com,1971,7/15/2001,Window replacement,125,64,B,card plus email
+24 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 24,home24@example.com,2009,7/18/2004,Siding,125,64,B,card plus email
+151 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 151,home151@example.com,1981,7/20/2024,Window replacement,125,64,B,no contact
+32 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 32,home32@example.com,2000,6/6/2010,Siding,125,64,B,no contact
+142 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 142,home142@example.com,1936,7/19/2004,,137,63,B,card plus email
+126 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 126,home126@example.com,1931,3/10/2000,,137,63,B,card only
+232 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 232,home232@example.com,1925,7/12/2012,Roof replacement,137,63,B,card plus email
+68 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 68,home68@example.com,1931,11/5/1998,,137,63,B,no contact
+183 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 183,,1935,7/21/1992,,137,63,B,card only
+91 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 91,home91@example.com,1928,8/6/1995,,137,63,B,card only
+156 Example Court,,Testville,MD,00002,South Example County,Sample Person 156,home156@example.com,1936,,Siding,137,63,B,card only
+238 Example Road,,Testville,MD,00002,South Example County,Sample Person 238,home238@example.com,1939,5/15/2005,,137,63,B,no contact
+54 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 54,home54@example.com,1934,8/13/1998,Deck,137,63,B,no contact
+225 Example Lane,,Testville,MD,00002,South Example County,Sample Person 225,home225@example.com,1937,2/12/1990,,137,63,B,no contact
+138 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 138,home138@example.com,1935,5/10/2025,Deck,137,63,B,card only
+152 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 152,home152@example.com,1999,,,148,62,B,card plus email
+174 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 174,,2005,7/1/2024,Roof replacement,149,61,B,card plus email
+177 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 177,home177@example.com,2009,10/17/2006,Roof replacement,149,61,B,card only
+23 Example Lane,,Testville,MD,00002,South Example County,Sample Person 23,home23@example.com,1925,5/14/2016,"Addition, two story",151,60,B,card only
+42 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 42,home42@example.com,1934,,Roof replacement,151,60,B,no contact
+106 Example Court,,Testville,MD,00002,South Example County,Sample Person 106,home106@example.com,1937,1/9/2017,"Addition, two story",151,60,B,card plus email
+160 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 160,home160@example.com,1932,8/7/2016,"Addition, two story",151,60,B,no contact
+86 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 86,home86@example.com,1927,10/23/2014,"Addition, two story",151,60,B,not in pilot
+98 Example Court,,Testville,MD,00002,South Example County,Sample Person 98,home98@example.com,1929,10/14/2020,Siding,151,60,B,card only
+35 Example Road,,Testville,MD,00002,South Example County,Sample Person 35,home35@example.com,,12/11/2016,Roof replacement,157,59,B,no contact
+224 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 224,home224@example.com,1995,5/28/2023,,157,59,B,card only
+220 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 220,home220@example.com,1958,2/27/2021,,157,59,B,no contact
+26 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 26,home26@example.com,,12/17/2002,,157,59,B,card plus email
+21 Example Lane,,Testville,MD,00002,South Example County,Sample Person 21,home21@example.com,1998,2/2/2023,,157,59,B,no contact
+139 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 139,home139@example.com,1951,7/1/2021,Deck,157,59,B,not in pilot
+190 Example Court,,Testville,MD,00002,South Example County,Sample Person 190,home190@example.com,,10/19/2011,Deck,157,59,B,card plus email
+193 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 193,home193@example.com,,7/2/2025,,157,59,B,card only
+84 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 84,home84@example.com,1974,6/18/2015,Window replacement,165,58,C,no contact
+36 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 36,home36@example.com,1966,10/3/2017,Window replacement,165,58,C,card plus email
+8 EXAMPLE COURT,,Demo Springs,MD,00003-1234,East Example County,Sample Person 8,home8@example.com,2006,11/27/2007,"Addition, two story",165,58,C,card plus email
+8 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 8,home8@example.com,2006,11/27/2007,"Addition, two story",165,58,C,card plus email
+114 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 114,home114@example.com,2007,2/12/1992,"Addition, two story",165,58,C,no contact
+14 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 14,home14@example.com,1926,4/10/2017,Deck,169,57,C,card only
+228 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 228,home228@example.com,1927,11/23/2015,,169,57,C,no contact
+80 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 80,home80@example.com,1936,6/21/2012,,169,57,C,card only
+30 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 30,home30@example.com,1925,9/17/2017,,169,57,C,no contact
+210 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 210,home210@example.com,,9/15/2012,"Addition, two story",173,56,C,card only
+215 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 215,home215@example.com,1946,10/24/2009,Window replacement,173,56,C,card only
+230 Example Road,,Testville,MD,00002,South Example County,Sample Person 230,home230@example.com,1958,7/25/2005,Window replacement,173,56,C,not in pilot
+127 Example Lane,,Testville,MD,00002,South Example County,Sample Person 127,home127@example.com,1997,3/4/1990,Window replacement,173,56,C,card only
+128 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 128,home128@example.com,2000,5/3/2019,Roof replacement,177,55,C,card plus email
+3 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 3,home3@example.com,2000,9/13/1990,,177,55,C,card plus email
+203 Example Lane,,Testville,MD,00002,South Example County,Sample Person 203,home203@example.com,2001,10/19/1997,,177,55,C,card only
+94 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 94,home94@example.com,2007,7/7/1997,,177,55,C,card only
+87 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 87,home87@example.com,2007,11/22/1996,,177,55,C,card plus email
+89 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 89,home89@example.com,2007,8/3/2003,,177,55,C,card only
+57 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 57,home57@example.com,2007,6/2/2008,,177,55,C,no contact
+75 Example Lane,,Testville,MD,00002,South Example County,Sample Person 75,home75@example.com,2006,3/7/1991,,177,55,C,no contact
+141 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 141,home141@example.com,2005,12/11/1994,,177,55,C,card only
+117 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 117,home117@example.com,2005,12/3/2023,,177,55,C,card only
+95 Example Road,,Testville,MD,00002,South Example County,Sample Person 95,home95@example.com,2007,8/25/1994,,177,55,C,card only
+27 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 27,home27@example.com,2003,4/22/1991,,177,55,C,card plus email
+41 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 41,home41@example.com,1938,,,189,54,C,not in pilot
+104 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 104,home104@example.com,1927,,,189,54,C,no contact
+226 Example Road,,Testville,MD,00002,South Example County,Sample Person 226,home226@example.com,,4/16/2022,Roof replacement,191,53,C,card only
+69 Example Road,,Testville,MD,00002,South Example County,Sample Person 69,home69@example.com,1967,9/3/2021,Window replacement,192,52,C,card plus email
+153 Example Lane,,Testville,MD,00002,South Example County,Sample Person 153,home153@example.com,1987,7/22/2021,Window replacement,192,52,C,card plus email
+187 Example Road,,Testville,MD,00002,South Example County,Sample Person 187,home187@example.com,2008,11/9/2020,Siding,192,52,C,card only
+185 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 185,home185@example.com,1935,9/1/2021,Deck,195,51,C,no contact
+107 Example Court,,Testville,MD,00002,South Example County,Sample Person 107,home107@example.com,1928,11/26/2021,Deck,195,51,C,card plus email
+59 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 59,home59@example.com,1938,3/15/2020,,195,51,C,no contact
+76 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 76,home76@example.com,,3/15/2021,"Addition, two story",198,50,C,card plus email
+37 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 37,home37@example.com,2009,5/4/2019,Deck,199,49,C,not in pilot
+223 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 223,home223@example.com,2005,,"Addition, two story",199,49,C,card plus email
+19 Example Road,,Demo Springs,MD,00003,East Example County,Sample Person 19,home19@example.com,1938,4/11/2001,Window replacement,201,48,C,no contact
+135 Example Road,,Testville,MD,00002,South Example County,Sample Person 135,home135@example.com,1925,11/22/1996,Window replacement,201,48,C,no contact
+88 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 88,home88@example.com,1938,8/15/2011,Window replacement,201,48,C,no contact
+136 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 136,home136@example.com,1928,3/3/2003,Window replacement,201,48,C,no contact
+113 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 113,home113@example.com,2015,1/11/2025,Siding,201,48,C,card plus email
+101 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 101,home101@example.com,2014,7/15/1994,Siding,201,48,C,card plus email
+67 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 67,home67@example.com,2007,4/7/2023,"Addition, two story",207,46,C,no contact
+169 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 169,home169@example.com,1994,12/3/2021,Window replacement,208,44,C,card plus email
+179 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 179,home179@example.com,1953,3/15/2023,Window replacement,208,44,C,card only
+144 Example Lane,,Testville,MD,00002,South Example County,Sample Person 144,home144@example.com,2000,8/22/2023,,210,43,C,no contact
+191 Example Lane,,Testville,MD,00002,South Example County,Sample Person 191,home191@example.com,2002,7/9/2023,,210,43,C,card plus email
+82 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 82,home82@example.com,2009,6/7/2020,,210,43,C,card plus email
+186 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 186,home186@example.com,1928,9/26/2015,Window replacement,213,42,C,card only
+159 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 159,home159@example.com,2017,7/23/1997,"Addition, two story",213,42,C,card plus email
+115 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 115,home115@example.com,1929,6/6/2014,Window replacement,213,42,C,card plus email
+44 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 44,home44@example.com,2011,4/14/2000,"Addition, two story",213,42,C,card only
+176 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 176,home176@example.com,2000,11/20/2005,Window replacement,217,40,C,card only
+56 Example Lane,,Testville,MD,00002,South Example County,Sample Person 56,home56@example.com,2011,11/21/2006,,218,39,C,card plus email
+62 Example Road,,Testville,MD,00002,South Example County,Sample Person 62,home62@example.com,2018,2/5/2007,,218,39,C,card only
+154 Example Lane,,Testville,MD,00002,South Example County,Sample Person 154,home154@example.com,2018,8/25/2001,,218,39,C,no contact
+170 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 170,home170@example.com,2012,12/6/2006,,218,39,C,card only
+92 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 92,home92@example.com,2012,5/3/1996,,218,39,C,card only
+119 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 119,home119@example.com,2011,3/5/1999,Deck,218,39,C,no contact
+198 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 198,home198@example.com,2018,6/18/2009,Deck,218,39,C,no contact
+78 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 78,home78@example.com,1939,,Window replacement,218,39,C,card only
+221 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 221,home221@example.com,2011,5/1/2001,,218,39,C,card plus email
+145 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 145,home145@example.com,2017,10/17/2012,Roof replacement,218,39,C,no contact
+147 Example Court,,Sampletown,MD,00001,North Example County,Sample Person 147,home147@example.com,1929,8/4/2022,Window replacement,228,36,C,card only
+4 Example Road,,Testville,MD,00002,South Example County,Sample Person 4,home4@example.com,2018,5/16/2014,"Addition, two story",228,36,C,no contact
+184 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 184,home184@example.com,2011,12/25/2022,Siding,228,36,C,card plus email
+231 Example Road,,Sampletown,MD,00001,North Example County,Sample Person 231,home231@example.com,2001,11/12/2016,Window replacement,231,34,C,no contact
+140 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 140,home140@example.com,2013,11/10/2017,,232,33,C,card only
+206 Example Court,,Testville,MD,00002,South Example County,Sample Person 206,home206@example.com,2018,9/7/2019,,232,33,C,no contact
+48 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 48,home48@example.com,2014,4/11/2020,Roof replacement,232,33,C,no contact
+235 Example Court,,Demo Springs,MD,00003,East Example County,Sample Person 235,home235@example.com,2014,11/19/2013,Deck,232,33,C,not in pilot
+171 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 171,home171@example.com,2015,,"Addition, two story",232,33,C,not in pilot
+31 Example Lane,,Sampletown,MD,00001,North Example County,Sample Person 31,home31@example.com,2016,,,237,30,C,no contact
+65 Example Road,,Testville,MD,00002,South Example County,Sample Person 65,home65@example.com,2010,10/10/2021,"Addition, two story",237,30,C,card plus email
+130 Example Lane,,Demo Springs,MD,00003,East Example County,Sample Person 130,home130@example.com,2018,5/10/2007,Window replacement,239,24,C,card plus email
+129 Example Road,,Testville,MD,00002,South Example County,Sample Person 129,home129@example.com,2017,10/12/2010,Window replacement,239,24,C,card only
