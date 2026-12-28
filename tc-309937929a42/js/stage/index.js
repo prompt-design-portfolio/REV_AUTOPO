@@ -518,7 +518,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (fading) { const f = fading; f.t += dt; veil.mesh.visible = true; if (f.t < f.down) veil.alpha.value = f.t / f.down; else { if (!f.half) { f.half = true; f.middle(); } veil.alpha.value = 1 - clamp((f.t - f.down) / f.up); if (f.t >= f.down + f.up) { veil.mesh.visible = false; veil.colour.value.set(1, 1, 1); fading = null; f.done(); } } }
     rig.step(dt);
     if (win.root?.visible) poseWindow();
-    const v = T.v; room.cast.material.opacity = lerp(.05, .20, v.day) * (1 - v.dim * .7); room.u.uDay.value = v.day; room.u.uDim.value = v.dim; scene.environmentIntensity = v.envLight; key.intensity = v.keyLight;
+    const v = T.v; room.cast.material.opacity = lerp(.05, .20, v.day) * (1 - v.dim * .7); room.u.uDay.value = v.day; room.u.uDim.value = v.dim; scene.environmentIntensity = v.envLight; key.intensity = v.keyLight; look.sunlight(key, v.day);
     room.u.uGlow.value = op.on ? halo.power.value * .9 : v.halo;
     // contact shadows
     const f = room.u, h = op.on && op.hit !== null ? op.t - op.hit : 0, spread = smooth(part(h, .34, .74)), left = 1 - part(h, .80, .98);

@@ -181,6 +181,8 @@ export function bakeStudio(renderer, scene, sigma = .03) {
   pm.dispose();
   return rt;
 }
+const COOL = new Color(1, 1, 1), SUN = new Color(1, .945, .865);      // by day the sun is warm and the shade beside it cool; the gift box keeps its white light
+export const sunlight = (key, day) => key.color.lerpColors(COOL, SUN, day);
 export function makeKey() {
   const key = new DirectionalLight(0xffffff, 1);
   key.position.set(-2.1, 3.6, 3.0);
@@ -314,7 +316,7 @@ function bulb() {
   return m;
 }
 export function windowMaterials({ ao, paint = coat() }) {
-  const a = ao ? { aoMap: ao, aoMapIntensity: 1 } : {};
+  const a = ao ? { aoMap: ao, aoMapIntensity: 1.35 } : {};      // a little deeper than it was measured, so that every joint can be read
   return {
     vinyl: paintable(near(new MeshStandardMaterial({ color: c('#f2f1ed'), roughness: .36, envMapIntensity: 1, ...a }), .84, 1.02, 0, .62), paint),
     vinyl_bead: paintable(near(new MeshStandardMaterial({ color: c('#eeede8'), roughness: .32, ...a }), .84, 1.02, 0, .62), paint),
