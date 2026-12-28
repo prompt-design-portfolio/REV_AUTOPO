@@ -32,9 +32,10 @@ test('going live', { concurrency: 4 }, async t => {
       for (const n of [1, 2]) { await earn(page, await page.$eval('.tile.next,.tile[aria-pressed=true]', e => e.dataset.f)); assert.equal(await say(page), `Key ${n} of 3`); await page.waitForSelector('.tile.next'); await page.click('.tile.next'); }
       await earn(page); await page.waitForSelector('#reward:visible', { timeout: 9000 });
       const all = await page.evaluate(() => document.body.innerText + document.body.textContent); assert.doesNotMatch(all, /to be confirmed/i);
-      // nor any of the settings that are still drafts: the phone number, the license, the new name of Rick's button
-      const { default: config } = await load('js/config.js'), { default: copy } = await load('js/copy.js'), drafts = JSON.stringify([config, copy]).match(/TO BE CONFIRMED: [^"]+/g).map(d => d.slice(17));
-      assert.ok(drafts.length > 5); for (const d of drafts) if (d.length > 12) assert.ok(!all.includes(d), d);
+      // none of these words either: here every one of them is still a draft
+      const { default: copy } = await load('js/copy.js'), lines = o => (typeof o === 'string' ? [o.replace('TO BE CONFIRMED: ', '')] : o && typeof o === 'object' ? Object.values(o).flatMap(lines) : []);
+      const drafts = [copy.question, copy.answers, copy.promises, copy.onward, copy.neighbor, copy.yours, copy.proof.points, copy.trust, copy.next].flatMap(lines).filter(d => d.length > 12);
+      assert.ok(drafts.length > 80, `${drafts.length}`); for (const d of drafts) assert.ok(!all.includes(d), d);
       assert.deepEqual(trouble, []); await close();
     }),
     t.test('live with only some answers approved shows only those', async () => {

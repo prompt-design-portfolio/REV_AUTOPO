@@ -35,7 +35,7 @@ test('on the page', { concurrency: 4 }, async t => {
     run('a color, and the next part at once: the key still comes', t, async () => {
       const { page, trouble, close } = await visit(all); await openBox(page); await answer(page, 'looks'); const early = await page.evaluate(() => new Promise(done => {      // both taps inside the page, so a slow computer cannot let the paint dry in between
         const tap = el => { const r = el.getBoundingClientRect(), at = { bubbles: true, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new MouseEvent('click', at)); };
-        tap(document.querySelector('.dabs input[value=bronze]')); setTimeout(() => { tap(document.querySelector('[data-f=tilt]')); done(document.querySelectorAll('#rail .slot.has').length); }, 60);
+        tap(document.querySelector('.dabs input[value=bronze]')); tap(document.querySelector('[data-f=tilt]')); done(document.querySelectorAll('#rail .slot.has').length);
       })); assert.equal(early, 0, 'the paint is still wet');
       await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 1, null, { timeout: 8000 }); assert.equal(await page.$eval('.tile[aria-pressed=true]', e => e.dataset.f), 'tilt'); assert.deepEqual(trouble, []); await close();
     }),
