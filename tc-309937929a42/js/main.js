@@ -89,6 +89,7 @@ show.on('buzz', ({ ms }) => buzz(ms));
 show.on('tap', ({ mode, feature }) => { if (mode === 'window' && feature) (feature === 'house' ? nextHouse : onFeature)(feature); });   // touching the part itself works too
 show.on('label', d => labels.take(d));
 show.on('no3d', () => step('no_3d'));
+show.on('whole', ({ on }) => { street = on; outside(); if (on && !form.isOpen && ['game', 'last', 'explore', 'ended'].includes(phase)) fitScene(); });      // the camera went back until the whole house could be seen, or came close again
 
 /* ---- how much of the screen the interface covers ---- */
 const wide = () => matchMedia('(min-width:640px) and (orientation:landscape),(min-width:1000px)').matches;
@@ -123,7 +124,8 @@ function giftSpace() {
 function windowSpace() {
   const box = dockEl.getBoundingClientRect(), top = $('top').getBoundingClientRect().bottom + 4;
   if (!box.width) return { top, right: 0, bottom: 240, left: 0 };
-  return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12 } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0 };
+  const tag = $('price').hidden ? null : $('price').querySelector('.p-tag').getBoundingClientRect();      // the whole house keeps clear of it. The window alone goes behind it
+  return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12, tag } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0, tag };
 }
 function fitScene() {
   if (phase === 'gift') { show.setInsets(giftSpace()); return; }
@@ -284,10 +286,11 @@ async function paint(id) {
   if (message.color === c && root.dataset.screen === 'window') onDone('color', show.middle);      // also when they are already at the next part
 }
 function outside() { if (root.dataset.screen === 'window') scene.setAttribute('aria-label', message.color && message.color.id !== 'white' ? WINDOW_WORDS.replace('A white double-hung window.', `A double-hung window, white inside and ${message.color.name.toLowerCase()} outside.`) : WINDOW_WORDS);
-  const g = message.grid; if (g && root.dataset.screen === 'window') scene.setAttribute('aria-label', scene.getAttribute('aria-label').replace('. ', `, ${g.style ? `with a ${g.pattern.name} grid` : 'without a grid'}. `)); }
+  const g = message.grid; if (g && root.dataset.screen === 'window') scene.setAttribute('aria-label', scene.getAttribute('aria-label').replace('. ', `, ${g.style ? `with a ${g.pattern.name} grid` : 'without a grid'}. `));
+  if (street && root.dataset.screen === 'window') scene.setAttribute('aria-label', scene.getAttribute('aria-label').replace('. ', `. It is seen from the street, in every opening of a two-story house${houses[wall] ? ` with ${houses[wall].name.toLowerCase()}` : ''}. `)); }
 // the wall around it, one kind after the other
-let wall = 0;
-function nextHouse() { if (!houses.length || hands.part !== 'color') return; if (longer) longer(); wall = (wall + 1) % houses.length; audio.play('tap'); show.build(houses[wall].id); announce(houses[wall].name); }
+let wall = 0, street = false;
+function nextHouse() { if (!houses.length || hands.part !== 'color') return; if (longer) longer(); wall = (wall + 1) % houses.length; audio.play('tap'); show.build(houses[wall].id); announce(houses[wall].name); outside(); }
 function onDone(f, at) {
   buzz(12); moved.add(f);
   if (phase !== 'game') return;

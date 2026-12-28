@@ -91,18 +91,18 @@ function planks(list, e = .0035) {
   const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(at, 3)); g.setAttribute('normal', new Float32BufferAttribute(way, 3)); return g;
 }
 export function makeHouse() {
-  const u = { uGrown: { value: 0 }, uWas: { value: c('#8f9ba3') }, uSwap: { value: 1 } }, group = new Group();
+  const u = { uGrown: { value: 0 }, uWas: { value: c('#8f9ba3') }, uSwap: { value: 1 }, uSee: { value: 1 } }, group = new Group();
   // the wall spreads from the window outward
   const dress = (m, body = '', bump = '') => {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; uniform float uGrown; ${NOISE} ${LEAVES}\n${bump}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO; uniform float uGrown; uniform float uSee; ${NOISE} ${LEAVES}\n${bump}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${body} {
           // darker where the boards round the window stand on the wall, and most of all under the sill
           vec2 off = max(abs(vO.xy - vec2(0.0, .6265)) - vec2(.478, .6785), 0.0); float by = length(off), under = smoothstep(.0, .02, -vO.y - .03) * smoothstep(.56, .48, abs(vO.x));
           diffuseColor.rgb *= (1.0 - .46 * exp(-by / .012) - .20 * exp(-by / .075)) * (1.0 - .22 * under * exp((vO.y + .05) / .07)) * leafShade(vO.xy);
-          float far = length((vO.xy - vec2(0.0, .62)) * vec2(1.0, .72)); diffuseColor.a *= 1.0 - smoothstep(uGrown * 3.6 - .5, uGrown * 3.6, far); if (diffuseColor.a < .004) discard; diffuseColor.rgb *= 1.0 - .30 * smoothstep(.55, 2.3, far); }`);
+          float far = length((vO.xy - vec2(0.0, .62)) * vec2(1.0, .72)); diffuseColor.a *= uSee * (1.0 - smoothstep(uGrown * 3.6 - .5, uGrown * 3.6, far)); if (diffuseColor.a < .004) discard; diffuseColor.rgb *= 1.0 - .30 * smoothstep(.55, 2.3, far); }`);
       if (bump) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = raised(-vViewPosition, normal, brickH);');
     };
     return m;
@@ -135,7 +135,8 @@ export function makeHouse() {
   return {
     group,
     build(id) { const h = HOUSES.find(o => o.id === id) || HOUSES[0]; siding.visible = h.kind === 'siding'; brick.visible = !siding.visible; (siding.visible ? siding : brick).material.color.set(h.colour); },
-    grow(k) { group.visible = k > .002; u.uGrown.value = k; trimMat.opacity = Math.min(1, k * 4); },
+    // see: 0 when the whole house behind it has taken over (home.js)
+    grow(k, see = 1) { group.visible = k > .002 && see > .002; u.uGrown.value = k; u.uSee.value = see; trimMat.opacity = Math.min(1, k * 4) * see; },
     all: [siding, brick]
   };
 }

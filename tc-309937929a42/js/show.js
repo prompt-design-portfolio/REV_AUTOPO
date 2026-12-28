@@ -4,7 +4,7 @@
 const WINDOW = 'img/window-still.webp';
 const BOX_LIMIT = 3500;   // after the tap: open with a picture
 
-const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'quality', 'view'];
+const HEARD = ['cue', 'buzz', 'label', 'tap', 'windowInView', 'quality', 'view', 'whole'];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a promise that cannot hang the page
