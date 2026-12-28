@@ -15,7 +15,7 @@ export const APPROVED = {
   heading: 'Improving your home this year?',
   line: "This one's on us.",
   button: 'Open your gift',
-  offer: 'Buy one, get one 40% off',
+  offer: 'Half price per window',
   estimate: 'Get my free estimate'
 };
 export const PLACEHOLDERS = ['UNSUBSCRIBE_LINK', 'POSTAL_ADDRESS', 'IMAGE_ADDRESS', 'CODE', 'DROP', 'PAGE_ADDRESS', 'OFFER_ENDS', 'PRIVACY_LINK'];

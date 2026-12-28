@@ -6,9 +6,9 @@ FIRST EMAIL
 Subject:
   1. Improving your home this year? Open your gift
   2. A gift for your home from Thompson Creek
-  3. Buy one, get one 40% off at Thompson Creek
+  3. Half price per window at Thompson Creek
 Preview text:
-  1. Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.
+  1. Inside: Half price per window. Offer ends {{OFFER_ENDS}}.
   2. An offer from Thompson Creek Window Company. Offer ends {{OFFER_ENDS}}.
   3. Open the box to see an offer from Thompson Creek Window Company.
 
@@ -16,9 +16,9 @@ REMINDER EMAIL
 Subject:
   1. Your gift is still waiting
   2. A reminder: your Thompson Creek offer ends {{OFFER_ENDS}}
-  3. Still available: Buy one, get one 40% off
+  3. Still available: Half price per window
 Preview text:
-  1. Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.
+  1. Inside: Half price per window. Offer ends {{OFFER_ENDS}}.
   2. An offer from Thompson Creek Window Company, whenever you have a minute.
 
 USPS INFORMED DELIVERY

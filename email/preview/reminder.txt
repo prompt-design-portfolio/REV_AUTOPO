@@ -11,8 +11,8 @@ Open your gift:
 {{PAGE_ADDRESS}}?c={{CODE}}&ch=email&d={{DROP}}
 
 Inside your gift:
-Buy one, get one 40% off
-Offer ends {{OFFER_ENDS}}. Terms are on the gift page.
+Half price per window
+Minimum of four windows. Offer ends {{OFFER_ENDS}}. Terms are on the gift page.
 
 If you like what you see, choose "Get my free estimate" on the page.
 

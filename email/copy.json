@@ -3,7 +3,7 @@
     "heading": "Improving your home this year?",
     "line": "This one's on us.",
     "button": "Open your gift",
-    "offer": "Buy one, get one 40% off",
+    "offer": "Half price per window",
     "estimate": "Get my free estimate"
   },
   "settings": {
@@ -13,8 +13,8 @@
   "first_email": {
     "subject_1": "TO BE CONFIRMED: Improving your home this year? Open your gift",
     "subject_2": "TO BE CONFIRMED: A gift for your home from Thompson Creek",
-    "subject_3": "TO BE CONFIRMED: Buy one, get one 40% off at Thompson Creek",
-    "preview_1": "TO BE CONFIRMED: Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.",
+    "subject_3": "TO BE CONFIRMED: Half price per window at Thompson Creek",
+    "preview_1": "TO BE CONFIRMED: Inside: Half price per window. Offer ends {{OFFER_ENDS}}.",
     "preview_2": "TO BE CONFIRMED: An offer from Thompson Creek Window Company. Offer ends {{OFFER_ENDS}}.",
     "preview_3": "TO BE CONFIRMED: Open the box to see an offer from Thompson Creek Window Company.",
     "text": "TO BE CONFIRMED: There's a gift box waiting for you online. Open it, try out one of our windows, and unlock your offer.",
@@ -23,8 +23,8 @@
   "reminder_email": {
     "subject_1": "TO BE CONFIRMED: Your gift is still waiting",
     "subject_2": "TO BE CONFIRMED: A reminder: your Thompson Creek offer ends {{OFFER_ENDS}}",
-    "subject_3": "TO BE CONFIRMED: Still available: Buy one, get one 40% off",
-    "preview_1": "TO BE CONFIRMED: Inside: Buy one, get one 40% off. Offer ends {{OFFER_ENDS}}.",
+    "subject_3": "TO BE CONFIRMED: Still available: Half price per window",
+    "preview_1": "TO BE CONFIRMED: Inside: Half price per window. Offer ends {{OFFER_ENDS}}.",
     "preview_2": "TO BE CONFIRMED: An offer from Thompson Creek Window Company, whenever you have a minute.",
     "preview_3": "",
     "heading": "TO BE CONFIRMED: Your gift is still waiting",
@@ -33,7 +33,7 @@
   },
   "both_emails": {
     "offer_label": "TO BE CONFIRMED: Inside your gift",
-    "offer_ends": "TO BE CONFIRMED: Offer ends {{OFFER_ENDS}}. Terms are on the gift page.",
+    "offer_ends": "TO BE CONFIRMED: Minimum of four windows. Offer ends {{OFFER_ENDS}}. Terms are on the gift page.",
     "next_step": "TO BE CONFIRMED: If you like what you see, choose \"Get my free estimate\" on the page.",
     "company": "TO BE CONFIRMED: Thompson Creek Window Company",
     "advertisement": "TO BE CONFIRMED: This email is an advertisement from Thompson Creek Window Company.",
