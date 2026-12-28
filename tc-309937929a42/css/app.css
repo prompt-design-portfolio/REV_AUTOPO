@@ -9,6 +9,8 @@
 .still-stage{opacity:0;transition:opacity .25s}.pictures .still-stage{opacity:1}
 .still-stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .still-day{background:var(--day);opacity:0;transition:opacity .6s}.still-day.on{opacity:1}
+.still-dull{background:linear-gradient(rgba(24,48,104,.62),rgba(12,32,84,.78));opacity:0;transition:opacity .25s}.still-warm{background:radial-gradient(circle at 45% 45%,rgba(255,232,196,.42),rgba(255,214,160,.14) 70%);opacity:0;transition:opacity .7s}
+.still-stage .still-weather{pointer-events:none}
 .still-dark{background:rgba(0,26,62,.8);opacity:0;transition:opacity .5s,background .3s;pointer-events:none}.still-dark.on{opacity:1}.still-dark.lit{background:rgba(120,170,110,.35)}
 
 /* ---- labels on the glass and the seal ---- */
@@ -263,7 +265,7 @@
 .dabs{display:flex;justify-content:space-between;gap:2px}
 .paints label{position:relative;flex:1 1 44px;min-width:44px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:4px;font:600 12px/1.1 var(--body);color:#fff;cursor:pointer}
 .paints label input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.paints i{flex:none;position:relative;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.42),transparent 46%),var(--shade);box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 3px 6px rgba(0,10,30,.45);transition:transform .16s var(--ease),box-shadow .16s}
+.paints i{flex:none;position:relative;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.20),transparent 34%),var(--shade);box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 3px 6px rgba(0,10,30,.45);transition:transform .16s var(--ease),box-shadow .16s}
 .paints label:active i{transform:scale(.92)}
 .paints input:checked+i{transform:scale(1.04);box-shadow:0 0 0 2.5px var(--navy-3,#0a3569),0 0 0 5px #fff}
 .paints input:checked~span{text-decoration:underline;text-underline-offset:3px}
@@ -327,6 +329,7 @@ html:not(.live) .house,.pictures .house{display:none!important}      /* the wall
 @keyframes fadeout{to{opacity:0}}
 
 /* ---- the form ---- */
+@media (min-width:1001px){#app.back.back::after{background:rgba(0,20,50,.16)}}      /* beside the form there is room for the window: it stays in the light */
 #app.back::after{content:"";position:absolute;inset:0;z-index:45;background:rgba(0,20,50,.42);animation:fadein .3s both}
 .sheet{position:absolute;z-index:50;left:0;right:0;top:var(--vt,var(--banner));height:var(--vh,calc(100% - var(--banner)));display:flex;flex-direction:column;background:var(--ground);color:var(--ink);animation:sheet .3s cubic-bezier(.4,0,.2,1)}
 /* solid from the first moment and already in its place, so the field with the cursor is never off the screen. The room at the sides

@@ -7,7 +7,7 @@ import {
 
 /* ---------- the room: wall and floor share one shader so the seam between them never shows ---------- */
 const ROOM = /* glsl */`
-  uniform vec2 uRes; uniform vec2 uFocus; uniform float uDay; uniform float uDim; uniform float uRim; uniform float uSun; uniform float uGlow; uniform vec3 uGlowColour;
+  uniform vec2 uRes; uniform vec2 uFocus; uniform float uDay; uniform float uDim; uniform float uRim; uniform float uSun; uniform float uGloom; uniform float uWarm; uniform float uGlow; uniform vec3 uGlowColour;
   float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   vec3 nightRoom(vec2 p){
     float r = length(p * vec2(1.0, .9));
@@ -26,8 +26,8 @@ const ROOM = /* glsl */`
     vec2 q = mat2(.829, .559, -.559, .829) * (p - vec2(-.05, .12));
     float across = bandAt(q.x, -.40, -.215, .022) + bandAt(q.x, -.185, 0.0, .024) + bandAt(q.x, .16, .30, .030) * .7;
     float along = bandAt(q.y, -.62, -.05, .05) + bandAt(q.y, 0.0, .62, .05);
-    col += vec3(.150,.128,.082) * across * along * uSun;
-    return col;
+    col += vec3(.150,.128,.082) * across * along * uSun * (1.0 - .8 * uGloom);
+    return col * mix(vec3(1.0), vec3(.40, .50, .66), uGloom) + vec3(.105, .066, .012) * uWarm;      // while something is wrong the day is dull; afterwards it is warm
   }
   vec3 room(vec2 frag){
     float unit = max(uRes.x, uRes.y);
@@ -55,7 +55,7 @@ const ROOM = /* glsl */`
 export function makeRoom() {
   const uniforms = {
     uRes: { value: new Vector2(1, 1) }, uFocus: { value: new Vector2(.5, .5) },
-    uDay: { value: 0 }, uDim: { value: 0 }, uRim: { value: .16 }, uSun: { value: 1 },
+    uDay: { value: 0 }, uDim: { value: 0 }, uRim: { value: .16 }, uSun: { value: 1 }, uGloom: { value: 0 }, uWarm: { value: 0 },
     uGlow: { value: 0 }, uGlowColour: { value: new Color('#dcf59a') }
   };
   const tri = new BufferGeometry();
@@ -183,6 +183,12 @@ export function bakeStudio(renderer, scene, sigma = .03) {
 }
 const COOL = new Color(1, 1, 1), SUN = new Color(1, .945, .865);      // by day the sun is warm and the shade beside it cool; the gift box keeps its white light
 export const sunlight = (key, day) => key.color.lerpColors(COOL, SUN, day);
+// the light in the room follows the trouble (trouble.js): gloom from 0 to 1, and warm once it is put right
+const DULL = new Color(.80, .90, 1);
+export function mood(scene, key, room, trouble) {
+  const gloom = room.u.uGloom.value = trouble ? trouble.gloom : 0; room.u.uWarm.value = trouble ? trouble.warm : 0; if (!gloom) return;
+  scene.environmentIntensity *= 1 - .26 * gloom; key.intensity *= 1 - .50 * gloom; key.color.lerp(DULL, gloom * .8);
+}
 export function makeKey() {
   const key = new DirectionalLight(0xffffff, 1);
   key.position.set(-2.1, 3.6, 3.0);
@@ -299,12 +305,13 @@ function paintable(m, u) {
     before.call(m, sh, r); Object.assign(sh.uniforms, u, { uOwn: own });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rest; varying vec4 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vRest; uniform vec3 uPaint; uniform vec3 uPaintWas; uniform vec3 uOwn; uniform float uSweep; uniform float uSweepGlow; float sweepD = 9.0; float outsideK = 0.0;`)
+      varying vec4 vRest; uniform vec3 uPaint; uniform vec3 uPaintWas; uniform vec3 uOwn; uniform float uSweep; uniform float uSweepGlow; float sweepD = 9.0; float outsideK = 0.0; float darkK = 0.0;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         outsideK = 1.0 - smoothstep(-.0006, .0006, vRest.z - vRest.w); sweepD = vRest.y * .6 - vRest.x * .8 - uSweep;
         vec3 lightK = diffuseColor.rgb / uOwn; float coated = 1.0 - smoothstep(-.006, .006, sweepD);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPaintWas, uPaint, coated) * lightK, outsideK);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.95, 1.0, .86) * uSweepGlow * outsideK * (exp(-sweepD * sweepD / .0016) * .9 + exp(-sweepD * sweepD / .016) * .16);');
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPaintWas, uPaint, coated) * lightK, outsideK);
+        darkK = outsideK * (1.0 - smoothstep(.10, .30, dot(mix(uPaintWas, uPaint, coated), vec3(.3, .6, .1))));`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\n// a dark color shows its own tone where the frame turns: without it bronze, brown and black look alike\ntotalEmissiveRadiance += (uPaint * 2.2 + .012) * darkK * smoothstep(.10, .55, length(fwidth(normal)));\ntotalEmissiveRadiance += vec3(.95, 1.0, .86) * uSweepGlow * outsideK * (exp(-sweepD * sweepD / .0016) * .9 + exp(-sweepD * sweepD / .016) * .16);');
   };
   return m;
 }
