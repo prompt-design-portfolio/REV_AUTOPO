@@ -101,6 +101,8 @@ Each is counted once in a visit, however often it happens. `Start over` begins a
 | `code_added` | They typed in a gift code. From here on their counts carry it |
 | `no_3d` | Their phone could not show live 3D, so they got pictures |
 | `color_picked` | They gave the outside of the window a color |
+| `yours_chosen` | They picked a grid or a color in `Make it yours`, after the unlock |
+| `yours_skipped` | They tapped `Skip this`, or `Done` without picking anything |
 | `people_opened` | They opened `Meet us` |
 | `rick_played`, `rick_whole`, `rick_skipped`, `rick_finished` | Rick: started, whole story, stopped early, heard to the end |
 | `install_opened`, `install_finished` | The installation film |

@@ -102,7 +102,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
         body: JSON.stringify(lead({
           now,
           typed: { name: name.value.trim(), phone: digits(phone.value), bestTime: time, suspect },
-          seen: { ...said(), tried: tried(), color: message.color ? message.color.name : '', promises: message.seen, visit, seconds: Math.round(performance.now() / 1000), rick: took('rick_played') || took('rick_whole'), whole: took('rick_whole'), rickEnd: took('rick_finished'), film: took('install_opened'), warranty: took('warranty_opened') },
+          seen: { ...said(), tried: tried(), color: message.color ? message.color.name : '', grid: message.grid && { pattern: message.grid.pattern.lead, style: message.grid.style ? message.grid.style.lead : '', none: !message.grid.style }, promises: message.seen, visit, seconds: Math.round(performance.now() / 1000), rick: took('rick_played') || took('rick_whole'), whole: took('rick_whole'), rickEnd: took('rick_finished'), film: took('install_opened'), warranty: took('warranty_opened') },
           link: { code, channel, drop, variant, test: isTest() }, shown: { version: settings.version, consent: settings.consent, offer: offer(ended), terms: terms(), month: byMonth(), promise: told, days: ended ? 0 : settings.days, opener: opener() }
         }))
       });

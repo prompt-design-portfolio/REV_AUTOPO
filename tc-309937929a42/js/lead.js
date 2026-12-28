@@ -4,13 +4,15 @@ const NAMES = { open: 'Open', tilt: 'Tilt', lock: 'Lock', glass: 'Glass', seal: 
 const CAME = { mail: 'Postcard', email: 'Email', id: 'Informed Delivery email', ref: 'A neighbor shared it', direct: 'Opened the link directly' };
 const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
 
+// grid: { pattern, style, none }, the names of what they picked in Make it yours. Its line has the color too, so that is not said twice
 // Lines a caller reads in ten seconds. Only what this person did or said. Nothing is guessed about them.
-export function brief({ concernLabel, tried, color, rick, whole, film, warranty, bestTime, channel, drop, code, offer, terms, opener, unsure, promise, honor, test }) {
+export function brief({ concernLabel, tried, color, grid, rick, whole, film, warranty, bestTime, channel, drop, code, offer, terms, opener, unsure, promise, honor, test }) {
   const looked = [rick && (whole ? "Rick's whole story" : "Rick's story"), film && 'the installation film', warranty && 'the warranty'].filter(Boolean);
   const asked = concernLabel && !unsure;
   return [
     test && 'THIS IS A TEST. Nobody needs a call.',
-    `${asked ? `Would fix first: ${lower(concernLabel)}.` : unsure ? 'Just looking, in their own words.' : 'Did not say what they would fix first.'} ${tried.length ? `Tried on the window: ${tried.map(f => NAMES[f] || f).join(', ')}.` : 'Went straight to the form.'}${color ? ` Liked the outside in ${color}.` : ''}${looked.length ? ` Looked at ${looked.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''}`,
+    `${asked ? `Would fix first: ${lower(concernLabel)}.` : unsure ? 'Just looking, in their own words.' : 'Did not say what they would fix first.'} ${tried.length ? `Tried on the window: ${tried.map(f => NAMES[f] || f).join(', ')}.` : 'Went straight to the form.'}${color && !grid ? ` Liked the outside in ${color}.` : ''}${looked.length ? ` Looked at ${looked.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''}`,
+    grid && `Made it theirs: ${grid.none ? lower(grid.pattern) : `${grid.pattern} grid, ${grid.style} style`}${color ? `, ${color} outside` : ''}.`,
     `Call: ${bestTime ? bestTime.toLowerCase() : 'no preferred time'}. From: ${CAME[channel] || channel}${drop ? `, mailing ${drop}` : ''}${code ? `, card ${code}` : ''}.${promise ? ` They were told: "${promise.replace(/\u00a0/g, ' ')}"` : ''}`,
     `Offer: ${[offer, terms, honor && `Honor it through ${inWords(honor)}.`].filter(Boolean).join(' ')}`,
     opener && `Open with: "${opener}"`
@@ -29,11 +31,11 @@ export function lead({ typed, seen, link, shown, now = new Date() }) {
   const honor = shown.days ? lastDay(now, shown.days) : '';
   return {
     name: typed.name, phone: typed.phone, bestTime: typed.bestTime, code: link.code, test: link.test === true, submittedAt: now.toISOString(),
-    concern: seen.concern, featuresTried: seen.tried, color: seen.color || '', promisesSeen: seen.promises,
+    concern: seen.concern, featuresTried: seen.tried, color: seen.color || '', gridPattern: seen.grid ? seen.grid.pattern : '', gridStyle: seen.grid ? seen.grid.style : '', promisesSeen: seen.promises,
     rickPlayed: seen.rick, rickFinished: seen.rickEnd, installOpened: seen.film, warrantyOpened: seen.warranty,
     channel: link.channel, variant: link.variant, drop: link.drop, visit: seen.visit,
     pageVersion: shown.version, secondsOnPage: seen.seconds, consentText: shown.consent,
     offer: shown.offer, offerTerms: [shown.terms, shown.month].filter(Boolean).join(' '), honorThrough: honor, callPromise: shown.promise || '', suspect: typed.suspect,
-    brief: brief({ concernLabel: seen.concernLabel, unsure: seen.concern === 'looking', tried: seen.tried, color: seen.color, rick: seen.rick, whole: seen.whole, film: seen.film, warranty: seen.warranty, bestTime: typed.bestTime, channel: link.channel, drop: link.drop, code: link.code, offer: shown.offer, terms: shown.terms, opener: shown.opener, promise: shown.promise, honor, test: link.test })
+    brief: brief({ concernLabel: seen.concernLabel, unsure: seen.concern === 'looking', tried: seen.tried, color: seen.color, grid: seen.grid, rick: seen.rick, whole: seen.whole, film: seen.film, warranty: seen.warranty, bestTime: typed.bestTime, channel: link.channel, drop: link.drop, code: link.code, offer: shown.offer, terms: shown.terms, opener: shown.opener, promise: shown.promise, honor, test: link.test })
   };
 }

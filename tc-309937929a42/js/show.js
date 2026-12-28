@@ -46,7 +46,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
   function goLive() {
     using = live; live.setInsets(insets);
     root.classList.add('live'); root.classList.toggle('pictures', live.kind === 'pictures');
-    if (wish.trouble) call('trouble', ...wish.trouble); if (wish.build) call('build', wish.build); if (wish.paint) call('paint', ...wish.paint);
+    if (wish.trouble) call('trouble', ...wish.trouble); if (wish.build) call('build', wish.build); if (wish.paint) call('paint', ...wish.paint); if (wish.grid) call('grid', ...wish.grid);
     if (held) call('hold', held.f, held.x);
     if (paused) call('pause');
   }
@@ -148,7 +148,9 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     // what is wrong with the window they have now: id is their answer, mended is true once it is put right, see is the words beside it
     trouble(id, mended, see) { wish.trouble = [id, mended, see]; call('trouble', id, mended, see); },
     // settles when the paint is on, or after a while if nobody can see it
-    paint(shade, id) { wish.paint = [shade, id]; return within(call('paint', shade, id), 2500); }, build(id) { wish.build = id; call('build', id); },
+    paint(shade, id) { wish.paint = [shade, id]; return within(call('paint', shade, id), 2500); },
+    // the bars of the grid: a pattern and a style, or 'none'. Nothing is the grid the window came with
+    grid(pattern = '', style = '') { wish.grid = [pattern, style]; call('grid', pattern, style); }, build(id) { wish.build = id; call('build', id); },
     grab(yes) { grabbed = yes; },
     path() { return call('path') || null; }, partAt(x, y) { return call('partAt', x, y) || null; },
     dim() { dark = true; held = null; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },

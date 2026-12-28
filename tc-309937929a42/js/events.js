@@ -9,7 +9,7 @@ export const visit = (() => { try { return crypto.randomUUID(); } catch { return
 const done = new Set();
 
 export const STEPS = ['arrived', 'opened', 'question_shown', 'question_answered', 'key1', 'promise1', 'key2', 'promise2', 'key3', 'promise3', 'unlocked', 'proof_seen',
-  'form_opened', 'form_error', 'send_failed', 'form_sent', 'skipped_to_form', 'call_tapped', 'schedule_tapped', 'share_tapped', 'code_added', 'no_3d', 'color_picked',
+  'form_opened', 'form_error', 'send_failed', 'form_sent', 'skipped_to_form', 'call_tapped', 'schedule_tapped', 'share_tapped', 'code_added', 'no_3d', 'color_picked', 'yours_chosen', 'yours_skipped',
   'people_opened', 'rick_played', 'rick_whole', 'rick_skipped', 'rick_finished', 'install_opened', 'install_finished', 'warranty_opened'];
 
 export function step(name) {

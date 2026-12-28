@@ -65,6 +65,7 @@ all of it, and paste it over the current one.
 | `rick` | Rick's button, his film, and the part of it that plays first for each answer (`chapters`). Change `enabled` to `false` to take him away | No button |
 | `installVideo` | The film behind `Watch an installation` | No button |
 | `warranty` | The `Our warranty` button. Change it to `false` to take it away | No button |
+| `yours` | `Make it yours`: a grid and a color, offered after the unlock. Change it to `false` to take it away | Nothing is offered |
 | `headStart` | Shows the opened box as a finished first step beside the keys. Change it to `false` to start at zero | |
 | `versions` | Versions of the page to compare, each with one change | Everyone sees the normal page |
 
@@ -221,6 +222,22 @@ outside. It starts in white, with `White` picked, and a tap on `White` counts as
 - **The last color they picked goes along with the request**, by its name, and the caller reads it in the brief.
   It is what they liked on the screen, not an order. It is forgotten when the tab is closed.
 - **While no color name is approved**, a page that is live has no `Color` button, and six moves.
+
+## Make it yours
+
+Once the gift is unlocked, the panel offers `Make it yours` right under the price. One tap opens it, and `Skip this` takes it
+away. The green button stays in its place all the time, and the card with the price comes first, as before.
+
+- **What there is to pick:** a pattern (Colonial, Prairie, French or no grid), a style (Flat, Contoured or SDL) and one of the six
+  outside colors. The color is the same one as in the `Color` move: picked in one place, it is picked in the other.
+- **The bars are built to the size of the glass** in `js/stage/grids.js`. `PATTERNS` says where they run and `SHAPES` how they are
+  formed. The places follow what Thompson Creek's website says about each pattern. **Compare them with a real product drawing, French first.**
+- **What they picked goes along with the request**, by name, and the caller reads it in one line. Nothing is said if they picked
+  nothing. It is what they liked on the screen, not an order, and it is forgotten when the tab is closed.
+- **Phones without 3D** show every pattern, style and color from outside, on pictures made by `node tools/pictures.mjs yours`. Run it
+  again after a change to a color, a pattern or a style. The pictures of the moving parts keep the first grid, and a line says so.
+- **To take it away**, change `yours` in `js/config.js` to `false`. The words are under `yours` in `js/copy.js`. On a live page it
+  shows only once `title`, `skip`, `done`, `pattern`, `style`, one pattern and one style are approved.
 
 ## Hear from Rick, the installation film and the warranty
 

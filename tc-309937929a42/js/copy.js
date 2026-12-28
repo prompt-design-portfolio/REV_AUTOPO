@@ -224,6 +224,31 @@ export default {
     houses: { gray: "TO BE CONFIRMED: Gray siding", brick: "TO BE CONFIRMED: Red brick", white: "TO BE CONFIRMED: White siding", tan: "TO BE CONFIRMED: Tan siding" }
   },
 
+  // MAKE IT YOURS, under the price once the gift is unlocked. "yours: false" in js/config.js takes it away.
+  // It shows on a live page once title, skip, done and the two names for the grid are approved, with at least one pattern and one style.
+  // The colors, and the words that they are approximate and can be matched, are the ones above.
+  // says: what is different about a style, in one short line. lead: the name the caller reads, if it is longer than the one on the button
+  yours: {
+    title:    "TO BE CONFIRMED: Make it yours",
+    text:     "TO BE CONFIRMED: Try a grid and a color.",
+    skip:     "TO BE CONFIRMED: Skip this",
+    done:     "TO BE CONFIRMED: Done",
+    pattern:  "TO BE CONFIRMED: Grid pattern",
+    style:    "TO BE CONFIRMED: Grid style",
+    patterns: [
+      { id: "colonial", name: "TO BE CONFIRMED: Colonial" },
+      { id: "prairie",  name: "TO BE CONFIRMED: Prairie" },
+      { id: "french",   name: "TO BE CONFIRMED: French" },
+      { id: "none",     name: "TO BE CONFIRMED: No grid" }
+    ],
+    styles: [
+      { id: "flat",      name: "TO BE CONFIRMED: Flat",      says: "TO BE CONFIRMED: Flat bars between the panes" },
+      { id: "contoured", name: "TO BE CONFIRMED: Contoured", says: "TO BE CONFIRMED: Shaped bars between the panes" },
+      { id: "sdl",       name: "TO BE CONFIRMED: SDL",       says: "TO BE CONFIRMED: Simulated divided lite: bars on the glass", lead: "TO BE CONFIRMED: SDL (simulated divided lite)" }
+    ],
+    other:    "TO BE CONFIRMED: These pictures don't show the grid you picked."      // on phones without 3D, beside the pictures of the moving parts
+  },
+
   // ON THE OFFER CARD, under the offer. Customers see the first line only if the second is approved too,
   // because 50 years is true of one window and not of everything Thompson Creek sells.
   card: {

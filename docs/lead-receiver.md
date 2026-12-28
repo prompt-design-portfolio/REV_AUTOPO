@@ -26,6 +26,8 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "concern": "drafts",
   "featuresTried": ["seal", "lock", "color"],
   "color": "Bronze",
+  "gridPattern": "Colonial",
+  "gridStyle": "SDL (simulated divided lite)",
   "promisesSeen": ["comfort", "peace", "beauty"],
   "rickPlayed": true,
   "rickFinished": true,
@@ -44,7 +46,8 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "callPromise": "We'll call you in the morning.",
   "suspect": [],
   "brief": [
-    "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Color. Liked the outside in Bronze. Looked at Rick's story and the warranty.",
+    "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Color. Looked at Rick's story and the warranty.",
+    "Made it theirs: Colonial grid, SDL (simulated divided lite) style, Bronze outside.",
     "Call: morning. From: Postcard, mailing spring1, card K7M2QX. They were told: \"We'll call you in the morning.\"",
     "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it. Price for our 7900 double-hung window. Minimum of four windows. Honor it through February 14, 2030.",
     "Open with: \"You said drafts come first. Which room is the coldest?\""
@@ -63,6 +66,8 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
 | `concern` | `drafts`, `noise`, `looks`, `clean`, `old`, `fogged` or `looking` | Yes |
 | `featuresTried` | Parts of the window moved all the way: `open`, `tilt`, `lock`, `glass`, `seal`, `grid`, `color` | Yes, `[]` |
 | `color` | The last color they gave the outside of the window, by its name. What they liked on the screen, not an order | Yes |
+| `gridPattern` | The grid they picked in `Make it yours`: `Colonial`, `Prairie`, `French` or `No grid`. What they liked on the screen, not an order. Empty when they picked none of these | Yes |
+| `gridStyle` | The style of that grid: `Flat`, `Contoured` or `SDL (simulated divided lite)` | Yes, also with `No grid` |
 | `promisesSeen` | The promises that were on the screen: `comfort`, `beauty`, `peace` | Yes, `[]` |
 | `rickPlayed`, `rickFinished`, `installOpened`, `warrantyOpened` | `true` or `false`, for this visit. `rickFinished` means the part they started came to its end, which can be the 30 to 40 seconds that go with their answer | No |
 | `channel` | `mail`, `email`, `id` (Informed Delivery), `ref` (shared by a neighbor) or `direct` | No |
@@ -77,7 +82,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
 | `honorThrough` | The last day to honor the offer, when it is good for a number of days after somebody claims it (`offerDays` in `js/config.js`). The page itself shows no date | When the offer has one last day for everybody |
 | `callPromise` | **What the page told them about the call**, by the hour and the time they picked | Yes |
 | `suspect` | Reasons this may be a robot: `hidden field`, `too fast`. Empty for nearly everyone | Yes, `[]` |
-| `brief` | Three or four plain lines for the caller. A test has one more, at the top, that says so | No |
+| `brief` | Three to five plain lines for the caller. The line `Made it theirs` is there only if they picked a grid, and then has the color too. A test has one more, at the top, that says so | No |
 
 Accept fields that are not in this list and store them. New ones may be added, and none of these will change its meaning.
 
@@ -117,7 +122,7 @@ The page does two small things: a field people cannot see, and a minimum time be
 ## The alert and the first call
 
 - Send the alert the moment the lead is stored, to whoever sets appointments at that hour: a text message, a Teams message or a CRM task that rings. An email alone is too slow.
-- Put `name`, `phone`, `bestTime` and the four lines of `brief` in the alert, so nobody has to open another screen before calling.
+- Put `name`, `phone`, `bestTime` and the lines of `brief` in the alert, so nobody has to open another screen before calling.
 - If nobody has called after 5 minutes, alert a second person.
 - Outside calling hours, queue it for the start of the next calling day. Follow the calling-hours rules that counsel gives you.
 
