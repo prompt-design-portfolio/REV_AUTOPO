@@ -27,7 +27,8 @@ many('every answer, from the box to the offer', Object.keys(copy.answers).map(id
   await page.waitForSelector('#reward:visible', { timeout: 9000 });
   assert.match(await page.locator('#card').innerText(), /Half price\s+per window/);
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'claim', null, { timeout: 5000 });
-  await page.click('#claim'); await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '(410) 555-0123'); await page.click('#send');
+  await page.click('#claim'); await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '(410) 555-0123');
+  await page.waitForTimeout(650); await page.click('#send');      // sooner, on the spot of the last tap, the form takes it for the second half of a double tap
   await page.waitForFunction(() => /Thank you/.test(document.querySelector('#say').textContent), null, { timeout: 5000 });
   assert.equal(sent.length, 1); assert.equal(sent[0].name, 'Test Person'); assert.equal(sent[0].phone, '4105550123'); assert.equal(sent[0].code, 'TEST');
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage)).then(s => /Test Person|555/.test(s)), false, 'nothing typed is kept');

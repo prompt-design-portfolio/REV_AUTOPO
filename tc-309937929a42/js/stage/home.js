@@ -79,7 +79,7 @@ const SURFACE = /* glsl */`
   tone *= mix(1.0, vS.w, .92);
   // near the window the light is the one of the close view, and goes over into that of the yard as the camera goes back
   if (uClose > .002 && vWay.z > .5 && (kind == 1 || kind == 2)) { vec2 off = max(abs(vW.xy - vec2(0.0, .6265)) - vec2(.478, .6785), 0.0); float by = length(off), under = smoothstep(.0, .02, -vW.y - .03) * smoothstep(.56, .48, abs(vW.x)), out1 = length((vW.xy - vec2(0.0, .62)) * vec2(1.0, .72));
-    tone *= mix(vec3(1.0), (1.0 - .46 * exp(-by / .012) - .20 * exp(-by / .075)) * (1.0 - .22 * under * exp((vW.y + .05) / .07)) * leafShade(vec2(-vW.x, vW.y)) * (1.0 - .30 * smoothstep(.55, 2.3, out1)), uClose); }
+    tone *= mix(vec3(1.0), (1.0 - .46 * exp(-by / .016) - .22 * exp(-by / .075)) * (1.0 - .22 * under * exp((vW.y + .05) / .07)) * leafShade(vec2(-vW.x, vW.y)) * (1.0 - .30 * smoothstep(.55, 2.3, out1)), uClose); }
   diffuseColor.rgb = tone;`;
 const SPILL = /* glsl */`
   { float warm = 0.0; for (int i = 0; i < 4; i++) { if (uLamps[i].w < .5) continue; vec3 to = uLamps[i].xyz - vW; warm += (.25 + .75 * max(0.0, dot(normalize(to), vWay))) / (1.0 + dot(to, to) * 5.0); }
@@ -113,8 +113,8 @@ function materials(u) {
         if (vS.z > .5) {
           float upper = step(.64, vS.y); vec2 half1 = upper > .5 ? vec2(.2582, .2026) : vec2(.2794, .2178), q = vec2(vS.x, vS.y - (upper > .5 ? .8892 : .378)); float now = k2 >= 1.0 ? 1.0 : 1.0 - smoothstep(-.02, .02, sweepD - at2);
           float bar = mix(barsAt(q, half1, vBarsWas, upper, aa), barsAt(q, half1, vBars, upper, aa), now), shade = mix(0.0, barsAt(q + vec2(-.012, .016), half1, vBars, upper, aa + .008), now); if (k2 > 0.0 && k2 < 1.0) band += vec3(.62, .90, .28) * exp(-pow((sweepD - at2) / .06, 2.0)) * .7 * bar;
-          float id = vWhen.w, side1 = fract(id * 7.31) < .5 ? -1.0 : 1.0; vec3 eye = normalize(vEye); vec2 look = eye.xy / max(.25, eye.z), at = vec2(.5) + vec2(vS.x * .56 * side1, (vS.y - .628) * .76) - look * vec2(.10 * side1, .05); if (id > .001) at += vec2(fract(id * 3.7) - .5, fract(id * 5.9) * .34 - .10) * vec2(.62, 1.0);
-          vec3 room = texture2D(uRoom, clamp(at, .02, .98)).rgb * vec3(.94, .86, .78); room *= room;
+          float id = vWhen.w, side1 = fract(id * 7.31) < .5 ? -1.0 : 1.0; vec3 eye = normalize(vEye); vec2 look = eye.xy / max(.25, eye.z), at = vec2(.5) + vec2(vS.x * .60 * side1, (vS.y - .628) * .78) - look * vec2(.10 * side1, .05); if (id > .001) at += vec2(fract(id * 3.7) - .5, fract(id * 5.9) * .34 - .10) * vec2(.62, 1.0);
+          vec3 room = texture2D(uRoom, clamp(at, .02, .98)).rgb * vec3(1.02, .90, .76); room *= room;
           float lit = smoothstep(vWhen.z, vWhen.z + .7, uLightRun) * (1.0 - uDim), up = smoothstep(.1, 1.1, vS.y); float strong = .35 + .65 * fract(id * 23.7); room = mix(room * .34, room * vec3(1.05, .86, .62) + vec3(.21, .125, .050) * (.25 + .75 * up) * strong, lit * (id > .001 ? 1.0 : .6));
           if (id > .001) {      // curtains, or a shade that is drawn down a little
             float x = abs(vS.x), kind1 = fract(id * 11.3), fold = .78 + .22 * sin(vS.x * 118.0 + sin(vS.x * 31.0) * 2.0), cover = kind1 < .62 ? smoothstep(-.012, .012, x - .165 - .045 * smoothstep(1.1, .2, vS.y)) : kind1 < .86 ? smoothstep(-.006, .006, vS.y - (.72 + .3 * fract(id * 17.0))) : 0.0;

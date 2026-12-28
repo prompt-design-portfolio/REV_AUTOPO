@@ -14,9 +14,9 @@ const OPEN = [[.02, 'crouch'], [.25, 'breath'], [.25, 'knock'], [.43, 'knock'], 
 export async function createPictures({ canvas, reducedMotion = false } = {}) {
   const listeners = {}, emit = (n, d = {}) => (listeners[n] || []).forEach(f => f(d));
   const frame = document.createElement('div'); frame.className = 'still-stage'; frame.setAttribute('aria-hidden', 'true');
-  frame.innerHTML = '<div class="still-room still-day"></div><canvas></canvas><div class="still-dark"></div>';
+  frame.innerHTML = '<div class="still-room still-day"></div><div class="still-room still-dull"></div><div class="still-room still-warm"></div><canvas></canvas><div class="still-dark"></div>';
   canvas.replaceWith(frame);
-  const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark');
+  const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark'), dull = frame.querySelector('.still-dull'), warm = frame.querySelector('.still-warm');
   let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {}, sees: {}, tags: {}, spread: 1 }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [], colour = 'white', story = { id: '', open: false, see: '' };
   const cache = new Map();
   const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = here(name + '.webp'); })); return cache.get(name); };
@@ -91,12 +91,21 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   async function seeHouse(ms) { const id = ++run, img = await whole(); if (run !== id || hand?.name !== 'color') return; if (img) { goOut(true); await fade(img, ms); } }
   let hand = null;      // the part being moved: { name, x, frames }
   const at = (h, x) => h.frames[Math.round(clamp(x) * (h.frames.length - 1))];
+  // the room is dull while something is wrong and warm once the cold is shut out, and the air and the noise move over the picture
+  let weather = null, asked = false; 
+  function mood() {
+    const id = story.id, seal = hand && hand.name === 'seal' && hand.frames && set.way?.[id], x = hand ? hand.x : 0, gap = 1 - clamp(x / .9), ill = hand && hand.ill && story.open;
+    dull.style.opacity = !ill ? 0 : ['drafts', 'noise'].includes(id) ? .30 + .70 * gap : .55 * (1 - x); warm.style.opacity = seal && id === 'drafts' && !story.open ? 1 : 0;
+    const on = seal ? (id === 'noise' ? 1 : story.open ? 1 : 0) : 0;
+    if (weather) weather.set(id, on, gap, box()); else if (on && !asked) { asked = true; import('./weather.js').then(m => { weather = m.createWeather({ way: set.way, calm: reducedMotion }); dark.before(weather.canvas); mood(); }).catch(() => {}); }
+  }
   function place() {
+    mood();
     const n = words(hand.name, hand.x); labels = (LABELS[hand.name] || []).slice(0, n).map(([id, text]) => ({ id, text, u: (set.labels[id] || [.5, .5])[0], v: (set.labels[id] || [.5, .5])[1], show: true }));
     (LABELS[hand.name] || []).slice(n).forEach(([id, text]) => emit('label', { id, text, x: 0, y: 0, show: false }));
     // what they told us, beside the place where it shows, until the part is on its way
     const tag = set.tags[story.id];
-    if (hand.ill && tag && story.see) { const l = { id: 'trouble', text: story.see, u: tag[0], v: tag[1], show: true }; if (hand.x < .3) labels.push(l); else emit('label', { ...l, x: 0, y: 0, show: false }); }
+    if (hand.ill && tag && story.see) { const l = { id: 'trouble', text: story.see, u: tag[0], v: tag[1], show: true }; if (hand.x < .02) labels.push(l); else emit('label', { ...l, x: 0, y: 0, show: false }); }
   }
   // a part of the window as this visitor sees it: with their trouble until it is put right, and with their weather after that
   const seenAs = name => { const cured = cures(story.id, name) && !story.open; return set.sees[story.id]?.[name] && !cured ? story.id + '-' + name : name; };
@@ -107,8 +116,8 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   return {
     kind: 'pictures',
     loadBox: () => get('gift').then(() => {}), loadWindow: () => get('window').then(() => { many('gift', set.open); emit('windowReady'); }),
-    setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (mode === 'gift' || mode === 'none') place0 = inset; if (street && now?.house && stood && !reducedMotion && blend >= 1) { glide = { from: stood, t0: performance.now() }; const go = () => { draw(); if (glide && now?.house) requestAnimationFrame(go); }; go(); return; } glide = null; draw(); },
-    async showGift() { mode = 'gift'; chosen = false; goOut(false); place0 = inset; away = 0; run++; hand = null; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
+    setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (mode === 'gift' || mode === 'none') place0 = inset; if (street && now?.house && stood && !reducedMotion && blend >= 1) { glide = { from: stood, t0: performance.now() }; const go = () => { draw(); if (glide && now?.house) requestAnimationFrame(go); }; go(); if (weather) mood(); return; } glide = null; draw(); if (weather) mood(); },
+    async showGift() { mode = 'gift'; chosen = false; goOut(false); place0 = inset; away = 0; run++; hand = null; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); mood(); show(await get('gift')); },
     async showWindow() { mode = 'window'; away = 1; run++; hand = null; goOut(false); day.classList.add('on'); show(await get('window')); },
     async open() {
       if (mode !== 'gift') return; mode = 'opening'; const id = ++run, frames = await Promise.race([many('gift', set.open), wait(2400).then(() => [])]), good = frames.length > 0 && frames.every(Boolean);
@@ -120,7 +129,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     },
     skipOpen() { skipping?.(); },
     async hold(name, x = 0) {
-      const id = ++run, h = hand = { name, x, frames: null }; clearLabels(); clearTimeout(later); goOut(false);
+      const id = ++run, h = hand = { name, x, frames: null }; clearLabels(); clearTimeout(later); goOut(false); mood();
       if (name === 'color') {
         const p = await yard(); if (run === id) await fade(p || await get('window'), 300); if (run === id && chosen) stepBack(500); return;
       }
@@ -139,10 +148,10 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (cures(id, part)) many(id + '-' + part, set.features[part]); },
     drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); const t = performance.now(); emit('cue', { name: 'rub', part: hand.name, speed: Math.min(6, Math.abs(hand.x - from) * 1000 / Math.max(16, t - (hand.at || 0))) }); hand.at = t; if (hand.x >= .985 && cures(story.id, hand.name)) story.open = false; place(); show(at(hand, hand.x)); },
     path() { if (!hand || !hand.frames || !set.paths[hand.name]) return null; const b = box(); return set.paths[hand.name].map(([u, v]) => ({ x: b.x + u * b.w, y: b.y + v * b.h })); },
-    async rest() { const id = ++run; hand = null; goOut(false); clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },
-    async dim() { run++; hand = null; goOut(false); clearLabels(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },
+    async rest() { const id = ++run; hand = null; goOut(false); clearLabels(); mood(); const w = await get('window'); if (run === id) await fade(w, 250); },
+    async dim() { run++; hand = null; goOut(false); clearLabels(); mood(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },
     nudge() {}, pause() {}, resume() { draw(); }, reset() { this.showGift(); },
     on(n, fn) { (listeners[n] ||= []).push(fn); return () => (listeners[n] = listeners[n].filter(x => x !== fn)); },
-    stats: () => ({ fps: 0, level: 'pictures', drawCalls: 0, triangles: 0 }), dispose() { run++; seen.disconnect(); frame.remove(); }
+    stats: () => ({ fps: 0, level: 'pictures', drawCalls: 0, triangles: 0 }), dispose() { run++; weather?.stop(); seen.disconnect(); frame.remove(); }
   };
 }

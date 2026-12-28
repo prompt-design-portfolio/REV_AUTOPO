@@ -104,6 +104,7 @@ const VIEW = [W / 2 - .012, H - .012];
 function casing(f, w, shutter) {
   const { x, y, z = WALL } = w, sink = .001, box = (a, b, c, d, e, g, tone, kind, ao) => (w.side ? f.box(w.at - (g - WALL) - .0855 + WALL, w.at - (e - WALL), c, d, x + a, x + b, tone, kind, ao, 'lfrtb') : f.box(x + a, x + b, c, d, z + e - WALL, z + g - WALL, tone, kind, ao, 'flrtb'));
   const [e, g] = [.0855, .108];
+  for (const s of [-.4845, .4845]) box(s - .0065, s + .0065, y - .0385, y + 1.2915, e, .1045, WHITE);
   box(-W / 2 - TRIM, W / 2 + TRIM, y + H, y + H + TRIM + .006 - sink, e, g, WHITE);
   box(-W / 2 - TRIM, -W / 2, y, y + H, e, g - .003, WHITE); box(W / 2, W / 2 + TRIM, y, y + H, e, g - .003, WHITE); box(-W / 2 - TRIM - .025, W / 2 + TRIM + .025, y - .052, y - sink, e, .141, WHITE);
   if (!shutter || w.bare) return;
