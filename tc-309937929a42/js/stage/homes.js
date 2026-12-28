@@ -180,7 +180,7 @@ function far(g, f, list) {
   for (const [x, z, tall, r0, hex, haze] of list) { f.post(x, z, GROUND, GROUND + tall * .5, .2, .14, dim(BARK, .8), K.bark, 5); crown(g, f, x, GROUND + tall - r0 * .75, z, r0, 150, hex, { size: 1.5, haze, blobs: 8, dark: .5 }); } }
 
 /* ---------- the four homes ---------- */
-// Each step is done in a frame of its own, so that nothing stutters while a house is built. Each returns what the camera has to keep in view
+// Each step is done in a frame of its own, so that nothing stutters while a house is built. Each returns how wide it is
 const wallsOf = (f, h, tone, kind, { x0, x1, z = WALL, deep, y = EAVE, sides = true, base = STONE, baseKind = K.stone, sill = FLOOR - .13 }) => {
   const own = h.windows.filter(w => !w.side && (w.z ?? WALL) === z && w.x > x0 && w.x < x1 && w.y < y), side = h.windows.filter(w => w.side && w.at === x0);
   f.wall(front(z), x0, x1, sill, y, [...own.map(hole), ...h.doors.filter(d => d.z === z).map(d => d.hole)], tone, kind);
@@ -213,7 +213,7 @@ export const HOMES = {
     for (const [x, z] of [[2.35, 1.5], [3.15, 1.58], [3.85, 1.7], [6.75, 1.62], [7.6, 1.5]]) mound(g, f, x, z, .36, .40, .32, 30, '#687847', { size: .30 }); mound(g, f, 8.6, 1.0, .55, .72, .5, 46, '#748453', { leaf: 2, size: .36 }); yield;
     tree(g, f, -4.0, 1.6, 3.1, 1.30, '#7d2f2a', { size: .52, n: 230, dark: .5 }); tree(g, f, 10.9, .6, 8.2, 2.6, '#5d7444', { n: 380, size: .95 }); yield;
     far(g, f, [[-8.5, -9, 9.5, 3.4, '#5a6d49', .22], [-3.5, -14, 11, 3.9, '#576a4c', .32], [13.8, -9, 9.8, 3.6, '#556a45', .22], [19, -13, 11, 4.4, '#596b4d', .32], [-15, -14, 11, 4.4, '#596b4d', .34]]); tufts(g, [[-3.9, .4, -2.2, 1.95, 12], [-2.2, 1.95, 4.4, 2.55, 40], [6, 2.3, 9.3, 1.7, 18]]);
-    return { x0: -2.25, x1: 8.35, y1: main.ridge + .1, z1: zf + .3, top: [[0, EAVE + 2.02, .5]] };
+    return { x0: -2.25, x1: 8.35 };
   } },
   // red brick: a center-hall colonial, five windows wide, black shutters, white portico, chimney at its end
   brick: { *make(f, g, h) {
@@ -234,7 +234,7 @@ export const HOMES = {
     for (const x of [-.95, .0, .95, 1.9, 6.65, 7.6, 8.55, 9.45]) mound(g, f, x, .86, .46, .60, .42, 42, '#49603e', { size: .30 }); for (const x of [2.72, 5.84]) { mound(g, f, x, 1.1, .33, 1.35, .33, 62, '#41573a', { size: .28 }); } yield;
     tree(g, f, -4.4, 2.2, 3.7, 1.35, '#5e764d', { size: .50, n: 220, leaf: 2, dark: .55 }); tree(g, f, 12.6, .4, 8.6, 2.7, '#617645', { n: 380, size: .95 }); yield;
     far(g, f, [[-9.5, -9, 10, 3.5, '#5a6d49', .22], [-4.6, -14, 12, 4.2, '#576a4c', .32], [15.8, -10, 10.5, 3.9, '#556a45', .24], [21, -14, 11, 4.4, '#596b4d', .34], [-16, -14, 11, 4.4, '#596b4d', .34]]); tufts(g, [[-2.7, .9, -1.2, 1.7, 9], [-1.2, 1.7, 3.2, 1.7, 26], [5.4, 1.7, 9.6, 1.7, 26]]);
-    return { x0: x0 - .5, x1: x1 + .2, y1: main.ridge + .1, z1: zf + .6, top: [[cx, top + .45, cz]] };
+    return { x0: x0 - .5, x1: x1 + .2 };
   } },
   // white siding: a farmhouse with dormers, green shutters, a long porch under a metal roof and a red door
   white: { *make(f, g, h) {
@@ -256,7 +256,7 @@ export const HOMES = {
     for (const [x, z, s] of [[-1.45, .82, .52], [-.40, .92, .46], [.66, .98, .46]]) mound(g, f, x, z, s * 1.08, s * 1.22, s, 52, '#7d8c5f', { leaf: 2, size: .38 }); for (const x of [1.95, 2.72, 3.48, 6.4, 7.2, 8.0]) mound(g, f, x, 2.32, .37, .46, .34, 32, '#586c3f', { size: .28 }); mound(g, f, 8.95, 1.7, .5, .8, .5, 44, '#7d8c5f', { leaf: 2, size: .38 }); yield;
     tree(g, f, -4.6, 2.6, 7.2, 2.0, '#687e48', { n: 300, size: .78, flat: 1.05 }); tree(g, f, 11.6, -.4, 7.4, 2.5, '#5a7043', { n: 330, size: .95 }); yield;
     far(g, f, [[-9.8, -10, 9.6, 3.4, '#5a6d49', .24], [-4.0, -15, 11.5, 4.0, '#576a4c', .34], [14.4, -10, 10, 3.7, '#556a45', .24], [19.5, -14, 11, 4.4, '#596b4d', .34], [-16, -14, 11, 4.4, '#596b4d', .34]]); tufts(g, [[-3.5, .4, -2.0, 1.6, 10], [-2.0, 1.6, 1.1, 1.95, 20], [1.2, 3.0, 4.1, 3.15, 18], [5.8, 3.05, 9.4, 2.2, 18]]);
-    return { x0: x0 - .3, x1: x1 + .4, y1: main.ridge + .2, z1: zf + .3 };
+    return { x0: x0 - .3, x1: x1 + .4 };
   } },
   // tan siding: a hipped roof, stone at the foot of the walls, a garage under its own gable, a wooden door
   tan: { *make(f, g, h) {
@@ -282,6 +282,6 @@ export const HOMES = {
     for (const [x, z, s] of [[-1.35, .82, .50], [-.42, .92, .40], [.48, .95, .40], [1.32, 1.02, .42]]) mound(g, f, x, z, s * 1.06, s * 1.15, s, 46, '#647444', { size: .32 }); mound(g, f, 4.95, 1.0, .40, 1.05, .40, 48, '#4a5f3e', { size: .30 }); mound(g, f, 10.7, 1.5, .55, .75, .5, 46, '#7d7850', { size: .4 }); yield;
     tree(g, f, -4.3, 2.0, 5.6, 1.75, '#b8862f', { n: 280, size: .66, dark: .5 }); tree(g, f, 12.9, -.6, 8.0, 2.6, '#5f7445', { n: 330, size: .95 }); yield;
     far(g, f, [[-9.4, -10, 9.6, 3.4, '#5a6d49', .24], [-3.8, -15, 11.5, 4.0, '#666e49', .34], [15.4, -10, 10, 3.7, '#556a45', .24], [20.5, -14, 11, 4.4, '#596b4d', .34], [-16, -14, 11, 4.4, '#596b4d', .34], [6, -16, 11, 4, '#576a4c', .36]]); tufts(g, [[-3.4, .4, -1.9, 1.55, 10], [-1.9, 1.55, 2.2, 1.9, 24], [5.9, 3.2, 5.9, 10, 16], [9.7, 2.4, 9.7, 10, 20]]);
-    return { x0: x0 - .5, x1: g1 + .3, y1: Math.max(ridge, roofG.ridge) + .1, z1: gz + .3 };
+    return { x0: x0 - .5, x1: g1 + .3 };
   } }
 };

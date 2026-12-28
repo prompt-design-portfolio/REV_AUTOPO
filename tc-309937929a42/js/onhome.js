@@ -13,6 +13,8 @@ export function createHome({ after, back, onSee, onBack, onChange }) {
   main.addEventListener('click', () => (out ? onChange() : onSee())); quiet.addEventListener('click', () => { onBack(); main.focus({ preventScroll: true }); });
   write();
   return {
+    // how high the free space has to be, so that there is room for the button and for the window beside or above it
+    room(tag) { return shown ? main.offsetHeight + Math.max(56, (tag || 0) + 10) : 0; },
     show(yes) { shown = yes; box.hidden = !yes; if (!yes) box.classList.remove('lit'); },
     // they have picked something: now is the time to look at it on a home. One soft ring of light, once
     light() { if (!out) box.classList.add('lit'); },
@@ -21,7 +23,9 @@ export function createHome({ after, back, onSee, onBack, onChange }) {
     // under the picture where there is room for that, and on low screens in two lines beside it
     lay(space) {
       if (!shown || !box.offsetParent) return space; const w = innerWidth - space.left - space.right, h = innerHeight - space.top - space.bottom, tag = space.tag, floor = innerHeight - space.bottom;
-      const low = h < (out ? 175 : 290); box.classList.toggle('low', low); box.classList.toggle('near', out && !low && w < 440); box.classList.toggle('two', out && !low && w < 376); const width = main.offsetWidth, tall = Math.max(main.offsetHeight, quiet.offsetHeight), put = (b, x) => { b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(floor - tall - 2) + 'px'; };
+      let low = h < (out ? 175 : 290); const wide = () => quiet.offsetWidth + (main.hidden ? 0 : GAP + main.offsetWidth) > w - GAP * 2;
+      box.classList.remove('near', 'two', 'low'); if (out && !low) for (const smaller of ['near', 'two']) if (wide()) box.classList.add(smaller);      // both in one row, as large as there is room for
+      if (out && !low && wide()) { box.classList.remove('near', 'two'); low = true; } box.classList.toggle('low', low); const width = main.offsetWidth, tall = Math.max(main.offsetHeight, quiet.offsetHeight), put = (b, x) => { b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(floor - tall - 2) + 'px'; };
       if (!low) {
         const both = out ? quiet.offsetWidth + (main.hidden ? 0 : GAP + width) : width, x = space.left + (w - both) / 2; put(quiet, x); put(main, out ? x + quiet.offsetWidth + GAP : x);
         return { ...space, bottom: space.bottom + tall + GAP };

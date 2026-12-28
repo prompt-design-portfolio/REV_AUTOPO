@@ -83,7 +83,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   // the house itself fills the free part of the screen, beside the price tag or below it. Its garden may go on behind the panel
   function street1({ house: [x0, y0, x1, y1], width, height }) {
     const { tag } = inset, fit = i => { const [fw, fh] = room(i), k = Math.min(fw * .97 / ((x1 - x0) * width), fh * .95 / ((y1 - y0) * height)); return { x: i.left + fw / 2 - (x0 + x1) / 2 * width * k, y: i.top + fh / 2 - (y0 + y1) / 2 * height * k, w: width * k, h: height * k }; };
-    if (!tag || !tag.width) return fit(inset); const a = fit({ ...inset, top: Math.max(inset.top, tag.bottom + 2) }), b = fit({ ...inset, right: Math.max(inset.right, frame.clientWidth - tag.left + 4) }); return a.w > b.w * .86 ? a : b;
+    if (!tag || !tag.width || tag.left >= frame.clientWidth - inset.right || tag.bottom <= inset.top) return fit(inset); const a = fit({ ...inset, top: Math.max(inset.top, tag.bottom + 2) }), b = fit({ ...inset, right: Math.max(inset.right, frame.clientWidth - tag.left + 4) }); return a.w > b.w * .86 && frame.clientHeight - tag.bottom - inset.bottom >= 90 ? a : b;
   }
   const goOut = yes => { if (street !== yes) { street = yes; emit('whole', { on: yes }); } };
   async function seeHouse(ms) { const id = ++run, img = await whole(); if (run !== id || hand?.name !== 'color') return; if (img) { goOut(true); await fade(img, ms); } }
