@@ -188,8 +188,11 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   // the bars of the grid, in a pattern and a style of their choice (grids.js). A band of light brings them, and takes the last ones away
   async function grid(pattern = '', style = '') {
     const mine = grid.turn = (grid.turn || 0) + 1; if (!pattern && !win.grids) return; if (!win.ready) await loadWindow();
-    const { createGrids } = await import('./grids.js'); if (mine !== grid.turn) return;
-    win.grids ||= createGrids(win); if (!win.grids.choose(pattern, style)) return;
+    // they come with a file of their own. If it does not arrive, the page says so (yours.other), and it is asked for once more
+    const missing = yes => document.documentElement.classList.toggle('grid-missing', yes), get = (more = '') => import('./grids.js' + more).catch(() => null);
+    let kit = await get(); if (!kit && mine === grid.turn) { missing(true); await new Promise(r => setTimeout(r, 1500)); if (mine === grid.turn) kit = await get('?' + mine); }
+    if (mine !== grid.turn) return; missing(!kit); if (!kit) return;
+    win.grids ||= kit.createGrids(win); if (!win.grids.choose(pattern, style)) return;
     T.clear(['bars', 'barsGlow']); if (reducedMotion || mode !== 'window') { T.set({ bars: 1, barsGlow: 0 }); invalidate(); return; }
     T.set({ bars: 0, barsGlow: 1 }); T.to('bars', 1, { dur: .62, curve: ease.inOut2 }).to('barsGlow', 0, { at: .48, dur: .14 }); cue('grid', { rate: 1.06 }); invalidate();
   }

@@ -7,6 +7,13 @@ import { lead } from '../tc-309937929a42/js/lead.js';
 test.after(finish);
 
 const copy = (await load('js/copy.js')).default, plain = s => s.replace(/^TO BE CONFIRMED: /, ''), all = { words: 'approved', calm: true };
+const approved = v => (typeof v === 'string' ? plain(v) : Array.isArray(v) ? v.map(approved) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, approved(x)])) : v);
+// how many of the points in the middle of the window look different in two pictures of the screen, in percent
+const differs = async (page, a, b) => page.evaluate(async list => {
+  const [one, two] = await Promise.all(list.map(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; }));
+  let n = 0; for (let i = 0; i < one.length; i += 4) if (Math.abs(one[i] - two[i]) + Math.abs(one[i + 1] - two[i + 1]) + Math.abs(one[i + 2] - two[i + 2]) > 60) n++; return n / (one.length / 400);
+}, [a.toString('base64'), b.toString('base64')]);
+const look = async page => { const r = await page.evaluate(() => { const top = document.querySelector('#top').getBoundingClientRect().bottom, low = document.querySelector('#dock .surface').getBoundingClientRect().top, price = document.querySelector('#offer').getBoundingClientRect(); return [top, Math.min(low, price.height ? price.top : low)]; }), wide = page.viewportSize().width; return page.screenshot({ clip: { x: wide * .3, y: r[0] + 4, width: wide * .4, height: r[1] - r[0] - 8 } }); };
 // somebody who has unlocked the gift and comes back to the window
 const unlocked = `if (!localStorage.getItem('tc-gift2')) localStorage.setItem('tc-gift2', JSON.stringify({ opened: true, keys: ['open', 'tilt', 'lock'], promises: ['comfort', 'peace'], unlocked: true }))`;
 const back = async (more = {}) => { const v = await visit({ ...all, before: unlocked, ...more }); await v.page.waitForSelector('#claim2:visible', { timeout: 20000 }); return v; };
@@ -42,6 +49,10 @@ test('make it yours', { concurrency: 4 }, async t => {
     run('looked, and picked nothing: nothing is written', t, async () => {
       const { page, sent, close } = await back(counting); await begin(page); await page.click('.y-done'); assert.deepEqual(await counted(page), ['yours_skipped']); await request(page); assert.deepEqual([sent[0].gridPattern, sent[0].gridStyle, sent[0].color], ['', '', '']); assert.doesNotMatch(sent[0].brief.join(' '), /theirs|grid/i); await close();
     }),
+    run('a skip is counted only when nothing is picked, and a color alone counts as picked', t, async () => {
+      const { page, close } = await back(counting); await begin(page); await color(page, 'cream'); await page.click('.y-done'); assert.match(await page.textContent('.y-go'), /Cream/); assert.equal(await shows(page, '.y-skip'), false); assert.deepEqual(await counted(page), ['yours_chosen']);
+      await begin(page); await pick(page, 'prairie'); await page.click('.y-done'); await page.reload(); await begin(page); await page.click('.y-done'); assert.deepEqual(await counted(page), [], 'the grid from before is still on'); await close();
+    }),
     run('a color from the game is already picked, and one picked here is on in the game', t, async () => {
       const { page, close } = await back(); await offered(page); await page.click('[data-f=color]'); await color(page, 'black'); await begin(page); assert.equal(await page.$eval('.dabs input:checked', i => i.value), 'black'); assert.equal(await page.locator('.dabs').count(), 1, 'one row of colors');
       await color(page, 'cream'); await page.click('.y-done'); await page.click('[data-f=open]'); await page.click('[data-f=color]'); assert.equal(await page.$eval('.dabs input:checked', i => i.value), 'cream'); await close();
@@ -60,6 +71,20 @@ test('make it yours', { concurrency: 4 }, async t => {
     run('live, while its words are not approved, it is not there and the page works', t, async () => {
       const { page, sent, trouble, close } = await back({ words: 'marked', settings: LIVE }); await page.waitForTimeout(1500); assert.equal(await page.locator('#yours-offer,#yours').count(), 0); await request(page); assert.equal(sent[0].gridPattern, ''); assert.deepEqual(trouble, []); await close();
     }),
+    run('while the names of the colors are not approved, every part of the game still works', t, async () => {
+      const { page, sent, trouble, close } = await visit({ words: 'marked', calm: true, settings: LIVE, copy: { yours: approved(copy.yours) } }); await openBox(page); await page.waitForSelector('#yours', { state: 'attached', timeout: 15000 });
+      await page.waitForSelector('#amount:visible', { timeout: 5000 }); await earn(page); await page.waitForSelector('.tile.next'); await page.click('.tile.next'); await earn(page); await page.click('.tile.next'); await earn(page); await page.waitForFunction(() => document.activeElement.id === 'claim', null, { timeout: 15000 });
+      await page.click('#later'); await begin(page); assert.equal(await page.locator('.dabs:visible,#amount:visible').count(), 0, 'no empty row and no slider beside the choices'); await pick(page, 'french'); await request(page); assert.equal(sent[0].gridPattern, 'French'); assert.deepEqual(trouble, []); await close();
+    }),
+    run('two quick taps on Done open nothing else', t, async () => {
+      for (const phone of ['short', 'usual', 'laptop']) { const { page, close } = await back({ phone, settings: LIVE }); await begin(page); await pick(page, 'colonial'); const b = await page.locator('.y-done').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.click(x, y); await page.mouse.click(x, y); await page.waitForTimeout(500);
+        assert.deepEqual([await shows(page, '#yours'), await shows(page, '#more'), await shows(page, '#sheet')], [false, false, false], phone); assert.equal(await page.evaluate(() => document.documentElement.classList.contains('rick-on') || !!document.querySelector('#dock.talking')), false); await close(); }
+    }),
+    run("the phone's Back button closes the choices and stays on the page", t, async () => {
+      const { page, trouble, close } = await back({ settings: LIVE }); await begin(page); await pick(page, 'french'); await page.goBack(); await page.waitForSelector('#yours', { state: 'hidden' }); assert.match(await page.textContent('.y-go'), /French/);
+      await begin(page); await page.click('#claim2'); await page.waitForSelector('#f-name:visible'); await page.goBack(); await page.waitForSelector('#f-name', { state: 'hidden' }); assert.equal(await shows(page, '#yours'), true, 'from the form back to the choices'); await page.click('.y-done'); await page.waitForTimeout(200);
+      assert.deepEqual(await page.evaluate(() => [history.state && history.state.yours, history.state && history.state.form]), [null, null], 'no step is left behind'); await begin(page); await request(page); await page.waitForTimeout(900); await page.click('#th-back'); await page.waitForTimeout(500); assert.deepEqual(await page.evaluate(() => [history.state && history.state.yours, history.state && history.state.form]), [null, null], 'nor after the request'); assert.deepEqual(trouble, []); await close();
+    }),
     run('the first view does not wait for it', t, async () => {
       const { page, close } = await visit(all); await page.waitForSelector('#open'); assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(r => /yours\.(js|css)|grids\.js|(bars|bare)-/.test(r.name))), false); await close();
     })
@@ -77,6 +102,16 @@ test('on pictures', { concurrency: 3 }, async t => {
       const { page, trouble, close } = await back({ link: '?plain=1' }); await page.waitForFunction(() => document.documentElement.classList.contains('live')); await begin(page); await pick(page, 'french'); await pick(page, 'sdl'); await color(page, 'brown'); await page.waitForTimeout(800);
       assert.ok((await fetched(page)).includes('bars-french-sdl-brown.webp')); assert.ok((await fetched(page)).length <= 6, 'only what was asked for'); assert.equal(await shows(page, '#yours-other'), false);
       await page.click('.y-done'); await page.click('[data-f=tilt]'); await page.waitForTimeout(500); assert.equal(await shows(page, '#yours-other'), true); await page.click('[data-f=color]'); await page.waitForTimeout(500); assert.equal(await shows(page, '#yours-other'), false); assert.deepEqual(trouble, []); await close();
+    }),
+    run('the bars can be seen, each pattern in its own way', t, async () => {
+      const { page, close } = await back({ link: '?plain=1' }); await page.waitForFunction(() => document.documentElement.classList.contains('live')); await begin(page); const seen = [];
+      for (const id of ['none', 'colonial', 'prairie', 'french']) { await pick(page, id); await page.waitForTimeout(900); seen.push(await look(page)); }
+      for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(await differs(page, seen[i], seen[j]) > .4, `${i} and ${j} look the same: ${await differs(page, seen[i], seen[j])}`); await close();
+    }),
+    run('the pictures they have tried do not pile up in memory', t, async () => {
+      const { page, close } = await back({ link: '?plain=1', before: unlocked + `;const real = document.createElement.bind(document); window.drawn = []; document.createElement = (...a) => { const e = real(...a); if (/^canvas$/i.test(a[0])) window.drawn.push(new WeakRef(e)); return e; };` }); await page.waitForFunction(() => document.documentElement.classList.contains('live')); await begin(page);
+      for (const id of ['colonial', 'prairie', 'french']) { await pick(page, id); for (const c of ['cream', 'brown', 'black']) { await color(page, c); await page.waitForTimeout(330); } } await page.waitForTimeout(600); const all = await page.evaluate(() => window.drawn.length); await page.requestGC(); const kept = await page.evaluate(() => window.drawn.filter(r => { const c = r.deref(); return c && c.width > 300 && !c.isConnected; }).length);
+      assert.ok(all >= 9, `${all} were drawn`); assert.ok(kept <= 3, `${kept} of ${all} are still kept`); await close();
     }),
     run('one that does not come is never replaced in silence', t, async () => {
       const { page, close } = await back({ link: '?plain=1', files: { 'bars-colonial-flat-white.webp': null } }); await page.waitForFunction(() => document.documentElement.classList.contains('live')); await begin(page); await pick(page, 'colonial'); await page.waitForSelector('#yours-other:visible', { timeout: 5000 }); await pick(page, 'prairie'); await page.waitForSelector('#yours-other', { state: 'hidden', timeout: 5000 }); await close();
@@ -108,6 +143,13 @@ test('live 3D: every pattern and style, on both sashes, without errors', { timeo
   const { page, trouble, close } = await back({ depth: true }); page.setDefaultTimeout(40000); await page.waitForFunction(() => document.documentElement.classList.contains('live')); await begin(page);
   for (const p of ['colonial', 'prairie', 'french']) await pick(page, p); for (const s of ['contoured', 'sdl', 'flat']) await pick(page, s); await color(page, 'black'); await pick(page, 'none'); await pick(page, 'sdl'); await page.waitForTimeout(1500);
   await page.click('.y-done'); await page.click('[data-f=glass]'); await page.waitForTimeout(1500); assert.deepEqual(trouble, []); await close();
+});
+
+test('live 3D: each pattern can be seen, and one that does not come is never replaced in silence', { timeout: 90000 }, async () => {
+  const { page, close } = await back({ depth: true }); page.setDefaultTimeout(40000); await page.waitForFunction(() => document.documentElement.classList.contains('live')); await page.route(/grids\.js/, r => r.abort()); await begin(page);
+  await pick(page, 'colonial'); await page.waitForSelector('#yours-other:visible', { timeout: 15000 }); await page.unroute(/grids\.js/); await pick(page, 'prairie'); await page.waitForSelector('#yours-other', { state: 'hidden', timeout: 15000 });
+  const seen = []; for (const id of ['none', 'colonial', 'prairie', 'french']) { await pick(page, id); await page.waitForTimeout(2200); seen.push(await look(page)); }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(await differs(page, seen[i], seen[j]) > .4, `${i} and ${j} look the same: ${await differs(page, seen[i], seen[j])}`); await close();
 });
 
 test('the request: the names of what they picked, and one line for the caller', () => {

@@ -125,9 +125,23 @@ function windowSpace() {
   if (!box.width) return { top, right: 0, bottom: 240, left: 0 };
   return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12 } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0 };
 }
+// Large text: the panel gives up one thing after the other until the window can be seen above it, or until it fits beside it.
+// First the names under the small buttons keep their usual size, then the second lines and the ways to other pages go, then the proof.
+// If it is still too tall beside the window, it scrolls
+const GIVES = ['less-names', 'less-ways', 'less-proof', 'less-price'], ROOM = 100;
+function fitPanel() {
+  dockEl.classList.remove(...GIVES, 'rolls'); if (!['game', 'explore', 'done', 'ended'].includes(phase) || !dockEl.offsetHeight) return;
+  const beside = wide(), roof = $('top').getBoundingClientRect().bottom, sky = $('banner').hidden ? 0 : $('banner').offsetHeight, price = $('offer');
+  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky - 8; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= ROOM; };
+  // names that would run into each other go back to their usual size, also when there is room enough
+  const across = [...dockEl.querySelectorAll('.dabs span,.tile span')].filter(e => e.offsetParent && e.offsetHeight).map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+  if (across.some((r, i) => i && Math.abs(r.top - across[i - 1].top) < 4 && r.left < across[i - 1].right + 2)) dockEl.classList.add('less-names');
+  for (const name of GIVES) { if (fits()) return; dockEl.classList.add(name); }
+  if (beside && !fits()) dockEl.classList.add('rolls');
+}
 function fitScene() {
   if (phase === 'gift') { show.setInsets(giftSpace()); return; }
-  const space = windowSpace();
+  fitPanel(); const space = windowSpace();
   if (phase === 'unlocking' || phase === 'reward') space.left = space.right = 0;   // no panel now: the window, the lock and the card share the middle
   show.setInsets(space);
   const box = dockEl.getBoundingClientRect(), edge = dockEl.querySelector('.surface').getBoundingClientRect().top;
@@ -152,7 +166,7 @@ let mine = null, making = null;
 const makeYours = () => making ||= !yours ? Promise.resolve() : import('./yours.js').then(m => m.createYours({
   dock: dockEl,
   onOpen() { same(); audio.play('tap'); if (rick) rick.stop('rick_skipped'); people.close(); begin('color'); fitScene(); if (show.live && show.live.kind === '3d') import('./stage/grids.js').catch(() => {}); },
-  onClose(picked) { audio.play('tap'); if (!picked) step('yours_skipped'); fitScene(); },
+  onClose(picked) { same(); audio.play('tap'); if (!picked) step('yours_skipped'); fitScene(); },
   onGrid(g) { buzz(12); show.grid(g.pattern.id, g.style ? g.style.id : ''); outside(); },
   onSkip() { same(); audio.play('tap'); step('yours_skipped'); fitScene(); }, onFirst() { step('yours_chosen'); }
 })).then(m => { mine = m; }).catch(() => {});
