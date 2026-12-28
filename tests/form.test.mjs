@@ -33,9 +33,9 @@ test('what is sent', { concurrency: 4 }, async t => {
       const { page, close } = await visit({ ...all, link }); await page.waitForFunction(() => window.giftEarly.ready); assert.equal(await page.evaluate(async () => (await import('./js/state.js')).channel), channel); await close();
     })),
     run('a robot is let through, with a note about it, and never before five seconds', t, async () => {
-      const { page, sent, close } = await visit(all); const early = Date.now(); await page.waitForFunction(() => window.giftEarly.ready); await page.click('#open'); await page.waitForSelector('#shortcut:visible');
+      const { page, sent, close } = await visit(all); await page.waitForFunction(() => window.giftEarly.ready); await page.click('#open'); await page.waitForSelector('#shortcut:visible');
       // as fast as a robot, however busy the computer is
-      await page.evaluate(() => { const $ = s => document.querySelector(s); $('#shortcut').click(); $('#f-extra').value = 'spam'; $('#f-name').value = 'Test Person'; $('#f-phone').value = '4105550123'; $('#form').requestSubmit(); }); await thanked(page); assert.ok(Date.now() - early > 4500); assert.deepEqual(sent[0].suspect, ['hidden field', 'too fast']); await close();
+      await page.evaluate(() => { const $ = s => document.querySelector(s); $('#shortcut').click(); $('#f-extra').value = 'spam'; $('#f-name').value = 'Test Person'; $('#f-phone').value = '4105550123'; $('#form').requestSubmit(); }); await thanked(page); const took = await page.evaluate(() => performance.now()); assert.ok(took >= 5000, `sent after ${took} ms, by the page's own clock`); assert.deepEqual(sent[0].suspect, ['hidden field', 'too fast']); await close();
     }),
     run('nobody comes across the hidden field', t, async () => {
       const { page, close } = await visit(all); await openBox(page); await page.click('#shortcut'); await page.waitForTimeout(400);

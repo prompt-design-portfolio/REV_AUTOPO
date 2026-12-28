@@ -54,8 +54,8 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   async function yard() {
     const c = colour, b = bars, id = c + b; if (!b) { missing(false); return get('color-' + c); } if (made.has(id)) { missing(false); return made.get(id); }
     const [bare, on] = await Promise.all([get('bare-' + c), b === 'none' ? true : get(`bars-${b}-${c}`)]); if (!bare || !on) { if (id === colour + bars) missing(true); return get('color-' + c); }
-    if (id === colour + bars) missing(false); if (on === true) { made.set(id, bare); return bare; }
-    const both = document.createElement('canvas'), pen = both.getContext('2d'); both.width = bare.naturalWidth; both.height = bare.naturalHeight; pen.drawImage(bare, 0, 0); pen.drawImage(on, 0, 0); made.set(id, both); return both;
+    if (id === colour + bars) missing(false); if (on === true) return bare;
+    const both = document.createElement('canvas'), pen = both.getContext('2d'); both.width = bare.naturalWidth; both.height = bare.naturalHeight; pen.drawImage(bare, 0, 0); pen.drawImage(on, 0, 0); made.set(id, both); if (made.size > 2) made.delete(made.keys().next().value); return both;      // the one that shows and the one before it: they are large
   }
   const missing = yes => document.documentElement.classList.toggle('grid-missing', yes);
   let hand = null;      // the part being moved: { name, x, frames }

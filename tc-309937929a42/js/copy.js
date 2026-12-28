@@ -15,7 +15,7 @@ export default {
   // Asked on the gift tag, once, after the box has opened.
   // Customers are asked only when this line and at least two of the answers are approved,
   // not counting "Just looking".
-  question: "TO BE CONFIRMED: What would you fix first about your windows?",
+  question: "What would you fix first about your windows?",
 
   // The three promises. Each key earns one of them.
   promises: {
@@ -25,10 +25,10 @@ export default {
   },
 
   // Said with the first move, because opening the box already counts as a step.
-  headStart: "TO BE CONFIRMED: Three moves unlock your gift.",
+  headStart: "Three moves unlock your gift.",
 
   // Read aloud by a screen reader in place of the picture of the opened box.
-  boxOpened: "TO BE CONFIRMED: Box opened.",
+  boxOpened: "Box opened.",
 
   // For each answer: the words on its button, the line that says it back on the offer card, then what is said at the window.
   //   opener   the first thing the person who calls could say. It goes along with the request and is never on the page
@@ -44,8 +44,8 @@ export default {
   answers: {
     drafts: {
       label: "Drafts and cold rooms",
-      back: "TO BE CONFIRMED: You'd start with the drafts. So would we.",
-      opener: "TO BE CONFIRMED: You said drafts come first. Which room is the coldest?",
+      back: "You'd start with the drafts. So would we.",
+      opener: "You said drafts come first. Which room is the coldest?",
       see: "Cold air coming in",
       anytime: ["open", "tilt", "glass", "lock", "grid"],
       keys: [
@@ -68,8 +68,8 @@ export default {
     },
     noise: {
       label: "Noise from outside",
-      back: "TO BE CONFIRMED: You'd start with the noise outside. Tell us about it.",
-      opener: "TO BE CONFIRMED: You said noise comes first. Which room is the loudest?",
+      back: "You'd start with the noise outside. Tell us about it.",
+      opener: "You said noise comes first. Which room is the loudest?",
       see: "Noise coming in",
       anytime: ["open", "tilt", "glass", "lock", "grid", "color"],
       keys: [
@@ -92,8 +92,8 @@ export default {
     },
     looks: {
       label: "How they look",
-      back: "TO BE CONFIRMED: You'd start with how they look. So would we.",
-      opener: "TO BE CONFIRMED: You said you'd start with how they look. What would you change first?",
+      back: "You'd start with how they look. So would we.",
+      opener: "You said you'd start with how they look. What would you change first?",
       keys: [
         { move: "color", promise: "beauty",
           ask:  "This is the side your neighbors see.",
@@ -114,8 +114,8 @@ export default {
     },
     clean: {
       label: "They're hard to clean",
-      back: "TO BE CONFIRMED: You'd start with easier cleaning. So would we.",
-      opener: "TO BE CONFIRMED: You said they're hard to clean. Which ones are the worst?",
+      back: "You'd start with easier cleaning. So would we.",
+      opener: "You said they're hard to clean. Which ones are the worst?",
       see: "Dirt on the outside",
       anytime: ["open", "glass", "grid"],
       keys: [
@@ -138,8 +138,8 @@ export default {
     },
     old: {
       label: "They're old or hard to open",
-      back: "TO BE CONFIRMED: You'd start with the old, stuck ones. So would we.",
-      opener: "TO BE CONFIRMED: You said they give you trouble. Which one sticks or stays shut?",
+      back: "You'd start with the old, stuck ones. So would we.",
+      opener: "You said they give you trouble. Which one sticks or stays shut?",
       keys: [
         { move: "open", promise: "comfort",
           ask:  "Do yours stick? Feel how this one moves.",
@@ -160,8 +160,8 @@ export default {
     },
     fogged: {
       label: "Fogged or damaged glass",
-      back: "TO BE CONFIRMED: You'd start with the fogged glass. So would we.",
-      opener: "TO BE CONFIRMED: You said some glass is fogged or damaged. How many windows is it?",
+      back: "You'd start with the fogged glass. So would we.",
+      opener: "You said some glass is fogged or damaged. How many windows is it?",
       see: "Fog between the panes",
       anytime: ["open"],
       keys: [
@@ -185,8 +185,8 @@ export default {
     // the quiet choice under the six. Its order is also used if the question is not shown
     looking: {
       label: "Just looking",
-      back: "TO BE CONFIRMED: Just looking is fine. It's still yours.",
-      opener: "TO BE CONFIRMED: You had a look at our window. Is there one at home that bothers you?",
+      back: "Just looking is fine. It's still yours.",
+      opener: "You had a look at our window. Is there one at home that bothers you?",
       keys: [
         { move: "open", promise: "comfort",
           ask:  "Take your time. See how it feels.",
@@ -229,31 +229,31 @@ export default {
   // The colors, and the words that they are approximate and can be matched, are the ones above.
   // says: what is different about a style, in one short line. lead: the name the caller reads, if it is longer than the one on the button
   yours: {
-    title:    "TO BE CONFIRMED: Make it yours",
-    text:     "TO BE CONFIRMED: Try a grid and a color.",
-    skip:     "TO BE CONFIRMED: Skip this",
-    done:     "TO BE CONFIRMED: Done",
-    pattern:  "TO BE CONFIRMED: Grid pattern",
-    style:    "TO BE CONFIRMED: Grid style",
+    title:    "Make it yours",
+    text:     "Try a grid and a color.",
+    skip:     "Skip this",
+    done:     "Done",
+    pattern:  "Grid pattern",
+    style:    "Grid style",
     patterns: [
-      { id: "colonial", name: "TO BE CONFIRMED: Colonial" },
-      { id: "prairie",  name: "TO BE CONFIRMED: Prairie" },
-      { id: "french",   name: "TO BE CONFIRMED: French" },
-      { id: "none",     name: "TO BE CONFIRMED: No grid" }
+      { id: "colonial", name: "Colonial" },
+      { id: "prairie",  name: "Prairie" },
+      { id: "french",   name: "French" },
+      { id: "none",     name: "No grid" }
     ],
     styles: [
-      { id: "flat",      name: "TO BE CONFIRMED: Flat",      says: "TO BE CONFIRMED: Flat bars between the panes" },
-      { id: "contoured", name: "TO BE CONFIRMED: Contoured", says: "TO BE CONFIRMED: Shaped bars between the panes" },
-      { id: "sdl",       name: "TO BE CONFIRMED: SDL",       says: "TO BE CONFIRMED: Simulated divided lite: bars on the glass", lead: "TO BE CONFIRMED: SDL (simulated divided lite)" }
+      { id: "flat",      name: "Flat",      says: "Flat bars between the panes" },
+      { id: "contoured", name: "Contoured", says: "Shaped bars between the panes" },
+      { id: "sdl",       name: "SDL",       says: "Simulated divided lite: bars on the glass", lead: "SDL (simulated divided lite)" }
     ],
-    other:    "TO BE CONFIRMED: These pictures don't show the grid you picked."      // on phones without 3D, beside the pictures of the moving parts
+    other:    "These pictures don't show the grid you picked."      // on phones without 3D, beside the pictures of the moving parts
   },
 
   // ON THE OFFER CARD, under the offer. Customers see the first line only if the second is approved too,
   // because 50 years is true of one window and not of everything Thompson Creek sells.
   card: {
-    once:     "TO BE CONFIRMED: Do it once. Covered for 50 years.",
-    onceNote: "TO BE CONFIRMED: 50-year coverage is for our 7900 double-hung window. Color coating, 15 years."
+    once:     "Do it once. Covered for 50 years.",
+    onceNote: "50-year coverage is for our 7900 double-hung window. Color coating, 15 years."
   },
 
   // THE GIFT AS A PRICE. The two amounts are in js/config.js. {save} is worked out from them.
@@ -264,7 +264,7 @@ export default {
     each:    "a window",
     done:    "a window, installed",      // on the gift card. Corey, December 28, 2026: the gift price includes installation
     note:    "Price for our 7900 double-hung window.",
-    save:    "TO BE CONFIRMED: You save {save}",
+    save:    "You save {save}",
     start:   "Three moves unlock your gift price."      // with the first move, in place of headStart
   },
 
@@ -273,33 +273,33 @@ export default {
   // Customers see it only when all three are approved: a monthly price needs its rate and its payments beside it.
   monthly: {
     each: "or {pay} a month",
-    plan: "TO BE CONFIRMED: {years} years at {apr}% APR. No prepayment penalty.",
-    note: "TO BE CONFIRMED: {pay} a month is for one window: {payments} payments, nothing down, with approved credit. {windows} windows are {all} a month."
+    plan: "{years} years at {apr}% APR. No prepayment penalty.",
+    note: "{pay} a month is for one window: {payments} payments, nothing down, with approved credit. {windows} windows are {all} a month."
   },
 
   // THE TIME LIMIT, from offerDays in js/config.js. "line" stands with the terms, and "claimed" on the thank-you screen.
   limit: {
-    line:    "TO BE CONFIRMED: Good for {days} days after you claim it.",
-    claimed: "TO BE CONFIRMED: Your offer is good for {days} days from today."
+    line:    "Good for {days} days after you claim it.",
+    claimed: "Your offer is good for {days} days from today."
   },
 
   // WHEN WE CALL, in place of callPromise in js/config.js: outside calling hours, and for somebody who picked a time.
   // The page fills in {when}, like "tomorrow after 8 AM", and {time}: morning, afternoon or evening.
   call: {
-    later:  "TO BE CONFIRMED: We'll call you {when}.",
-    picked: "TO BE CONFIRMED: We'll call you in the {time}."
+    later:  "We'll call you {when}.",
+    picked: "We'll call you in the {time}."
   },
 
   // PROOF, beside every button that claims the offer, and on the form. Anything left empty shows nothing.
   // Where each fact comes from is in docs/content-sources.md.
   proof: {
-    reviews: "TO BE CONFIRMED: Over 71,000+ 5-Star Reviews",
+    reviews: "Over 71,000+ 5-Star Reviews",
     rating:  "",      // the average, like "4.8". Only with the name of the site it comes from
     site:    "",      // that site, like "Google"
     points: [
-      "TO BE CONFIRMED: Family owned since 1980",
-      "TO BE CONFIRMED: Made in our own factory",
-      "TO BE CONFIRMED: Our own installers"
+      "Family owned since 1980",
+      "Made in our own factory",
+      "Our own installers"
     ],
     // Up to three reviews, copied word for word. … marks a place where something is left out, never something that would
     // change what the customer meant. A review shows only if text, name and source are all filled in.
@@ -320,22 +320,22 @@ export default {
   trust: {
     heading: "Where should we call you?",      // over the fields
     lines: [
-      "TO BE CONFIRMED: No payment requested",
-      "TO BE CONFIRMED: No obligation"
+      "No payment requested",
+      "No obligation"
     ],
-    address: "TO BE CONFIRMED: 4200 Parliament Place, Suite 600, Lanham, MD 20706"
+    address: "4200 Parliament Place, Suite 600, Lanham, MD 20706"
   },
 
   // UNDER THE FORM AND ON THE THANK-YOU SCREEN. The steps show only when there is a heading for them. Empty steps are left out.
   next: {
-    title: "TO BE CONFIRMED: What happens next",
+    title: "What happens next",
     steps: [
-      "TO BE CONFIRMED: We call you to set a time that suits you.",
-      "TO BE CONFIRMED: We visit, measure your windows and answer your questions.",
-      "TO BE CONFIRMED: You get your price in writing, with no obligation."
+      "We call you to set a time that suits you.",
+      "We visit, measure your windows and answer your questions.",
+      "You get your price in writing, with no obligation."
     ],
-    schedule: "TO BE CONFIRMED: Pick a time instead",      // the link to scheduleUrl in js/config.js
-    more:     "TO BE CONFIRMED: While you wait"            // over the three cards on the thank-you screen
+    schedule: "Pick a time instead",      // the link to scheduleUrl in js/config.js
+    more:     "While you wait"            // over the three cards on the thank-you screen
   },
 
   // THE GREEN BUTTON AFTER EACH KEY: what comes next, for each part of the window, and the way to the gift after the third.
@@ -366,22 +366,22 @@ export default {
 
   // THE GIFT CODE, for somebody who typed the address instead of scanning the card. Shows only when the link has no code in it.
   code: {
-    ask:   "TO BE CONFIRMED: Have a gift code?",
-    label: "TO BE CONFIRMED: The gift code on your card",
-    use:   "TO BE CONFIRMED: Use this code",
-    added: "TO BE CONFIRMED: Gift code added"
+    ask:   "Have a gift code?",
+    label: "The gift code on your card",
+    use:   "Use this code",
+    added: "Gift code added"
   },
 
   // RICK, THE FILM AND THE WARRANTY
   people: {
-    meet:  "TO BE CONFIRMED: Meet us",                   // the button at the top of a phone, during the game. It opens all three
-    back:  "TO BE CONFIRMED: Back to the window",
-    whole: "TO BE CONFIRMED: Hear the whole story"       // after the part of Rick's story that fits the answer
+    meet:  "Meet us",                   // the button at the top of a phone, during the game. It opens all three
+    back:  "Back to the window",
+    whole: "Hear the whole story"       // after the part of Rick's story that fits the answer
   },
 
   // The plain summary at the top of the warranty page. The terms under it are in js/warranty.js and keep their exact words.
   warranty: {
-    head: "TO BE CONFIRMED: The window and our installation, covered for 50 years",
-    text: "TO BE CONFIRMED: If the glass fogs, the frame cracks, a moving part fails, a screen gives out or a pane gets broken by accident, this window is covered. So is the work our installers did. Color coating is covered for 15 years."
+    head: "The window and our installation, covered for 50 years",
+    text: "If the glass fogs, the frame cracks, a moving part fails, a screen gives out or a pane gets broken by accident, this window is covered. So is the work our installers did. Color coating is covered for 15 years."
   }
 };

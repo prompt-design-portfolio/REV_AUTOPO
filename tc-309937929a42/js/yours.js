@@ -45,20 +45,24 @@ export async function createYours({ dock, onOpen, onClose, onGrid, onSkip, onFir
     for (const i of box.querySelectorAll('input')) i.checked = now[i.name] === i.value;
     says.textContent = g && g.style ? g.style.says : ''; document.documentElement.classList.toggle('own-grid', !!g);
     // the offer says what they picked, for whoever wants to change it
-    const mine = g && [g.pattern.name, g.style && g.style.name, message.color && message.color.name].filter(Boolean).join(', ');
-    words.replaceChildren(make('b', '', yours.title), ' ', make('small', '', mine || yours.text)); offer.classList.toggle('made', !!g);
+    const mine = (g || picked) && [g && g.pattern.name, g && g.style && g.style.name, message.color && message.color.name].filter(Boolean).join(', ');
+    words.replaceChildren(make('b', '', yours.title), ' ', make('small', '', mine || yours.text)); offer.classList.toggle('made', !!mine);
   }
+  // the open choices have a step of their own in the history: the phone's Back button closes them, not the page
+  const held = () => !!(history.state && history.state.yours);
+  addEventListener('popstate', () => { if (open && !held()) shut(); else if (!open && held()) history.back(); });      // and a step that is left over goes by itself
   const lay = () => { offer.hidden = !shown || open || (message.skippedGrid && !message.grid); box.hidden = !open; dock.classList.toggle('yours', open); dock.classList.toggle('yours-ask', !offer.hidden && !message.grid); };
 
+  function shut() { open = false; mark(); lay(); onClose(picked || !!message.grid); (offer.hidden ? dock.querySelector('#claim2') : go).focus({ preventScroll: true }); }
   const api = {
     get open() { return open; },
     // is this the time for it? Only between the unlock and the request
     at(yes) { shown = yes; if (open) { open = false; } mark(); lay(); },
-    show() { if (open || !shown) return; open = true; mark(); lay(); onOpen(); title.focus({ preventScroll: true }); },
-    close() { if (!open) return; open = false; mark(); lay(); onClose(picked); (offer.hidden ? dock.querySelector('#claim2') : go).focus({ preventScroll: true }); },
+    show() { if (open || !shown) return; open = true; if (!held()) history.pushState({ yours: 1 }, ''); mark(); lay(); onOpen(); title.focus({ preventScroll: true }); },
+    close() { if (!open) return; shut(); if (held()) history.back(); },
     // something was picked here: a grid, or a color from the row below it
     chose() { if (!picked) { picked = true; onFirst(); } },
-    forget() { picked = open = shown = false; message.setGrid(); last = { pattern: yours.patterns.find(p => p.id !== 'none').id, style: yours.styles[0].id }; mark(); lay(); }
+    forget() { if (open && held()) history.back(); picked = open = shown = false; message.setGrid(); last = { pattern: yours.patterns.find(p => p.id !== 'none').id, style: yours.styles[0].id }; mark(); lay(); }
   };
   if (!colors.length) box.classList.add('plain');
   go.addEventListener('click', () => api.show()); done.addEventListener('click', () => api.close());
