@@ -198,7 +198,7 @@ export function createWhole({ renderer, scene, rig, key, room, manual, shadows, 
     return homes[id] ||= (async () => {
       if (!mats) { const l = await work(leaves()); u.uLeaves.value = l.value; await rest(); u.uRoom.value = await picture('room'); mats = materials(u); shape = windowShape(); await rest(); }
       const f = new Faces(), plan = { windows: [], doors: [], lamps: [] }, garden = { cards: [], r: luck(id.length * 97 + id.charCodeAt(0)) }, built = await work(HOMES[id].make(f, garden, plan)); await rest();
-      const home = { id, view: built.value, group: new Group(), windows: plan.windows, lamps: plan.lamps, state: [] };
+      const home = { id, view: built.value, edge: (await work(outline(f))).value, group: new Group(), windows: plan.windows, lamps: plan.lamps, state: [] };
       const g = new BufferGeometry(); for (const [name, list, n] of [['position', f.at, 3], ['normal', f.way, 3], ['color', f.tone, 3], ['surf', f.surf, 4]]) { g.setAttribute(name, new Float32BufferAttribute(list, n)); await rest(); }
       home.body = new Mesh(g, mats.body); home.body.name = 'house'; home.group.add(home.body);
       const n = plan.windows.length, panes = home.panes = new InstancedMesh(shape, mats.pane, n), own = shape.clone(), m = new Matrix4(), q = new Quaternion(), one = new Vector3(1, 1, 1), r = luck(31); panes.geometry = own; const Each = panes.instanceMatrix.constructor;      // one value for each window or leaf: the bundle has the class but no name for it
@@ -212,6 +212,13 @@ export function createWhole({ renderer, scene, rig, key, room, manual, shadows, 
       if (renderer.extensions.has('KHR_parallel_shader_compile')) { const was = all.visible; all.visible = home.group.visible = true; const ready = renderer.compileAsync(all, rig.cam, scene).catch(() => {}); all.visible = was; home.group.visible = shown === id; await ready; }
       took[id] = { ms: Math.round(built.sum), most: Math.round(built.most), triangles: f.at.length / 9 + n * own.attributes.position.count / 3 + cards.length * 2, cards: cards.length, windows: n }; return (home.ready = true), (homes[id].home = home);
     })().catch(e => { homes[id] = null; throw e; });
+  }
+  // the outline of a house as the camera sees it: the corners farthest out, each way round. Its garden does not count
+  function* outline(f) {
+    const a = -24 * Math.PI / 180, eye = [3 + Math.sin(a) * REACH, 2.6, 1 + Math.cos(a) * REACH], spots = [], out = new Set();
+    for (let i = 0; i < f.at.length / 3; i++) { const kind = f.surf[i * 4 + 2], [x, y, z] = [f.at[i * 3], f.at[i * 3 + 1], f.at[i * 3 + 2]]; if (y < GROUND + .05 || kind === KIND.bark || kind === KIND.leaf) continue; const dx = x - eye[0], dz = z - eye[2], deep = -(dx * Math.sin(a) + dz * Math.cos(a)); spots.push([(dx * Math.cos(a) - dz * Math.sin(a)) / deep, (y - eye[1]) / deep, i]); }
+    yield; for (let k = 0; k < 24; k++) { const c = Math.cos(k * Math.PI / 12), s = Math.sin(k * Math.PI / 12); let most = -1e9, at = 0; for (const [u, v, i] of spots) { const d = u * c + v * s; if (d > most) { most = d; at = i; } } out.add(at); if (k % 6 === 5) yield; }
+    return [...out].map(i => [f.at[i * 3], f.at[i * 3 + 1], f.at[i * 3 + 2]]);
   }
   const get = id => homes[id]?.home;
   function write(h) { const a = h.panes.geometry.attributes; h.state.forEach((s, i) => { a.iWas.setXYZ(i, s.was.r, s.was.g, s.was.b); a.iNow.setXYZ(i, s.now.r, s.now.g, s.now.b); a.iWhen.setXYZW(i, s.at, s.barsAt, s.light, s.id); a.iBarsWas.setXYZ(i, ...s.barsWas); a.iBars.setXYZ(i, ...s.bars); }); for (const k of ['iWas', 'iNow', 'iWhen', 'iBarsWas', 'iBars']) a[k].needsUpdate = true; }
@@ -242,11 +249,11 @@ export function createWhole({ renderer, scene, rig, key, room, manual, shadows, 
     grid(pattern, now, wait = 0) { const next = BARS[pattern] || BARS[''], t = u.uGridRun.value; barsNow = next; every((s, i) => { s.barsWas = t - s.barsAt > SWEEP / 2 ? s.bars : s.barsWas; s.bars = next; s.barsAt = i ? wait + .10 + s.far * SPREAD : 0; if (now) s.barsWas = next; }); u.uGridRun.value = now ? 99 : 0; invalidate(); },
     lights(on, now) { if (!on) u.uLightRun.value = -1; else if (now) u.uLightRun.value = 99; else if (u.uLightRun.value < 0) u.uLightRun.value = 0; },
     // where to stand, and what has to be seen of it
-    shot() { const h = get(shown), v = h.view; return { yaw: -24, pitch: 1.1, margin: .955, reach: REACH, turn: [-16, 28], points: [[v.x0, GROUND - .12, v.z1], [v.x1, GROUND - .12, v.z1], [v.x0, GROUND, -3], [v.x0, 4.4, WALL], [v.x1, 4.4, WALL], [v.x0 + 1.2, v.y1, -3.4], [v.x1 - 1.2, v.y1, -3.4], ...(v.top || [])] }; },
+    shot() { return { yaw: -24, pitch: 1.1, margin: .94, reach: REACH, turn: [-16, 28], points: get(shown).edge }; },
     // the free part of the screen for the house. The price tag hangs into it from above: the house stands beside it or below it, whichever leaves it larger. In the middle, if that costs little
     space(i) {
-      const [w] = rig.size, tag = i.tag; if (!tag || !tag.width) return i; const was = rig.inset, size = o => { rig.inset = { top: 0, right: 0, bottom: 0, left: 0, ...o }; const s = rig.solve(api.shot()); return s.lens; };
-      const list = [{ ...i, top: Math.max(i.top, tag.bottom + 2) }, { ...i, right: Math.max(i.right, w - tag.left + 4) }], [a, b] = list.map(size); rig.inset = was; return a >= b * .86 ? list[0] : list[1];
+      const [w] = rig.size, tag = i.tag; if (!tag || !tag.width || tag.left >= w - i.right || tag.bottom <= i.top) return i; const was = rig.inset, size = o => { rig.inset = { top: 0, right: 0, bottom: 0, left: 0, ...o }; const s = rig.solve(api.shot()); return s.lens; };
+      const list = [{ ...i, top: Math.max(i.top, tag.bottom + 2) }, { ...i, right: Math.max(i.right, w - tag.left + 4) }], [a, b] = list.map(size); rig.inset = was; if (rig.size[1] - list[0].top - i.bottom < 90) return list[1]; return a >= b * .86 ? list[0] : list[1];
     },
     touches(x, y) { const h = get(shown); if (!h) return false; const ray = new Raycaster(), hits = []; ray.setFromCamera({ x: x / rig.size[0] * 2 - 1, y: 1 - y / rig.size[1] * 2 }, rig.cam); h.ray(ray, hits); hits.sort((a, b) => a.distance - b.distance); return !!hits[0] && hits[0].point.y > GROUND + .06; },
     get busy() { return !!wipe || u.uPaintRun.value < 3 || u.uGridRun.value < 3 || (u.uLightRun.value >= 0 && u.uLightRun.value < 3.6); },

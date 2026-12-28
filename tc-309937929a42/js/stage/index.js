@@ -214,7 +214,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function goIn() { if (!out) return false; out = false; rig.setInsets(given); emit('whole', { on: false }); return true; }
   const inFirst = () => { goIn(); return T.v.whole > .15 && !reducedMotion ? IN : 0; };      // how long the camera takes to come close, also when it was on its way
   function goBack() { const lead = inFirst(); T.drop(['whole', 'wall']); rig.release(); if (reducedMotion) { fade(.12, () => { if (active === 'color' && !out) { T.set({ whole: 0, wall: 0 }); rig.to(shots.color(), 0); } }); return; } home(.4, POSE.color(), lead); rig.to(shots.color(), .55 + lead, inward); invalidate(); }
-  async function build(id) { house = id; if (!out) return; await whole.change(id, reducedMotion); if (house !== id || !out) return; win.house.build(id); if (reducedMotion) await fade(.12, () => {}); rig.setInsets(whole.space(given)); rig.to(whole.shot(), reducedMotion ? 0 : 1.05, ease.inOut2); quietFor = 0; invalidate(); }
+  async function build(id) { house = id; if (!out) return; await whole.change(id, reducedMotion); if (house !== id || !out) return; win.house.build(id); if (reducedMotion) await fade(.12, () => {}); rig.setInsets(whole.space(given), reducedMotion); rig.to(whole.shot(), reducedMotion ? 0 : 1.05, ease.inOut2); quietFor = 0; invalidate(); }
 
   /* ---------- the window's parts ---------- */
   const T = new Tracks({

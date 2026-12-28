@@ -90,7 +90,7 @@ show.on('tap', ({ mode, feature }) => { if (mode === 'window' && feature) (featu
 show.on('label', d => labels.take(d));
 show.on('no3d', () => step('no_3d'));
 // See it on a home. The key for the color is theirs without it. The button comes once the window is there, and until then this does nothing
-let home = { lay: space => space, show() {}, light() {}, out: false }, homely = null;
+let home = { lay: space => space, show() {}, light() {}, out: false, room: () => 0 }, homely = null;
 const makeHome = () => homely ||= import('./onhome.js').then(m => { home = m.createHome({ after: scene, back: line((copy.people || {}).back) || 'Keep exploring the window', onChange: nextHouse,
   onSee() { audio.play('whoosh', { gain: .35 }); buzz(12); step('house_seen'); if (longer) longer(6500); show.see(true); }, onBack() { audio.play('tap'); if (longer) longer(); show.see(false); } }) || home; refit(); }).catch(() => {});
 const refit = () => { if (hands.part === 'color' && !form.isOpen && ['game', 'last', 'explore', 'ended', 'done'].includes(phase)) fitScene(); };
@@ -139,7 +139,8 @@ const GIVES = ['less-names', 'less-ways', 'less-proof', 'less-price'], ROOM = 10
 function fitPanel() {
   dockEl.classList.remove(...GIVES, 'rolls'); if (!['game', 'explore', 'done', 'ended'].includes(phase) || !dockEl.offsetHeight) return;
   const beside = wide(), roof = $('top').getBoundingClientRect().bottom, sky = $('banner').hidden ? 0 : $('banner').offsetHeight, price = $('offer');
-  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= ROOM; };
+  const need = home.room($('price').hidden ? 0 : $('price').querySelector('.p-tag').getBoundingClientRect().bottom - roof);      // See it on a home fits below the price tag
+  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= Math.max(ROOM, need); };
   // names that would run into each other go back to their usual size, also when there is room enough
   const across = [...dockEl.querySelectorAll('.dabs span,.tile span')].filter(e => e.offsetParent && e.offsetHeight).map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
   if (across.some((r, i) => i && Math.abs(r.top - across[i - 1].top) < 4 && r.left < across[i - 1].right + 2)) dockEl.classList.add('less-names');
