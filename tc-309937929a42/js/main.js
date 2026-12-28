@@ -143,6 +143,8 @@ function fitScene() {
 let fitting = 0;
 addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(() => { if (!form.isOpen && !(more && more.isOpen) && phase !== 'opening') fitScene(); if (asking) hang(); }); });
 
+new ResizeObserver(() => { if (street && !form.isOpen) fitScene(); }).observe($('price').querySelector('.p-tag'));      // the price tag made itself small: more room for the house
+
 /* ---- the visit ---- */
 // gift -> opening -> ask -> game -> last -> unlocking -> reward -> explore -> done.   ended: the offer is over
 let phase = 'gift', tapped = 0, inView = 0, raised = false, skipOK = false, night = false;

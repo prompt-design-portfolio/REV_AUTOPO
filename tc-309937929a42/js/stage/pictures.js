@@ -2,7 +2,7 @@
 // img/still/set.json says which pictures exist: { w, h, open: how many gift-00 pictures, features: { open: n, ... },
 // paths: { open: [[x, y], ...], ... }, sees: { drafts: { seal: n, ... }, ... }, tags: { drafts: [x, y], ... } }
 // The opening, gift-00 ..., shows spread times as much of the room as the others. A path is the round handle's way over the picture, from waiting to all the way. sees are the parts with a visitor's own
-// trouble or weather on them (drafts-seal-00 ...), and tags say where the words about it point. tools/pictures.mjs makes them.
+// trouble or weather on them (drafts-seal-00 ...), and tags say where the words about it point. homes: where the house is on its picture in img/home/. tools/pictures.mjs makes them.
 import { clamp } from './motion.js';
 import { LABELS, listen, words } from './parts.js';
 import { cures } from '../cures.js';
@@ -20,18 +20,23 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {}, sees: {}, tags: {}, spread: 1 }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [], colour = 'white', story = { id: '', open: false, see: '' };
   const cache = new Map();
   const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = here(name + '.webp'); })); return cache.get(name); };
+  const root = document.documentElement;
   try { set = { ...set, ...(await (await fetch(here('set.json'))).json()) }; } catch { /* the words and the game still work without pictures */ }
   const many = (stem, n) => Promise.all(Array.from({ length: n }, (_, i) => get(`${stem}-${String(i).padStart(2, '0')}`)));
   const room = i => [Math.max(60, frame.clientWidth - i.left - i.right), Math.max(60, frame.clientHeight - i.top - i.bottom)];
   function seat() { const [fw, fh] = room(inset), k = Math.min(fw / set.w, fh / set.h) * .98; return { x: inset.left + (fw - set.w * k) / 2, y: inset.top + (fh - set.h * k) / 2, w: set.w * k, h: set.h * k }; }
   // the closed box stands exactly on img/box.webp, the first picture of the page: 1000 x 1211, drawn at 130% of its place.
   // The rest is where the bow and the ribbon are in both pictures, so the one goes over into the other without a jump
-  function wrapped() { const [fw, fh] = room(home), k = Math.min(1.3 * fw / 1000, 1.3 * fh / 1211), s = k * 1.2017; return { x: home.left + fw / 2 - 30 * k - 298.5 * s, y: home.top + fh / 2 + 70.5 * k - 458 * s, w: 640 * s, h: 821 * s }; }
-  let home = inset, away = 1, leaving = false, film = false;      // film: the opening, whose pictures show more of the room      // where the box was, and how far the picture is on its way from there (0) to the window's own place (1)
+  function wrapped() { const [fw, fh] = room(place0), k = Math.min(1.3 * fw / 1000, 1.3 * fh / 1211), s = k * 1.2017; return { x: place0.left + fw / 2 - 30 * k - 298.5 * s, y: place0.top + fh / 2 + 70.5 * k - 458 * s, w: 640 * s, h: 821 * s }; }
+  let place0 = inset, away = 1, leaving = false, film = false;      // film: the opening, whose pictures show more of the room      // where the box was, and how far the picture is on its way from there (0) to the window's own place (1)
   function box(far = away) { const b = seat(); if (far >= 1) return b; const a = wrapped(), e = far * far * (3 - 2 * far); return Object.fromEntries(Object.keys(b).map(k => [k, a[k] + (b[k] - a[k]) * e])); }
   function draw() {
     const r = Math.min(2, devicePixelRatio || 1), W = frame.clientWidth, H = frame.clientHeight; if (view.width !== Math.round(W * r) || view.height !== Math.round(H * r)) { view.width = Math.round(W * r); view.height = Math.round(H * r); }
-    ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H); const own = box(), k = film ? (set.spread || 1) - 1 : 0, b = { x: own.x - own.w * k / 2, y: own.y - own.h * k / 2, w: own.w * (1 + k), h: own.h * (1 + k) };
+    ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (now?.house || before?.house) {      // a whole house is part of it: these pictures have soft edges already
+      if (before && blend < 1) { ctx.globalAlpha = now.house && before.house ? 1 : 1 - blend; put(before); } if (now) { ctx.globalAlpha = blend; put(now); } ctx.globalAlpha = 1; emit('view'); return;
+    }
+    const own = box(), k = film ? (set.spread || 1) - 1 : 0, b = { x: own.x - own.w * k / 2, y: own.y - own.h * k / 2, w: own.w * (1 + k), h: own.h * (1 + k) };
     if (before && blend < 1) { const o = leaving ? box(0) : b; ctx.globalAlpha = 1 - blend; ctx.drawImage(before, o.x, o.y, o.w, o.h); }
     if (now) { const n = film && !now.src.includes('/gift-') ? own : b; ctx.globalAlpha = blend; ctx.drawImage(now, n.x, n.y, n.w, n.h); } ctx.globalAlpha = 1;
     // the edges of the picture melt into the room, except where they reach the edge of the screen
@@ -39,6 +44,13 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     const melt = (x0, y0, x1, y1, near, far) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, near ? 'transparent' : '#000'); g.addColorStop(film ? .14 : .09, '#000'); g.addColorStop(film ? .86 : .92, '#000'); g.addColorStop(1, far ? 'transparent' : '#000'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
     melt(0, b.y, 0, b.y + b.h, b.y > 1, b.y + b.h < H - 1); melt(b.x, 0, b.x + b.w, 0, b.x > 1, b.x + b.w < W - 1); ctx.globalCompositeOperation = 'source-over';
     labels.forEach(l => emit('label', { ...l, x: b.x + l.u * b.w, y: b.y + l.v * b.h })); emit('view');
+  }
+  let glide = null, stood = null;      // the house goes over to a new place when the free part of the screen changes
+  function put(i) {
+    if (!i.house) { const b = box(); ctx.drawImage(i, b.x, b.y, b.w, b.h); return; } let b = street1(i);
+    if (glide) { const k = clamp((performance.now() - glide.t0) / 450), e = k * k * (3 - 2 * k); b = Object.fromEntries(Object.keys(b).map(n => [n, glide.from[n] + (b[n] - glide.from[n]) * e])); if (k >= 1) glide = null; } stood = b;
+    const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); [[0, '#a3c6e4'], [.34, '#c3d6df'], [.50, '#77896f'], [.62, '#6f8b52'], [1, '#75904f']].forEach(s => g.addColorStop(...s)); ctx.fillStyle = g; ctx.fillRect(0, 0, frame.clientWidth, frame.clientHeight);      // sky and lawn go on past the picture
+    ctx.drawImage(i, b.x, b.y, b.w, b.h);
   }
   const show = img => { if (img) { before = null; now = img; blend = 1; draw(); } };
   function fade(img, ms) {
@@ -57,7 +69,26 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     if (id === colour + bars) missing(false); if (on === true) { made.set(id, bare); return bare; }
     const both = document.createElement('canvas'), pen = both.getContext('2d'); both.width = bare.naturalWidth; both.height = bare.naturalHeight; pen.drawImage(bare, 0, 0); pen.drawImage(on, 0, 0); made.set(id, both); return both;
   }
-  const missing = yes => document.documentElement.classList.toggle('grid-missing', yes);
+  const missing = yes => root.classList.toggle('grid-missing', yes);
+  /* the whole house: one picture for each home, with white windows. Two thin layers say where the frames and the bars are, and those are painted here */
+  let home = 'gray', street = false, shade = '#f2f1ed', later = 0, chosen = false; const houses = () => !!(set.homes && set.homes[home]); root.classList.toggle('homes', !!set.homes);
+  async function whole() {
+    const id = home, tone = shade, pattern = (bars || 'own').split('-')[0], [bare, frames, on] = await Promise.all([get(`../home/${id}`), get(`../home/${id}-frames`), pattern === 'none' ? true : get(`../home/${id}-${pattern}`)]); if (!bare || !frames || !on) return null;
+    const all = document.createElement('canvas'), w = all.width = bare.naturalWidth, h = all.height = bare.naturalHeight, pen = all.getContext('2d'), side = document.createElement('canvas'), ink = side.getContext('2d'); side.width = w; side.height = h; pen.drawImage(bare, 0, 0);
+    const lay = (mask, light, how) => { ink.globalCompositeOperation = 'source-over'; ink.clearRect(0, 0, w, h); ink.drawImage(mask, 0, 0); ink.globalCompositeOperation = 'source-in'; if (light) { ink.drawImage(mask, 0, 0); ink.globalCompositeOperation = 'multiply'; } ink.fillStyle = tone; ink.fillRect(0, 0, w, h); if (light) { ink.globalCompositeOperation = 'destination-in'; ink.drawImage(mask, 0, 0); } pen.globalCompositeOperation = how; pen.drawImage(side, 0, 0); };
+    if (on !== true) lay(on, true, 'source-over'); if (tone !== '#f2f1ed') lay(frames, false, 'multiply');
+    pen.globalCompositeOperation = 'destination-in'; for (const [x, y] of [[w, 0], [0, h]]) { const g = pen.createLinearGradient(0, 0, x, y); g.addColorStop(0, 'transparent'); g.addColorStop(.10, '#000'); g.addColorStop(.90, '#000'); g.addColorStop(1, 'transparent'); pen.fillStyle = g; pen.fillRect(0, 0, w, h); }
+    all.house = set.homes[id]; return all;
+  }
+  // the house itself fills the free part of the screen, beside the price tag or below it. Its garden may go on behind the panel
+  function street1({ house: [x0, y0, x1, y1], width, height }) {
+    const { tag } = inset, fit = i => { const [fw, fh] = room(i), k = Math.min(fw * .97 / ((x1 - x0) * width), fh * .95 / ((y1 - y0) * height)); return { x: i.left + fw / 2 - (x0 + x1) / 2 * width * k, y: i.top + fh / 2 - (y0 + y1) / 2 * height * k, w: width * k, h: height * k }; };
+    if (!tag || !tag.width) return fit(inset); const a = fit({ ...inset, top: Math.max(inset.top, tag.bottom + 2) }), b = fit({ ...inset, right: Math.max(inset.right, frame.clientWidth - tag.left + 4) }); return a.w > b.w ? a : b;
+  }
+  const goOut = yes => { if (street !== yes) { street = yes; emit('whole', { on: yes }); } };
+  // after a moment with the window itself, back to where the whole house can be seen
+  async function stepBack(ms) { clearTimeout(later); if (!houses()) return; const id = run, p = whole(); later = setTimeout(async () => { const img = await p; if (run !== id || hand?.name !== 'color' || !img) return; goOut(true); await fade(img, reducedMotion ? 200 : 700); }, ms); }
+  async function seeHouse(ms) { const id = ++run, img = await whole(); if (run !== id || hand?.name !== 'color') return; if (img) { goOut(true); await fade(img, ms); } }
   let hand = null;      // the part being moved: { name, x, frames }
   const at = (h, x) => h.frames[Math.round(clamp(x) * (h.frames.length - 1))];
   function place() {
@@ -70,15 +101,15 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   // a part of the window as this visitor sees it: with their trouble until it is put right, and with their weather after that
   const seenAs = name => { const cured = cures(story.id, name) && !story.open; return set.sees[story.id]?.[name] && !cured ? story.id + '-' + name : name; };
   const seen = new ResizeObserver(draw); seen.observe(frame);
-  frame.addEventListener('click', () => emit('tap', { mode, feature: null }));
+  frame.addEventListener('click', () => emit('tap', { mode, feature: street ? 'house' : null }));
 
   let skipping = null;
   return {
     kind: 'pictures',
     loadBox: () => get('gift').then(() => {}), loadWindow: () => get('window').then(() => { many('gift', set.open); emit('windowReady'); }),
-    setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (mode === 'gift' || mode === 'none') home = inset; draw(); },
-    async showGift() { mode = 'gift'; home = inset; away = 0; run++; hand = null; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
-    async showWindow() { mode = 'window'; away = 1; run++; hand = null; day.classList.add('on'); show(await get('window')); },
+    setInsets(i) { inset = { top: 0, right: 0, bottom: 0, left: 0, ...i }; if (mode === 'gift' || mode === 'none') place0 = inset; if (street && now?.house && stood && !reducedMotion && blend >= 1) { glide = { from: stood, t0: performance.now() }; const go = () => { draw(); if (glide && now?.house) requestAnimationFrame(go); }; go(); return; } glide = null; draw(); },
+    async showGift() { mode = 'gift'; chosen = false; goOut(false); place0 = inset; away = 0; run++; hand = null; clearLabels(); day.classList.remove('on'); dark.classList.remove('on'); show(await get('gift')); },
+    async showWindow() { mode = 'window'; away = 1; run++; hand = null; goOut(false); day.classList.add('on'); show(await get('window')); },
     async open() {
       if (mode !== 'gift') return; mode = 'opening'; const id = ++run, frames = await Promise.race([many('gift', set.open), wait(2400).then(() => [])]), good = frames.length > 0 && frames.every(Boolean);
       if (reducedMotion || !good) { emit('windowInView'); day.classList.add('on'); emit('cue', { name: 'pop' }); const w = await get('window'); away = 1; leaving = true; await fade(w, reducedMotion ? 400 : 600); leaving = false; mode = 'window'; return; }
@@ -89,9 +120,9 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     },
     skipOpen() { skipping?.(); },
     async hold(name, x = 0) {
-      const id = ++run, h = hand = { name, x, frames: null }; clearLabels();
+      const id = ++run, h = hand = { name, x, frames: null }; clearLabels(); clearTimeout(later); goOut(false);
       if (name === 'color') {
-        const p = await yard(); if (run === id) await fade(p || await get('window'), 300); return;
+        const p = await yard(); if (run === id) await fade(p || await get('window'), 300); if (run === id && chosen) stepBack(500); return;
       }
       const as = seenAs(name), frames = await many(as, set.features[name] || 0); if (run !== id) return; h.ill = as !== name && cures(story.id, name); if (run !== id) return;
       if (!frames.length || !frames.every(Boolean)) { await fade(await get('window'), 250); return; }      // the slider still works without its pictures
@@ -99,15 +130,17 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
       h.frames = frames; place(); show(at(h, h.x));
     },
     // the outside in another color: one picture for each, img/still/color-….webp
-    async paint(shade, name = 'white') { colour = name; if (hand?.name !== 'color') return; const id = ++run, p = await yard(); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
+    async paint(hex, name = 'white') { colour = name; shade = hex; chosen = true; if (hand?.name !== 'color') return; if (street) { emit('cue', { name: 'grid' }); return seeHouse(reducedMotion ? 200 : 600); } const id = ++run, p = await yard(); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); if (run === id) stepBack(650); },
+    // another home, for whoever wants to see their color on it
+    async build(id) { home = id; if (hand?.name === 'color' && houses()) await seeHouse(reducedMotion ? 200 : 600); },
     // the grid they picked: colonial, prairie, french or none, and its style. The pictures from inside keep the window's own grid, and the page says so
-    async grid(pattern = '', style = '') { bars = pattern && pattern !== 'none' ? `${pattern}-${style}` : pattern; if (hand?.name !== 'color') return; const id = ++run, p = await yard(); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 0 : 420); },
+    async grid(pattern = '', style = '') { const was = bars.split('-')[0]; bars = pattern && pattern !== 'none' ? `${pattern}-${style}` : pattern; chosen ||= !!pattern; if (hand?.name !== 'color') return; const other = was !== pattern; if (street && other) { yard(); emit('cue', { name: 'grid' }); return seeHouse(reducedMotion ? 0 : 500); } goOut(false); const id = ++run, p = await yard(); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 0 : 420); if (run === id && other && pattern) stepBack(900); },      // a style can only be seen from close by
     // what is wrong with their window. Told before the first part is up, and again when it has been put right
     async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (cures(id, part)) many(id + '-' + part, set.features[part]); },
     drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); const t = performance.now(); emit('cue', { name: 'rub', part: hand.name, speed: Math.min(6, Math.abs(hand.x - from) * 1000 / Math.max(16, t - (hand.at || 0))) }); hand.at = t; if (hand.x >= .985 && cures(story.id, hand.name)) story.open = false; place(); show(at(hand, hand.x)); },
     path() { if (!hand || !hand.frames || !set.paths[hand.name]) return null; const b = box(); return set.paths[hand.name].map(([u, v]) => ({ x: b.x + u * b.w, y: b.y + v * b.h })); },
-    async rest() { const id = ++run; hand = null; clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },
-    async dim() { run++; hand = null; clearLabels(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },
+    async rest() { const id = ++run; hand = null; goOut(false); clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },
+    async dim() { run++; hand = null; goOut(false); clearLabels(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },
     nudge() {}, pause() {}, resume() { draw(); }, reset() { this.showGift(); },
     on(n, fn) { (listeners[n] ||= []).push(fn); return () => (listeners[n] = listeners[n].filter(x => x !== fn)); },
     stats: () => ({ fps: 0, level: 'pictures', drawCalls: 0, triangles: 0 }), dispose() { run++; seen.disconnect(); frame.remove(); }

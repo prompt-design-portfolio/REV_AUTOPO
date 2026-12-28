@@ -48,7 +48,7 @@ const SURFACE = /* glsl */`
     vec3 b = tone * (.74 + .42 * k) * (.86 + .28 * grain.g); b = mix(b, b * vec3(.62, .60, .66), step(.88, hash(i + 11.0)) * .8); b.g *= .94 + .12 * hash(i + 5.0); b = mix(vec3(dot(b, vec3(.3, .59, .11))), b, .84);
     tone = mix(vec3(.38, .355, .32) * (.88 + .2 * grain.b), b, m) * (.92 + .16 * broad.r);
   } else if (kind == 3) {      // shingles, in courses of tabs that are never quite alike
-    float r0 = p.y / .145, row = floor(r0), f = r0 - row, x = p.x / .23 + hash(vec2(row, 3.0)) * 7.0, tab = floor(x + (hash(vec2(floor(x), row)) - .5) * .5), k = hash(vec2(tab, row)), flat1 = smoothstep(.35, .9, fw.y / .145);
+    float r0 = p.y / .145, row = floor(r0), f = r0 - row, x = p.x / .23 + hash(vec2(row, 3.0)) * 7.0, tab = floor(x + (hash(vec2(floor(x), row)) - .5) * .5), k = hash(vec2(tab, row)), flat1 = smoothstep(.20, .66, fw.y / .145); k = mix(k, .5, flat1 * .8);
     tone *= mix(1.0 - .42 * smoothstep(.16, .0, f) + .10 * smoothstep(.5, 1.0, f), .97, flat1) * (.86 + .26 * k) * (.88 + .24 * grain.r) * (.86 + .28 * broad.g); tone *= mix(vec3(1.02, 1.0, .97), vec3(.97, 1.0, 1.03), hash(vec2(tab, row + 9.0)));
   } else if (kind == 4) {      // louvers
     float f = fract(p.y / .052); tone *= mix(mix(.50, 1.16, smoothstep(.0, .75, f)) * (1.0 - .4 * smoothstep(.86, 1.0, f)), .86, smoothstep(.3, .8, fw.y / .052));
@@ -159,7 +159,7 @@ function makeSky(u) {
 }
 function makeBand() {
   const u = { uX: { value: 0 }, uWide: { value: 60 }, uPower: { value: 0 } }, m = new Mesh(triangle(), new ShaderMaterial({ uniforms: u, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: AdditiveBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: 'uniform float uX; uniform float uWide; uniform float uPower; void main(){ float d = (gl_FragCoord.x - uX) / uWide; float a = (exp(-d * d * 14.0) * .62 + exp(-d * d * 1.8) * .26) * uPower; gl_FragColor = vec4(vec3(1.0, .985, .92) * a, 1.0); }' }));
+    fragmentShader: 'uniform float uX; uniform float uWide; uniform float uPower; void main(){ float d = (gl_FragCoord.x - uX) / uWide; float a = (exp(-d * d * 22.0) * .34 + exp(-d * d * 2.4) * .13) * uPower; gl_FragColor = vec4(vec3(1.0, .985, .92) * a, 1.0); }' }));
   m.frustumCulled = false; m.renderOrder = 90; m.visible = false; return { mesh: m, u };
 }
 
@@ -267,7 +267,7 @@ export function createWhole({ renderer, scene, rig, key, room, manual, shadows, 
       const [w, h] = rig.size, under = still ? Math.max(0, rig.inset.bottom - 96) : 0;
       if (!wipe || !get(wipe.from)) { if (under) { renderer.setScissorTest(true); renderer.setScissor(0, under, w, h - under); } render(); if (under) renderer.setScissorTest(false); keep(); return; }
       const f = rig.free(), e = ease.inOut2(clamp(wipe.t)), x = Math.round(lerp(Math.max(0, f.cx - f.fw / 2) - 70, Math.min(w, f.cx + f.fw / 2) + 70, e)), r = renderer.getPixelRatio();
-      band.mesh.visible = true; band.u.uX.value = x * r; band.u.uWide.value = 95 * r; band.u.uPower.value = smooth(part(wipe.t, 0, .10)) * smooth(part(wipe.t, 1, .88)); renderer.setScissorTest(true);
+      band.mesh.visible = true; band.u.uX.value = x * r; band.u.uWide.value = 80 * r; band.u.uPower.value = smooth(part(wipe.t, 0, .10)) * smooth(part(wipe.t, 1, .88)); renderer.setScissorTest(true);
       for (const [id, a, b] of [[wipe.to, 0, x], [wipe.from, x, w]]) { if (b <= a || a >= w || b <= 0) continue; dress(id); light(get(id)); renderer.setScissor(Math.max(0, a), under, Math.min(w, b) - Math.max(0, a), h - under); render(); keep(); }
       renderer.setScissorTest(false); dress(wipe.to);
     },
