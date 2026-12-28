@@ -167,6 +167,20 @@ nothing was sent.
   sends those requests too, with the reason in `suspect`, because a phone that fills in forms by
   itself can look like one.
 
+## Send this gift to a neighbor
+
+After a request is sent, the thank-you screen offers `Send this gift to a neighbor`. The same words stand under the window once
+the gift is unlocked, except on the smallest phones, where the window needs the room.
+
+- **A tap opens the phone's own list of ways to send**: a message, an email and so on. A computer, or an app without such a
+  list, copies the message and the link instead. If even that is not allowed, the link shows, ready to copy by hand.
+- **The neighbor gets a gift box of their own** with the same offer. They are not asked for a gift code.
+- **The link says nothing about the sender.** It has `ch=ref`, the mailing and the version, and never the code of the card.
+  Your caller reads `A neighbor shared it` in the brief.
+- **Nobody gets anything for sending it**, and no line may promise that. Ask a lawyer before you ever change it.
+- **The words are under `neighbor` in `js/copy.js`.** The message goes out in the sender's name. The button shows on a live page
+  once `button`, `message`, `copied` and `byHand` are approved, and goes away when the offer has ended.
+
 ## Mail drops
 
 When mailings end on different days, give each one a short name and put its last day in `drops`:

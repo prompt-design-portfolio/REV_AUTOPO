@@ -120,7 +120,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 (function(d,w){var r=d.documentElement,KEY='tc-gift2-again',before,clock,g=w.giftEarly={tap:0,ready:false};
  try{if(JSON.parse(localStorage.getItem('tc-gift2')||'{}').opened)r.dataset.screen='window'}catch(e){}
  try{before=sessionStorage.getItem(KEY)}catch(e){}
- g.again=!!before;if(!/[?&]c=[\w.-]/.test(location.search))r.classList.add('nocode');
+ g.again=!!before;if(!/[?&](c=[\w.-]|ch=ref\b)/.test(location.search))r.classList.add('nocode');
  function say(){r.classList.remove('tapped');r.classList.add('lost')}
  function wait(){clock=clock||setTimeout(function(){if(!g.whole)say()},8000)}   /* still on its way? say so, but leave it running */
  function tap(){g.tap=performance.now();r.classList.add('tapped')}
@@ -160,6 +160,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
 <link rel="modulepreload" href="js/lead.js">
 <link rel="modulepreload" href="js/call.js">
 <link rel="modulepreload" href="js/giftcode.js">
+<link rel="modulepreload" href="js/neighbor.js">
 <link rel="modulepreload" href="js/show.js">
 <link rel="modulepreload" href="js/audio.js">
 </head>
@@ -228,6 +229,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
  <button class="link" id="back" type="button"><span></span></button>
  <button class="go" id="claim2" type="button">Claim my gift</button>
  <button class="link" id="shortcut" type="button"><span>Get my free estimate</span></button>
+ <div id="pass" hidden></div>
 </section>
 </main>
 </div>
@@ -292,6 +294,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <p class="small" id="th-limit" hidden></p>
   <div class="next-steps" id="th-next" hidden></div>
   <p class="call" id="th-call" hidden></p>
+  <div class="pass" id="th-pass" hidden></div>
   <div id="th-more" hidden><h3></h3><div class="cards rich"></div></div>
   <button class="go" id="th-back" type="button"></button>
  </section>

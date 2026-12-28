@@ -16,6 +16,7 @@ import { createPrice } from './price.js';
 import { createUnlock } from './unlock.js';
 import { createForm } from './form.js';
 import { createGiftCode } from './giftcode.js';
+import { createNeighbor } from './neighbor.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -80,6 +81,7 @@ const form = createForm({
   onExtra(card) { form.close(card.dataset.more ? { more: 1 } : null); card.click(); }
 });
 createGiftCode({ have: $('have'), box: $('gift-code'), announce(text) { announce(text); step('code_added'); } });
+createNeighbor({ card: $('th-pass'), again: $('pass'), announce });
 const moved = new Set();      // every part that was moved all the way on this visit, also after the third key
 
 show.on('cue', ({ name, ...how }) => { audio.play(name, how); if (name === 'lock_snap' || name === 'seat') buzz(12); });

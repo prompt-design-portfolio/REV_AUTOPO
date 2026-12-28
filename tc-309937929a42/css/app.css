@@ -155,7 +155,7 @@
 #dock{grid-template-columns:minmax(0,1fr);position:absolute;z-index:15;left:0;right:0;bottom:0;padding:0 calc(var(--sr) + 12px) calc(var(--sb) + 4px) calc(var(--sl) + 12px);display:grid;justify-items:center;pointer-events:none;--rise:28px}
 #dock>*{pointer-events:auto;position:relative}
 .surface{position:absolute!important;inset:28px 0 0;border-radius:20px 20px 0 0;background:linear-gradient(180deg,rgba(4,62,124,.93),rgba(0,40,88,.95) 46%,rgba(0,29,66,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 -10px 34px rgba(0,22,54,.26)}
-.surface,.rail,.tag,.say,.talk,.cards,.tiles,.control,#claim2,#shortcut{transition:opacity .3s,transform .3s var(--ease)}
+.surface,.rail,.tag,.say,.talk,.cards,.tiles,.control,#claim2,#shortcut,#pass{transition:opacity .3s,transform .3s var(--ease)}
 
 /* which parts show, by phase */
 #dock:is([data-phase=off],[data-phase=reward])>*,#dock:is([data-phase=link],[data-phase=ask])>*:not(#shortcut){opacity:0;transform:translateY(var(--rise));pointer-events:none;visibility:hidden}
@@ -385,6 +385,14 @@ html:not(.live) .house,.pictures .house{display:none!important}      /* the wall
 #thanks{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:24px calc(var(--sr) + 16px) calc(var(--sb) + 20px) calc(var(--sl) + 16px)}
 #thanks[hidden]{display:none}#thanks>*{flex:none}
 #th-title{font:700 22px/1.3 var(--head);color:var(--navy);text-align:center;text-wrap:balance}#th-title:focus{outline:none}
+/* a gift for a neighbor */
+.pass{margin-top:22px;padding:18px 16px 14px;border-radius:12px;background:#fff;box-shadow:inset 0 3px 0 var(--green),0 0 0 1px #d3dce8,0 6px 16px rgba(0,33,73,.08);text-align:center}
+.pass h3{font:700 17px/1.3 var(--head);color:var(--navy);text-wrap:balance}.pass p{margin-top:6px;font-size:15px;line-height:1.45;text-wrap:balance}.pass .small{margin-top:10px}
+.pass-on{width:100%;min-height:50px;margin-top:14px;padding:8px 16px;border-radius:12px;color:var(--navy);background:linear-gradient(180deg,#fff,#eef3f8);font:700 16px/1.2 var(--head);box-shadow:inset 0 0 0 2px var(--navy),0 3px 0 #9fb2c9}
+.pass-on:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--navy),0 1px 0 #9fb2c9}
+.pass-say{font-weight:600}.by-hand{display:block;width:100%;height:44px;margin-top:8px;padding:0 10px;border:0;border-radius:8px;background:#e8edf4;color:var(--navy);font:400 16px/1 var(--body)}
+#pass{display:none;text-align:center;color:#fff}#dock:is([data-phase=explore],[data-phase=done]):not(.talking):not(.meeting)>#pass:not([hidden]){display:block}#pass .pass-say{padding:0 0 6px;font-size:15px}
+@media (max-height:619px) and (max-width:639px){#dock[data-phase]:not(.talking)>#pass:not([hidden]){display:none}}      /* the smallest phones keep the room for the window. It is on the thank-you screen */
 #th-more{margin-top:20px;padding-top:16px;border-top:1px solid #d3dce8}
 .rich{max-width:none}.rich button{box-shadow:inset 0 0 0 1px #c3cfde,0 3px 0 #9fb2c9}
 #th-back{flex:none;margin-top:24px}

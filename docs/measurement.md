@@ -97,7 +97,7 @@ Each is counted once in a visit, however often it happens. `Start over` begins a
 | `form_error` | The form asked them to correct their name or number |
 | `send_failed` | They sent the form, but nothing came back. **Look into it the same day** |
 | `call_tapped`, `schedule_tapped` | They tapped the phone number, or the link to pick a time |
-| `share_tapped` | They passed it on to a neighbor. Nothing counts this yet: it comes with Stage 7 |
+| `share_tapped` | They tapped `Send this gift to a neighbor`. Whether it was really sent is not known. Visits and requests that come from it have `ch=ref` |
 | `code_added` | They typed in a gift code. From here on their counts carry it |
 | `no_3d` | Their phone could not show live 3D, so they got pictures |
 | `color_picked` | They gave the outside of the window a color |
