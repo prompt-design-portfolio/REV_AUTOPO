@@ -54,6 +54,10 @@ test('the live window', async t => {
     assert.deepEqual(size, { summer: [1024, 640], winter: [1024, 640], street: [1024, 640], room: [1024, 512] });
     const dir = new URL(`../${FOLDER}/img/view/`, import.meta.url), total = fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(new URL(f, dir)).size, 0); assert.ok(total < 110000, `${total} bytes`); await page.close();
   });
+  await t.test('on the pictures, the words about a trouble point at the window', () => {
+    const { tags } = JSON.parse(fs.readFileSync(new URL(`../${FOLDER}/img/still/set.json`, import.meta.url), 'utf8')); assert.deepEqual(Object.keys(tags).sort(), ['clean', 'drafts', 'fogged', 'noise']);
+    for (const [id, [x, y]] of Object.entries(tags)) assert.ok(x > .1 && x < .9 && y > .1 && y < .9, `${id} at ${x}, ${y}`);
+  });
   await t.test('a part is heard while it moves and silent once it is still', async () => {
     const page = await browser.newPage(); await page.route('**/bare.html', r => r.fulfill({ contentType: 'text/html', body: '' })); await page.goto(ADDRESS + 'bare.html');
     const [moving, still] = await page.evaluate(async folder => {

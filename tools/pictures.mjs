@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADDRESS, FOLDER, load, finish } from '../tests/site.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const { default: copy } = await load('js/copy.js'), W = 390, H = 500, WIDE = 600, only = process.argv.slice(2);
+const { default: copy } = await load('js/copy.js'), { cures } = await load('js/cures.js'), W = 390, H = 500, WIDE = 600, only = process.argv.slice(2);
 const folder = fileURLToPath(new URL(`../${FOLDER}/img/still/`, import.meta.url)), raw = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
 
 // Each is taken 1.25 seconds after its part arrives, once the light that then passes over the glass is gone.
@@ -40,7 +40,7 @@ async function make(list) {
       const s = window.stage; s.setInsets(yard ? { left: 26, right: 26, top: 34, bottom: 34 } : {}, true); s._.cutout(!yard); s.showWindow(); await s.trouble(id, false, id && 'x'); await new Promise(r => setTimeout(r, 500));
       if (part) s.hold(part, 0); await new Promise(r => setTimeout(r, 60)); go(.03, 80); window.tags = {}; go(.03, 1);
     }, { part, id, yard });
-    if (id && await page.evaluate(() => !!tags.trouble)) set.tags[id] = (await page.evaluate(() => tags.trouble)).map(v => +v.toFixed(3));
+    if (id && cures(id, part) && await page.evaluate(() => !!tags.trouble)) set.tags[id] = (await page.evaluate(() => tags.trouble)).map(v => +v.toFixed(3));
     if (!part) await shot(name);
     else if (yard) for (const c of copy.color.list) { await page.evaluate(shade => { stage.paint(shade); go(.03, 60); }, c.shade); await shot(`color-${c.id}`); }
     else {
