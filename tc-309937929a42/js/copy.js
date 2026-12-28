@@ -136,6 +136,19 @@ export default {
     note: "TO BE CONFIRMED: {pay} a month is for one window: {payments} payments, nothing down, with approved credit. {windows} windows are {all} a month."
   },
 
+  // THE TIME LIMIT, from offerDays in js/config.js. "line" stands with the terms, and "claimed" on the thank-you screen.
+  limit: {
+    line:    "TO BE CONFIRMED: Good for {days} days after you claim it.",
+    claimed: "TO BE CONFIRMED: Your offer is good for {days} days from today."
+  },
+
+  // WHEN WE CALL, in place of callPromise in js/config.js: outside calling hours, and for somebody who picked a time.
+  // The page fills in {when}, like "tomorrow after 8 AM", and {time}: morning, afternoon or evening.
+  call: {
+    later:  "TO BE CONFIRMED: We'll call you {when}.",
+    picked: "TO BE CONFIRMED: We'll call you in the {time}."
+  },
+
   // PROOF, beside every button that claims the offer, and on the form. Anything left empty shows nothing.
   // Where each fact comes from is in docs/content-sources.md.
   proof: {

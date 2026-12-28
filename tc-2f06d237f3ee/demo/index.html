@@ -188,7 +188,7 @@ body.won #cta{background:var(--green);border-color:var(--green)}
   <img src="img/logo-v.png" alt="Thompson Creek Window Company"><br>
   <span class="lab">Gift unlocked</span>
   <h2 id="rw"><small>Regular price <s>$2,800</s></small> <em>$1,400</em> a window</h2>
-  <p>Price for our 7900 double-hung window. Minimum of four windows. The expiry date goes here.</p>
+  <p>Price for our 7900 double-hung window. Minimum of four windows. Good for 30 days after you claim it.</p>
   <div class="cut"></div>
   <button class="btn" id="claim">Claim my gift</button>
   <button class="later" id="later">Keep exploring the window</button>
@@ -387,7 +387,7 @@ function paintQuest(){const n=Math.min(3,tried.size),q=$('#quest');document.quer
  document.querySelectorAll('#chips button[data-f]').forEach(b=>b.classList.toggle('done',tried.has(b.dataset.f)));q.classList.toggle('won',unlocked);
  $('#qtext').textContent=unlocked?'Gift unlocked: $1,400 a window':n===0?'Try 3 features to unlock your gift':n===2?'One more to unlock your gift':(3-n)+' more to unlock your gift';
  $('#cta').textContent=unlocked?'Claim my gift':'See it in your home';document.body.classList.toggle('won',unlocked);
- $('#otitle').textContent=unlocked?'Your gift: $1,400 a window':'Your gift is still locked';$('#otext').textContent=unlocked?'Regular price $2,800. Minimum of four windows. The expiry date goes here.':'Try 3 features on the window to unlock it.';hint()}
+ $('#otitle').textContent=unlocked?'Your gift: $1,400 a window':'Your gift is still locked';$('#otext').textContent=unlocked?'Regular price $2,800. Minimum of four windows. Good for 30 days after you claim it.':'Try 3 features on the window to unlock it.';hint()}
 function credit(name){if(unlocked||state!=='demo'||tried.has(name))return;tried.add(name);const n=tried.size;paintQuest();
  if(n<=3){const to=$('#toast');to.textContent=n<3?'Key '+n+' of 3':'All 3 keys';to.classList.remove('go');void to.offsetWidth;to.classList.add('go');sfx.key(n);buzz(18)}
  if(n>=3)setTimeout(unlock,900)}

@@ -42,7 +42,7 @@ export const PHONES = {
 };
 
 // the five that turn the form on. The address goes nowhere: every test catches what is sent
-export const LIVE = { leadEndpoint: 'https://leads.example/new', consentText: 'Consent words for the test.', offerTerms: 'Terms for the test.', offerExpires: '2090-01-31', privacyUrl: 'https://example.com/privacy', price: {} };      // the offer in words: the price has its own tests
+export const LIVE = { leadEndpoint: 'https://leads.example/new', consentText: 'Consent words for the test.', offerTerms: 'Terms for the test.', offerExpires: '2090-01-31', privacyUrl: 'https://example.com/privacy', price: {}, offerDays: 0, callPromise: '', callHours: null };      // the offer in words: the price has its own tests
 
 // Opens the page. settings: changes to config.js. copy: changes to copy.js.
 // words: 'approved' takes the "TO BE CONFIRMED" marker off every line, 'marked' puts it on every line,

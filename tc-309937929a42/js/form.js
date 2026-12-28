@@ -5,10 +5,14 @@ import { message } from './message.js';
 import { proof, reviewsFor, ticks } from './proof.js';
 import { step, took, visit } from './events.js';
 import { lead } from './lead.js';
+import { whenWeCall } from './call.js';
 
 // no area code starts with 0 or 1, so a 1 in front is always the country's
 const digits = text => text.replace(/\D/g, '').replace(/^1/, '');
 const complete = text => /^[2-9]\d{9}$/.test(digits(text));
+
+// a small Google script (docs/email-receiver) can take only plain text from a browser, and its yes is in the words, not in the status
+const google = /^https:\/\/script\.google\.com\//.test(settings.leadEndpoint);
 
 const SOONEST = 5000;      // milliseconds from arriving to sending. A robot is faster, and a person hardly ever
 
@@ -52,7 +56,8 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
     ol.append(...steps.map(s => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = s; li.append(t); return li; })); return [h, ol];
   };
   put('f-next', ...nextSteps()); put('th-next', ...nextSteps());
-  fill('f-promise', settings.callPromise); fill('th-promise', settings.callPromise);
+  // when somebody calls depends on the hour, and on the time they picked
+  const promised = () => whenWeCall({ ...settings.call, time }), sayWhen = () => fill('f-promise', promised()); sayWhen();
   for (const k of ['name', 'phone']) if (settings.labels[k]) $('l-' + k).textContent = settings.labels[k];
   if (settings.labels.time) $('t-label').textContent = settings.labels.time;
 
@@ -73,6 +78,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
     const b = e.target.closest('button'); if (!b || sending) return;
     time = b.getAttribute('aria-pressed') === 'true' ? '' : b.textContent;
     for (const x of times.children) x.setAttribute('aria-pressed', x.textContent === time);
+    sayWhen();
   });
 
   form.addEventListener('submit', async e => {
@@ -81,7 +87,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
     const a = checkName(), b = checkPhone();
     if (!a || !b) { (a ? phone : name).focus(); return; }
     $('e-form').textContent = ''; $('f-call').hidden = !settings.phone;
-    if (!settings.live) { clear(); thank('preview'); return; }
+    const told = promised(); if (!settings.live) { clear(); thank('preview', told); return; }
     // reasons to think of a robot. They go along with the request: a phone that fills in forms by itself can set them off too
     // Somebody who comes back to a form that is already filled in may be quick
     const suspect = [$('f-extra').value && 'hidden field', (performance.now() < SOONEST || (blank && performance.now() - opened < 1500)) && 'too fast'].filter(Boolean), now = new Date();
@@ -92,18 +98,18 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
     let ok = false;
     try {
       const answer = await fetch(settings.leadEndpoint, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: stop.signal,
+        method: 'POST', headers: { 'Content-Type': google ? 'text/plain;charset=utf-8' : 'application/json' }, signal: stop.signal,
         body: JSON.stringify(lead({
           now,
           typed: { name: name.value.trim(), phone: digits(phone.value), bestTime: time, suspect },
-          seen: { ...told(), tried: tried(), promises: message.seen, visit, seconds: Math.round(performance.now() / 1000), rick: took('rick_played') || took('rick_whole'), whole: took('rick_whole'), rickEnd: took('rick_finished'), film: took('install_opened'), warranty: took('warranty_opened') },
-          link: { code, channel, drop, variant }, shown: { version: settings.version, consent: settings.consent, offer: offer(ended), terms: terms(), month: byMonth(), opener: opener() }
+          seen: { ...said(), tried: tried(), promises: message.seen, visit, seconds: Math.round(performance.now() / 1000), rick: took('rick_played') || took('rick_whole'), whole: took('rick_whole'), rickEnd: took('rick_finished'), film: took('install_opened'), warranty: took('warranty_opened') },
+          link: { code, channel, drop, variant }, shown: { version: settings.version, consent: settings.consent, offer: offer(ended), terms: terms(), month: byMonth(), promise: told, days: ended ? 0 : settings.days, opener: opener() }
         }))
       });
-      ok = answer.ok;
+      ok = answer.ok && (!google || (await answer.json()).ok === true);
     } catch { ok = false; }
     clearTimeout(timer); busy(false); send.textContent = sendWords; send.removeAttribute('aria-busy');
-    if (ok) { step('form_sent'); clear(); thank('sent'); buzz(40); return; }
+    if (ok) { step('form_sent'); clear(); thank('sent', told); buzz(40); return; }
     $('e-form').textContent = "We couldn't confirm your request went through. Please try again.";
     if (settings.phone) { const s = document.createElement('span'); s.append(callLine()); $('e-form').append(s); $('f-call').hidden = true; }
     if (isOpen) send.focus({ preventScroll: true });
@@ -115,12 +121,12 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
 
   // their answer on the gift tag, in the words that were on it, and what the caller could say first
   const answers = copy.answers || {}, mine = () => answers[message.answer] || {};
-  const told = () => ({ concern: message.answer, concernLabel: line(mine().label) }), opener = () => line(mine().opener);
+  const said = () => ({ concern: message.answer, concernLabel: line(mine().label) }), opener = () => line(mine().opener);
 
   /* the request is in: the form makes way for what happens next, in the same place */
-  function thank(how) {
+  function thank(how, told) {
     const words = how === 'sent' ? "Thank you. We'll call you to set up your free estimate." : 'This is a preview. Nothing was sent.';
-    over = true; quiet = performance.now() + 600; form.hidden = true; $('thanks').hidden = false; $('thanks').scrollTop = 0; $('th-title').textContent = words;
+    over = true; quiet = performance.now() + 600; form.hidden = true; $('thanks').hidden = false; $('thanks').scrollTop = 0; $('th-title').textContent = words; fill('th-promise', told); fill('th-limit', ended ? '' : settings.claimed);
     sheet.classList.remove('typing'); sheet.setAttribute('aria-label', 'Thank you'); $('th-back').textContent = extras.back;
     if (settings.phone) { const c = $('th-call'); c.hidden = false; c.replaceChildren(callLine()); }
     const list = extras.list(), title = line(next.more); $('th-more').hidden = !list.length; $('th-more').querySelector('h3').textContent = title; $('th-more').querySelector('h3').hidden = !title;
@@ -134,7 +140,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
   function clear() {
     form.reset(); time = ''; closedKeyboard = false;
     for (const x of times.children) x.setAttribute('aria-pressed', 'false');
-    wrong(name, 'e-name', ''); wrong(phone, 'e-phone', ''); $('e-form').textContent = ''; $('f-call').hidden = !settings.phone;
+    wrong(name, 'e-name', ''); wrong(phone, 'e-phone', ''); $('e-form').textContent = ''; $('f-call').hidden = !settings.phone; sayWhen();
   }
 
   /* keep the form inside what the keyboard leaves free */
@@ -170,7 +176,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
   function open() {          // everything up to focus() must stay inside the tap
     if (isOpen) return;
     if (!ended && isOver()) expire();
-    isOpen = true; mark++; tap = last; opened = performance.now(); blank = !name.value && !phone.value; over = false; form.hidden = false; $('thanks').hidden = true; sheet.setAttribute('aria-label', 'Get my free estimate');
+    isOpen = true; mark++; tap = last; opened = performance.now(); blank = !name.value && !phone.value; over = false; form.hidden = false; $('thanks').hidden = true; sheet.setAttribute('aria-label', 'Get my free estimate'); sayWhen();
     sheet.classList.remove('leaving'); sheet.hidden = false; form.scrollTop = 0; put('f-proof', proof(), ...reviewsFor(message.answer));
     (name.value.trim() && !complete(phone.value) ? phone : name).focus({ preventScroll: true });
     fit(); hold(); step('form_opened'); onOpen();

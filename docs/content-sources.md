@@ -11,6 +11,8 @@ One row for each fact about the company that the page can show. Everything marke
 | Beside each button | Made in our own factory | "Maryland-manufactured replacement windows & doors, installed by our own experts" | [Home](https://www.thompsoncreek.com/) | To be confirmed |
 | Beside each button | Our own installers | The same sentence | [Home](https://www.thompsoncreek.com/) | To be confirmed |
 | Offer card, form | Minimum of four windows. | Given by Corey on December 28, 2026 | Corey | Confirmed |
+| Offer card, form, thank-you screen, postcard | Good for 30 days after you claim it. Your offer is good for 30 days from today. | Corey, December 28, 2026: a 30-day limit and no hard dates. **That the 30 days begin when somebody claims it, and the wording, are ours to confirm** | Corey | Length confirmed, wording to confirm |
+| Form, thank-you screen | We'll call you within 10 minutes. | Given by Corey on December 28, 2026. Shown only during the hours in `callHours`: weekdays 8 to 7, Saturday 8 to 5, Sunday 9 to 5. Those are on the website's contact page, and Google showed the same closing time on a Monday | Corey | Confirmed. Hours to check |
 | Window tag, offer card, form | Regular price $2,800, gift price $1,400 a window, for our 7900 double-hung window | Given by Corey on December 28, 2026 | Corey | Confirmed |
 | Offer card, small tags, form | or $15.90 a month. 15 years at 10.99% APR. No prepayment penalty. 180 payments, nothing down, with approved credit. Four windows are $63.61 a month. | 15 years, 10.99 interest and no prepayment penalties: Corey, December 28, 2026. The payments are worked out from that. **To confirm: that 10.99 is the APR, that nothing is paid down, and "with approved credit"** | Corey | To be confirmed |
 | Offer card | Do it once. Covered for 50 years. | "50-year No-Hassle Warranty on both the product and the installation". Shown only together with the line that says for which window | [Double-hung windows](https://www.thompsoncreek.com/windows/double-hung-windows/), Warranty Quick Reference | To be confirmed |
@@ -18,7 +20,7 @@ One row for each fact about the company that the page can show. Everything marke
 | Warranty page, top | The plain summary | Warranty Quick Reference (`js/warranty.js`). The terms under it keep their exact words | Company document | To be confirmed |
 | First screen, form | MHIC # 125294 | "MHIC # 125294" | [Home](https://www.thompsoncreek.com/) | To be confirmed. Other states mailed need their own numbers |
 | Form | 4200 Parliament Place, Suite 600, Lanham, MD 20706 | The same | [Home](https://www.thompsoncreek.com/) | To be confirmed |
-| Form | (301) 450-6862 | The same. Use it only until there is a tracked number for this mailing | [Home](https://www.thompsoncreek.com/) | To be confirmed |
+| Form | (240) 981-5701 | The number on the Google listing of the Lanham office, read on December 28, 2026, as Corey asked. The website shows other numbers | Google listing | Confirmed |
 | Form | Link to the privacy policy | The page itself | [Privacy policy](https://www.thompsoncreek.com/privacy-policy-for-thompson-creek-window-company/) | To be confirmed |
 | Form | No obligation | "free, no-obligation price estimate" | [Home](https://www.thompsoncreek.com/) | To be confirmed |
 | Form, thank-you screen | We call you to set a time that suits you. We visit, measure your windows and answer your questions. You get your price in writing, with no obligation. | The no-obligation estimate is on the home page. **The order of the steps and "in writing" need a yes from the sales team** | [Home](https://www.thompsoncreek.com/) | To be confirmed |
@@ -32,6 +34,5 @@ One row for each fact about the company that the page can show. Everything marke
 
 ## Still empty
 
-- **Customer reviews.** Copy two or three window reviews word for word from [the reviews page](https://www.thompsoncreek.com/about-us/reviews/) into `quotes` in `js/copy.js`, with the first name, last initial and town as shown there, and the source. Never shorten one in a way that changes what it says.
-- **Average rating and the site it comes from.** The website names neither.
-- **The last day of the offer.** `offerExpires` in `js/config.js`, and one date for each mailing in `drops`.
+- **Customer reviews.** Corey wants the ones on the Google listing. Google shows them only to people who are signed in, so somebody has to copy them. Until then, or from there: copy two or three window reviews word for word from [the reviews page](https://www.thompsoncreek.com/about-us/reviews/) into `quotes` in `js/copy.js`, with the first name, last initial and town as shown there, and the source. Never shorten one in a way that changes what it says.
+- **Average rating and the site it comes from.** The website names neither. The Google listing of the Lanham office said 4.5 on December 28, 2026.

@@ -21,8 +21,8 @@ test('what is sent', { concurrency: 4 }, async t => {
       const a = copy.answers.fogged, offer = 'Half price per window. Offer ends January 31, 2090.';
       assert.deepEqual({ ...rest, offer: rest.offer.replace(/\s/g, ' '), brief: rest.brief.map(b => b.replace(/\s/g, ' ')) }, {
         name: 'Test Person', phone: '4105550123', bestTime: 'Evening', code: 'TEST', concern: 'fogged', featuresTried: ['glass'], promisesSeen: ['peace'], rickPlayed: true, rickFinished: false, installOpened: false, warrantyOpened: true,
-        channel: 'mail', variant: 'a', drop: 'spring1', pageVersion: '2.3', consentText: LIVE.consentText, offer, offerTerms: LIVE.offerTerms, suspect: [],
-        brief: ["Would fix first: fogged or damaged glass. Tried on the window: Glass. Looked at Rick's story and the warranty.", 'Call: evening. From: Postcard, mailing spring1, card TEST.', `Offer: ${offer} ${LIVE.offerTerms}`, `Open with: "${plain(a.opener)}"`]
+        channel: 'mail', variant: 'a', drop: 'spring1', pageVersion: '2.4', consentText: LIVE.consentText, offer, offerTerms: LIVE.offerTerms, honorThrough: '', callPromise: "We'll call you in the evening.", suspect: [],
+        brief: ["Would fix first: fogged or damaged glass. Tried on the window: Glass. Looked at Rick's story and the warranty.", 'Call: evening. From: Postcard, mailing spring1, card TEST. They were told: "We\'ll call you in the evening."', `Offer: ${offer} ${LIVE.offerTerms}`, `Open with: "${plain(a.opener)}"`]
       }); assert.deepEqual(trouble, []); await close();
     }),
     run('straight to the form, without an answer', t, async () => {
@@ -33,8 +33,9 @@ test('what is sent', { concurrency: 4 }, async t => {
       const { page, close } = await visit({ ...all, link }); await page.waitForFunction(() => window.giftEarly.ready); assert.equal(await page.evaluate(async () => (await import('./js/state.js')).channel), channel); await close();
     })),
     run('a robot is let through, with a note about it, and never before five seconds', t, async () => {
-      const { page, sent, close } = await visit(all); const early = Date.now(); await page.waitForFunction(() => window.giftEarly.ready); await page.click('#open'); await page.waitForSelector('#shortcut:visible'); await page.click('#shortcut');
-      await page.$eval('#f-extra', el => { el.value = 'spam'; }); await send(page); await thanked(page); assert.ok(Date.now() - early > 4500); assert.deepEqual(sent[0].suspect, ['hidden field', 'too fast']); await close();
+      const { page, sent, close } = await visit(all); const early = Date.now(); await page.waitForFunction(() => window.giftEarly.ready); await page.click('#open'); await page.waitForSelector('#shortcut:visible');
+      // as fast as a robot, however busy the computer is
+      await page.evaluate(() => { const $ = s => document.querySelector(s); $('#shortcut').click(); $('#f-extra').value = 'spam'; $('#f-name').value = 'Test Person'; $('#f-phone').value = '4105550123'; $('#form').requestSubmit(); }); await thanked(page); assert.ok(Date.now() - early > 4500); assert.deepEqual(sent[0].suspect, ['hidden field', 'too fast']); await close();
     }),
     run('nobody comes across the hidden field', t, async () => {
       const { page, close } = await visit(all); await openBox(page); await page.click('#shortcut'); await page.waitForTimeout(400);

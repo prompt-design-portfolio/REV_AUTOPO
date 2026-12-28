@@ -13,7 +13,7 @@ const DATA_FILE = /\.(csv|tsv|xlsx?|ods|numbers|db|sqlite3?|mbox|eml|pem|key|p12
 const SAMPLE = /^tools\/[^/]+\/sample\/sample-[^/]+\.csv$/;
 
 // what may appear: the company's own published numbers and addresses, reserved test numbers and example addresses
-const FINE_PHONE = /^(?:301450\d{4}|8665727335)$|^\d{3}5550[01]\d\d$/;
+const FINE_PHONE = /^(?:301450\d{4}|2409815701|8665727335)$|^\d{3}5550[01]\d\d$/;
 const FINE_MAIL = /@(?:example\.(?:com|org|net)|.*\.example|anthropic\.com|.*\.invalid)$/i;
 const RULES = [
   ['a phone number', /(?<![\d.\-/#a-z])(?:\+?1[ .-]?)?\(?([2-9]\d{2})\)?[ .-]([2-9]\d{2})[ .-](\d{4})(?![\d\-.])/gi, m => !FINE_PHONE.test(m[1] + m[2] + m[3])],
