@@ -408,9 +408,19 @@ function formOpened() {
   if (night) show.setInsets(windowSpace());         // beside the form again, on a wide screen
   if (phase === 'reward') cardToForm(); else if (['opening', 'ask', 'game', 'last', 'unlocking'].includes(phase)) { closeReward(); settle(); }
   app.inert = true; app.classList.add('back');
-  const mine = tapped; setTimeout(() => { if (form.isOpen && mine === tapped) show.pause(); }, 350);
+  if (!stayLit()) pauseSoon(350);
+}
+// beside the form there is room for the window: it stays lit, in the color they picked, and rests once it stands
+let lit = false;
+const pauseSoon = ms => { const mine = tapped; setTimeout(() => { if (form.isOpen && mine === tapped) show.pause(); }, ms); };
+function stayLit() {
+  if (innerWidth <= 1000 || !wide()) return false;
+  show.resume(); daylight(); show.setInsets(windowSpace()); pauseSoon(3200);
+  if (message.color && message.color !== WHITE) setTimeout(() => { if (form.isOpen) { lit = true; show.hold('color'); } }, 450);      // after the panel behind the form has taken its place
+  return true;
 }
 function backToWindow() {
+  if (lit) { lit = false; if (hands.part) show.hold(hands.part); else show.rest(); }
   folded(); app.inert = false; app.classList.remove('back');
   show.resume(); fitScene(); daylight();
 }
@@ -419,7 +429,7 @@ function formClosed(sent) { backToWindow(); setTimeout(late, 350); if (sent) { f
 function formEnded(how, words) {
   neighbor.check();
   if (how === 'sent') remember({ opened: true, sent: true });
-  thanked = words; folded(); settle(); buzz(12);
+  thanked = words; folded(); settle(); buzz(12); stayLit();
 }
 
 /* Rick, the installation film and the warranty: during the game, beside the window after it, and offered again once the request is in */

@@ -33,12 +33,12 @@ export class CameraRig {
     const right = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const up = [back[1] * right[2] - back[2] * right[1], back[2] * right[0] - back[0] * right[2], back[0] * right[1] - back[1] * right[0]];
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const P = shot.points.map(p => [dot(p, right), dot(p, up), dot(p, back)]);
+    const P = shot.points.map(p => [dot(p, right), dot(p, up), dot(p, back), p[3] || 0]);      // a fourth number: this many pixels round it have to stay free as well
     const m = shot.margin ?? .9;
     let cx = 0, cy = 0, lo = .3, hi = 40;
     const box = d => {
       let a = 1e9, b = -1e9, c = 1e9, e = -1e9;
-      for (const [x, y, z] of P) { const k = F / Math.max(.05, d - z); const u = (x - cx) * k, v = (y - cy) * k; a = Math.min(a, u); b = Math.max(b, u); c = Math.min(c, v); e = Math.max(e, v); }
+      for (const [x, y, z, r] of P) { const k = F / Math.max(.05, d - z); const u = (x - cx) * k, v = (y - cy) * k; a = Math.min(a, u - r); b = Math.max(b, u + r); c = Math.min(c, v); e = Math.max(e, v); }
       return [a, b, c, e];
     };
     for (let n = 0; n < 26; n++) {

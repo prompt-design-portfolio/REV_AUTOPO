@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { visit, openBox, answer, PHONES, load, finish, slide, ADDRESS, FOLDER } from './site.mjs';
 import { createRequire } from 'node:module';
-import { load, finish, visit, openBox, answer, slide, ADDRESS, FOLDER } from './site.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 test.after(finish);
 
@@ -45,6 +45,26 @@ test('the live window', async t => {
     assert.deepEqual(trouble, []); assert.deepEqual(seen.inside, { mirror: 1, yard: true }, 'the glass mirrors the yard they see'); assert.equal(seen.dark, 0, 'and nothing in the dark');
     assert.ok(seen.lit > .2, 'a light passes over the glass when the part is there'); assert.equal(seen.after, 0, 'and is gone again'); assert.ok(seen.calls <= 66, `${seen.calls} draw calls from the yard`); await page.close();
   });
+  await t.test('the cold follows the hand: less and less as the sash comes down, gone on its seal, and warm afterwards', async () => {
+    const { page, trouble } = await open(false);
+    const seen = await page.evaluate(async () => {
+      const _ = stage._, t = () => _.win.trouble, out = []; await stage.trouble('drafts', false, 'words'); await nap(300); stage.hold('seal'); await nap(60); go(.05, 40);
+      const read = () => ({ gloom: t().gloom, warm: t().warm, air: t().group.children[0].visible, snow: t().group.children[1].visible, frost: t().lowFrost.visible, curtain: t().hung });
+      for (const x of [0, .45, .8, 1]) { stage.drive(x); go(1 / 60, 90); out.push(read()); } await stage.trouble('noise', false, 'words'); stage.hold('seal'); await nap(60); go(.05, 40); out.push({ ...read(), wave: t().group.children[2].visible }); return out;
+    });
+    assert.deepEqual(trouble, []); const [open0, half, low, shut, noise] = seen;
+    assert.ok(open0.gloom > .9 && open0.gloom > half.gloom && half.gloom > low.gloom && low.gloom > .2, JSON.stringify(seen)); assert.ok(open0.air && open0.snow && open0.frost && open0.curtain === 1);
+    assert.equal(shut.gloom, 0); assert.ok(!shut.air && !shut.snow && !shut.frost && shut.warm > .9 && shut.curtain === 1, 'still, clear and warm, with the curtain at rest'); assert.ok(noise.wave && !noise.air && !noise.warm, JSON.stringify(noise)); await page.close();
+  });
+  await t.test('the round handle never starts at the edge of the screen, where a drag would leave the page', async () => {
+    const { page } = await open(false);
+    for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(80);
+      const ends = await page.evaluate(async () => { const out = {}; stage._.renderer.render = () => {}; stage.setInsets({ top: 96, bottom: innerHeight > 800 ? 330 : 304, left: 0, right: 0 }, true); for (const f of ['open', 'tilt', 'glass', 'lock', 'seal', 'grid']) { stage.hold(f); await nap(20); go(.05, 30); const p = stage.path(); out[f] = [p[0].x, p[10].x]; } return out; });
+      for (const [f, xs] of Object.entries(ends)) for (const x of xs) assert.ok(x >= 56 && x <= width - 56, `${f} at ${x} of ${width}`);
+    }
+    await page.close();
+  });
   await t.test('with reduced motion no light passes over it', async () => {
     const { page } = await open(true), most = await page.evaluate(async () => { stage.hold('open'); go(.05, 20); stage.drive(1); let m = 0; for (let i = 0; i < 40; i++) { go(1 / 30, 1); m = Math.max(m, mirror.uGlintPower.value); } return m; }); assert.equal(most, 0); await page.close();
   });
@@ -77,4 +97,23 @@ test('the window tells the sound that a part is moving, and how fast', { timeout
     const part = await page.$eval('.tile[aria-pressed=true]', e => e.dataset.f); await page.waitForTimeout(600); await page.$eval('#amount', async bar => { for (let v = 0; v <= 60; v += 6) { bar.value = v; bar.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 40)); } });
     await page.waitForFunction(() => window.rubs.some(r => r.speed > 0), null, { timeout: 8000 }); assert.ok((await page.evaluate(() => window.rubs)).every(r => r.part === part), part); await close();
   })));
+});
+
+test('pictures: the air and the noise move too, and stop', { concurrency: 3 }, async t => {
+  // how much is drawn on the small canvas, and whether it changes by itself
+  const ink = page => page.$eval('.still-weather', c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, sum = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) { n++; sum = (sum * 31 + i * d[i]) % 1000003; } return { n, sum }; });
+  const to = (page, x) => page.$eval('#amount', (b, v) => { b.value = v; b.dispatchEvent(new Event('input', { bubbles: true })); }, x);
+  await Promise.all(['drafts', 'noise'].map(id => t.test(id, async () => {
+    const { page, trouble, close } = await visit({ words: 'approved', link: '?plain=1' }); await openBox(page); await answer(page, id); await page.waitForSelector('.still-weather'); await page.waitForTimeout(1500);
+    const a = await ink(page); await page.waitForTimeout(400); const b = await ink(page); assert.ok(a.n > 2000, `${a.n}`); assert.notEqual(a.sum, b.sum, 'it moves');
+    await to(page, 100); await page.waitForTimeout(1500); const c = await ink(page); assert.ok(id === 'drafts' ? c.n === 0 : c.n < a.n, `${c.n} of ${a.n} left`); assert.deepEqual(trouble, []); await close();
+  })).concat(t.test('with reduced motion it shows, and stands still', async () => {
+    const { page, close } = await visit({ words: 'approved', link: '?plain=1', calm: true }); await openBox(page); await answer(page, 'drafts'); await page.waitForSelector('.still-weather'); await page.waitForTimeout(700); const a = await ink(page); await page.waitForTimeout(400); assert.ok(a.n > 2000); assert.deepEqual(await ink(page), a); await close();
+  }), ...['usual', 'small', 'laptop'].map(phone => t.test(`${phone}: the words about a trouble leave the handle and its track free`, async () => {
+    for (const id of ['drafts', 'clean', 'fogged']) {
+      const { page, close } = await visit({ phone, words: 'approved', link: '?plain=1', calm: true }); await openBox(page); await answer(page, id); await page.waitForTimeout(800);
+      const hit = await page.evaluate(() => { const f = [...document.querySelectorAll('.flag.on')].find(e => !/seal/i.test(e.textContent)); if (!f) return ''; const r = f.getBoundingClientRect(), way = document.querySelector('#hands .way'), at = way.getBoundingClientRect(); return [document.querySelector('.grip i'), document.querySelector('#hands circle')].map(e => e.getBoundingClientRect()).some(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) ? f.textContent : ''; });
+      assert.equal(hit, '', `${hit} lies on the handle`); await close();
+    }
+  }))));
 });

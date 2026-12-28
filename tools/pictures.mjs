@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ADDRESS, FOLDER, load, finish } from '../tests/site.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const { default: copy } = await load('js/copy.js'), { cures } = await load('js/cures.js'), W = 390, H = 500, WIDE = 600, only = process.argv.slice(2);
+const { default: copy } = await load('js/copy.js'), { cures } = await load('js/cures.js'), { flow } = await load('js/stage/trouble.js'), W = 390, H = 500, WIDE = 600, only = process.argv.slice(2);
 const folder = fileURLToPath(new URL(`../${FOLDER}/img/still/`, import.meta.url)), raw = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
 
 // Each is taken 1.25 seconds after its part arrives, once the light that then passes over the glass is gone.
@@ -32,15 +32,22 @@ async function make(list) {
     const { createStage } = await import(folder + 'js/stage/index.js'), s = window.stage = await createStage({ canvas: document.getElementById('c'), quality: 'high', manual: true });
     window.tags = {}; s.on('label', l => { if (l.show) tags[l.id] = [l.x / innerWidth, l.y / innerHeight]; }); window.go = (dt, n) => s._.advance(dt, n);
     await s.loadWindow(); s.setInsets({}, true); s.showWindow(); go(.03, 30); await s.trouble('', true); s.hold('color'); await new Promise(r => setTimeout(r, 700)); await s.rest(); go(.03, 60);
+    s._.win.trouble.baked = true;      // what moves is drawn over the pictures by js/stage/weather.js
   }, ADDRESS);
   const shot = async name => { fs.writeFileSync(path.join(raw, name + '.png'), await page.screenshot({ omitBackground: true })); };
   for (const [name, part, id = ''] of list) {
     const yard = part === 'color';
-    await page.evaluate(async ({ part, id, yard }) => {
-      const s = window.stage; s.setInsets(yard ? { left: 26, right: 26, top: 34, bottom: 34 } : {}, true); s._.cutout(!yard); s.showWindow(); await s.trouble(id, false, id && 'x'); await new Promise(r => setTimeout(r, 500));
+    await page.evaluate(async ({ part, id, yard, well }) => {
+      const s = window.stage; s.setInsets(yard ? { left: 26, right: 26, top: 34, bottom: 34 } : {}, true); s._.cutout(!yard); s.showWindow(); await s.trouble(id, well, id && 'x');      // a part that does not put it right comes after the one that does: only the weather is left
+      await new Promise(r => setTimeout(r, 500));
       if (part) s.hold(part, 0); await new Promise(r => setTimeout(r, 60)); go(.03, 80); window.tags = {}; go(.03, 1);
-    }, { part, id, yard });
+    }, { part, id, yard, well: !!id && !cures(id, part) });
     if (id && cures(id, part) && await page.evaluate(() => !!tags.trouble)) set.tags[id] = (await page.evaluate(() => tags.trouble)).map(v => +v.toFixed(3));
+    // the way of the air through the gap, as places on this picture
+    if (part === 'seal' && ['drafts', 'noise'].includes(id)) {
+      const points = [0, 1].map(high => [-1, 0, 1].map(across => Array.from({ length: 9 }, (_, i) => flow(across, i / 8, high, 1))));
+      (set.way ||= {})[id] = await page.evaluate(p => p.map(a => a.map(b => b.map(([x, y, z]) => { const q = stage._.rig.project({ x, y, z }); return [+(q.x / innerWidth).toFixed(3), +(q.y / innerHeight).toFixed(3)]; }))), points);
+    }
     if (!part) await shot(name);
     // Make it yours: for each color the window without bars, and every grid by itself. A grid is what is different from the window without one
     else if (name === 'yours') for (const c of copy.color.list) {
@@ -95,7 +102,7 @@ for f in sorted(os.listdir(raw)):
             return row
         across = Image.new('L', (w, 1)); across.putdata(fade(w)); down = Image.new('L', (1, h)); down.putdata(fade(h))
         im.putalpha(ImageChops.multiply(im.getchannel('A'), ImageChops.multiply(across.resize((w, h)), down.resize((w, h)))))
-    im.save(os.path.join(out, f[:-4] + '.webp'), quality=50 if f.startswith('bars-') else 53, alpha_quality=60 if f.startswith('bars-') else 86, method=6)
+    im.save(os.path.join(out, f[:-4] + '.webp'), quality=50 if f.startswith('bars-') else 40 if f.startswith('drafts-') else 53, alpha_quality=60 if f.startswith('bars-') else 86, method=6)
 `, raw, folder, String(WIDE), String(FILM)]);
 fs.rmSync(raw, { recursive: true }); fs.writeFileSync(file, JSON.stringify(set));
 console.log('all pictures', fs.readdirSync(folder).filter(f => f.endsWith('.webp')).reduce((n, f) => n + fs.statSync(path.join(folder, f)).size, 0), 'bytes');
