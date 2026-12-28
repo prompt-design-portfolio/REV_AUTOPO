@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs before every commit once "git config core.hooksPath .githooks" has been set.
+exec node "$(git rev-parse --show-toplevel)/tests/check-staged.mjs"

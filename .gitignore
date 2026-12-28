@@ -1,0 +1,32 @@
+# This repository is public. Customer data never goes in it.
+# Lists of homes, codes, leads and sales stay on your own computer.
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.ods
+*.numbers
+*.db
+*.sqlite*
+*.mbox
+*.eml
+.env*
+*.pem
+*.key
+data/
+out/
+out-*/
+private/
+[Cc]odes*.txt
+CODES*.txt
+[Ll]eads*.json
+[Aa]ssignment*.json
+
+# Made-up rows for trying the tools: the file name must start with "sample-" and sit in a sample folder
+!tools/*/sample/sample-*.csv
+
+# Leftovers
+node_modules/
+__pycache__/
+.DS_Store
+tests/shots/
