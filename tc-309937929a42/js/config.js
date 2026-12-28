@@ -58,7 +58,7 @@ export default {
   pageVersion: "3.0",
 
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
-  offerTerms: "Minimum of four windows.",
+  offerTerms: "Installation included. Minimum of four windows.",
 
   // THE GIFT AS A PRICE. The regular price hangs on the window during the game, and the unlock cuts it to the new one.
   // Whole dollars, no $ sign. The words around it are under "price" in js/copy.js.
@@ -93,10 +93,10 @@ export default {
   consentText: "",
 
   // Contractor license numbers, as they must appear in advertising.
-  licenseLine: "TO BE CONFIRMED: MHIC # 125294",
+  licenseLine: "MHIC # 125294",
 
   // The full web address of Thompson Creek's privacy policy.
-  privacyUrl: "TO BE CONFIRMED: https://www.thompsoncreek.com/privacy-policy-for-thompson-creek-window-company/",
+  privacyUrl: "https://www.thompsoncreek.com/privacy-policy-for-thompson-creek-window-company/",
 
   // Opening the box shows as a finished first step beside the three keys.
   // Change to false (no quote marks) to start at zero, for a test.
@@ -108,7 +108,7 @@ export default {
   rick: {
     enabled: true,
     label: "Rick Wuest, President",
-    buttonText: "TO BE CONFIRMED: Meet Rick, our owner",      // until that is approved, customers see "Hear from Rick"
+    buttonText: "Meet Rick, our owner",      // until that is approved, customers see "Hear from Rick"
     clip: "video/rick-story.mp4",
     captions: "video/rick-story.vtt",
     // The part of his story that plays first for each answer: where it begins and ends in the film, minutes:seconds.

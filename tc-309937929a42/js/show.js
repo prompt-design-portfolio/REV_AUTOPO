@@ -44,7 +44,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
   using = stills;
 
   function goLive() {
-    using = live; live.setInsets(insets);
+    using = live; live.setInsets(insets); say('whole', { on: false });
     root.classList.add('live'); root.classList.toggle('pictures', live.kind === 'pictures');
     if (wish.trouble) call('trouble', ...wish.trouble); if (wish.build) call('build', wish.build); if (wish.paint) call('paint', ...wish.paint); if (wish.grid) call('grid', ...wish.grid);
     if (held) call('hold', held.f, held.x);
@@ -151,6 +151,8 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     paint(shade, id) { wish.paint = [shade, id]; return within(call('paint', shade, id), 2500); },
     // the bars of the grid: a pattern and a style, or 'none'. Nothing is the grid the window came with
     grid(pattern = '', style = '') { wish.grid = [pattern, style]; call('grid', pattern, style); }, build(id) { wish.build = id; call('build', id); },
+    // the whole house around the window, or the window alone again. 'whole' says when it has begun
+    see(yes) { call('see', yes); },
     grab(yes) { grabbed = yes; },
     path() { return call('path') || null; }, partAt(x, y) { return call('partAt', x, y) || null; },
     dim() { dark = true; held = null; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },

@@ -243,10 +243,10 @@ export function createWhole({ renderer, scene, rig, key, room, manual, shadows, 
     lights(on, now) { if (!on) u.uLightRun.value = -1; else if (now) u.uLightRun.value = 99; else if (u.uLightRun.value < 0) u.uLightRun.value = 0; },
     // where to stand, and what has to be seen of it
     shot() { const h = get(shown), v = h.view; return { yaw: -24, pitch: 1.1, margin: .955, reach: REACH, turn: [-16, 28], points: [[v.x0, GROUND - .12, v.z1], [v.x1, GROUND - .12, v.z1], [v.x0, GROUND, -3], [v.x0, 4.4, WALL], [v.x1, 4.4, WALL], [v.x0 + 1.2, v.y1, -3.4], [v.x1 - 1.2, v.y1, -3.4], ...(v.top || [])] }; },
-    // the free part of the screen for the house. The price tag hangs into it from above: the house stands beside it or below it, whichever leaves it larger
+    // the free part of the screen for the house. The price tag hangs into it from above: the house stands beside it or below it, whichever leaves it larger. In the middle, if that costs little
     space(i) {
       const [w] = rig.size, tag = i.tag; if (!tag || !tag.width) return i; const was = rig.inset, size = o => { rig.inset = { top: 0, right: 0, bottom: 0, left: 0, ...o }; const s = rig.solve(api.shot()); return s.lens; };
-      const list = [{ ...i, top: Math.max(i.top, tag.bottom + 2) }, { ...i, right: Math.max(i.right, w - tag.left + 4) }], [a, b] = list.map(size); rig.inset = was; return a >= b ? list[0] : list[1];
+      const list = [{ ...i, top: Math.max(i.top, tag.bottom + 2) }, { ...i, right: Math.max(i.right, w - tag.left + 4) }], [a, b] = list.map(size); rig.inset = was; return a >= b * .86 ? list[0] : list[1];
     },
     touches(x, y) { const h = get(shown); if (!h) return false; const ray = new Raycaster(), hits = []; ray.setFromCamera({ x: x / rig.size[0] * 2 - 1, y: 1 - y / rig.size[1] * 2 }, rig.cam); h.ray(ray, hits); hits.sort((a, b) => a.distance - b.distance); return !!hits[0] && hits[0].point.y > GROUND + .06; },
     get busy() { return !!wipe || u.uPaintRun.value < 3 || u.uGridRun.value < 3 || (u.uLightRun.value >= 0 && u.uLightRun.value < 3.6); },

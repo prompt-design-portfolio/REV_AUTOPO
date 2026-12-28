@@ -1,4 +1,4 @@
-// The four homes around the window, as plain lists of faces: one for each wall of the House button (house.js, HOUSES).
+// The four homes around the window, as plain lists of faces: one for each kind of wall (house.js, HOUSES), changed with the button of js/onhome.js.
 // Nothing here knows about light or drawing; home.js does that. Every measure is in meters, as seen from the yard:
 // x to the right, y up, z toward the visitor. The window on the page stands at x 0, y 0 in each of them, and never moves.
 import { Color } from '../../vendor/three.js';

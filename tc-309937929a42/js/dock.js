@@ -1,6 +1,6 @@
 // The panel under the window: what it says, which feature is suggested next, and the slider that moves
 // the chosen feature, the same as the round handle on the window does.
-import { message, colors, colorNote, houses, houseWords, houseTag } from './message.js';
+import { message, colors, colorNote } from './message.js';
 
 const NAMES = { open: 'Open', tilt: 'Tilt', lock: 'Lock', glass: 'Glass', seal: 'Seal', grid: 'Grid', color: 'Color' };
 const HOW = {
@@ -43,11 +43,6 @@ export function createDock(dock, { onFeature, onControl }) {
     row.addEventListener('click', e => { if (e.target.type === 'radio' && (message.color ? message.color.id : 'white') === e.target.value) onControl('color', e.target.value); });
     // the browser says nothing when a key is pressed on the one that is on already
     row.addEventListener('keydown', e => { if (e.target.type === 'radio' && e.target.checked && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); onControl('color', e.target.value); } });
-    // the live window can show them on another kind of wall: the last one in the row, and square, because it is no color
-    if (houseWords && houseTag && houses.length > 1) {
-      const next = document.createElement('button'); next.type = 'button'; next.className = 'house'; next.setAttribute('aria-label', houseWords);
-      next.innerHTML = '<i><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#i-house"/></svg></i><span></span>'; next.lastChild.textContent = houseTag; next.addEventListener('click', () => onControl('house')); row.append(next);
-    }
     box.append(title, row); if (colorNote) box.append(note); return box;
   }
 

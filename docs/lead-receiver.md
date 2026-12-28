@@ -41,7 +41,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "secondsOnPage": 96,
   "consentText": "The exact sentence that was above the button.",
   "offer": "Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it.",
-  "offerTerms": "Price for our 7900 double-hung window. Minimum of four windows. 15 years at 10.99% APR. No prepayment penalty. $15.90 a month is for one window: 180 payments, nothing down, with approved credit. Four windows are $63.61 a month.",
+  "offerTerms": "Price for our 7900 double-hung window. Installation included. Minimum of four windows. 15 years at 10.99% APR. No prepayment penalty. $15.90 a month is for one window: 180 payments, nothing down, with approved credit. Four windows are $63.61 a month.",
   "honorThrough": "2030-02-14",
   "callPromise": "We'll call you in the morning.",
   "suspect": [],
@@ -49,7 +49,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
     "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Color. Looked at Rick's story and the warranty.",
     "Made it theirs: Colonial grid, SDL (simulated divided lite) style, Bronze outside.",
     "Call: morning. From: Postcard, mailing spring1, card K7M2QX. They were told: \"We'll call you in the morning.\"",
-    "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it. Price for our 7900 double-hung window. Minimum of four windows. Honor it through February 14, 2030.",
+    "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it. Price for our 7900 double-hung window. Installation included. Minimum of four windows. Honor it through February 14, 2030.",
     "Open with: \"You said drafts come first. Which room is the coldest?\""
   ]
 }

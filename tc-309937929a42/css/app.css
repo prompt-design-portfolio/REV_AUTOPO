@@ -40,6 +40,24 @@
 #scene{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #scene:has(.on){touch-action:none}
 
+html:not(.live) #home,.pictures:not(.homes) #home{display:none}      /* the houses belong to the live window and to its pictures */
+/* ---- see it on a home: at the lower edge of the picture, white and second to the green button ---- */
+#home{position:absolute;inset:0;z-index:12;pointer-events:none}
+#home button{position:absolute;display:flex;align-items:center;gap:9px;min-height:46px;min-width:46px;padding:5px 18px 5px 11px;border-radius:24px;font:700 15px/1.15 var(--head);white-space:nowrap;pointer-events:auto;transition:background .3s,color .3s,box-shadow .3s}
+#home button[hidden]{display:none}
+#home .h-main{color:#fff;background:rgba(0,33,73,.80);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 5px 14px rgba(0,20,50,.24)}
+#home:is(.lit,.out) .h-main{color:var(--navy);background:#fff;box-shadow:0 0 0 1px rgba(0,45,97,.10),0 6px 18px rgba(0,20,50,.34)}
+#home .h-back{color:#fff;font-weight:600;background:rgba(0,33,73,.80);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#home button:active{transform:translateY(1px)}#home button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px var(--navy)}
+#home svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#home .h-back svg{width:22px;height:22px}
+#home.lit .h-main{animation:h-in .42s var(--ease)}#home.lit .h-main::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 3px #fff,0 0 22px 8px rgba(255,255,255,.75);opacity:0;animation:h-ring 1.3s .12s ease-out}
+@keyframes h-in{0%{transform:scale(.94)}55%{transform:scale(1.045)}100%{transform:none}}@keyframes h-ring{0%{opacity:0;transform:none}18%{opacity:.95}100%{opacity:0;transform:scale(1.13,1.42)}}
+#home.near button{font-size:13.5px;gap:6px;padding:5px 12px 5px 9px}#home.near svg,#home.near .h-back svg{width:20px;height:20px}      /* both buttons in one row on a phone */
+#home.two button{white-space:normal;text-align:left;text-wrap:balance;max-width:150px}
+#home.low button{white-space:normal;text-align:left;text-wrap:balance;font-size:13px;gap:6px;padding:4px 12px 4px 9px}#home.low .h-main{width:126px}
+#home.low .h-back{padding:4px 12px;justify-content:center}#home.low .h-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){#home.lit .h-main,#home.lit .h-main::after{animation:none}}
+
 /* ---- Rick, beside the window ---- */
 #rick{position:absolute;z-index:14;left:var(--dock-left,0);bottom:var(--edge,300px);width:min(var(--dock-wide,100vw),calc(var(--free,400px)*1.28));aspect-ratio:4/3;pointer-events:none;opacity:0;transition:opacity .33s}
 #rick.in{opacity:1}
@@ -155,6 +173,7 @@
 .priced #r-once{margin-top:16px}.priced #r-note{margin-top:2px;font-size:13px;line-height:1.4;color:#40526d;text-wrap:pretty}
 
 /* ---- the panel ---- */
+#dock.rolls{top:calc(var(--banner) + 4px)!important;bottom:4px!important;transform:none!important;overflow:hidden auto;overscroll-behavior:contain;pointer-events:auto;align-content:start;border-radius:20px;background:linear-gradient(180deg,rgb(4,62,124),rgb(0,29,66))}#dock.rolls>.surface{visibility:hidden}
 #dock{grid-template-columns:minmax(0,1fr);position:absolute;z-index:15;left:0;right:0;bottom:0;padding:0 calc(var(--sr) + 12px) calc(var(--sb) + 4px) calc(var(--sl) + 12px);display:grid;justify-items:center;pointer-events:none;--rise:28px}
 #dock>*{pointer-events:auto;position:relative}
 .surface{position:absolute!important;inset:28px 0 0;border-radius:20px 20px 0 0;background:linear-gradient(180deg,rgba(4,62,124,.93),rgba(0,40,88,.95) 46%,rgba(0,29,66,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 -10px 34px rgba(0,22,54,.26)}
@@ -224,6 +243,10 @@
 .tile{flex:1 1 44px;position:relative;height:60px;border-radius:12px;color:#fff;display:grid;justify-items:center;align-content:center;gap:3px;font:600 13px/1.1 var(--head);
  background:linear-gradient(180deg,#2565ab,#15508f 60%,#114784);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.05),0 4px 0 #001c40,0 9px 14px rgba(0,12,34,.36);transition:transform .09s,box-shadow .09s}
+/* large text: what the panel gives up for the window, in this order (fitPanel in js/main.js) */
+#dock.less-names :is(.tile,.dabs label,.shades,.y-row label,.y-says){-webkit-text-size-adjust:100%;text-size-adjust:100%}#dock.less-names .tiles{flex-wrap:nowrap}
+#dock.less-ways>:is(.cards,#pass),#dock.less-ways .y-go small,#dock.less-proof>.proof{display:none!important}
+#dock.less-price :is(.tag,.y-go,.y-skip,.say){-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .tile svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tile .t,.t{fill:currentColor;fill-opacity:.22;stroke:none}
 .tile:active,.tile.down{transform:translateY(4px);box-shadow:inset 0 2px 5px rgba(0,14,40,.5),inset 0 0 0 1px rgba(255,255,255,.05),0 0 0 #001c40,0 1px 2px rgba(0,12,34,.3)}
@@ -266,11 +289,6 @@
 .paints input:checked~span{text-decoration:underline;text-underline-offset:3px}
 .paints input:focus-visible+i{outline:3px solid #fff;outline-offset:5px}
 .paints .shades{margin:4px 0 0;text-align:center;font-size:12.5px;line-height:1.3;color:#c9d8ea}
-.paints .house{flex:1 1 44px;min-width:44px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0 0;font:600 12px/1.1 var(--body);color:#fff;background:none}
-.paints .house i{border-radius:10px;background:rgba(255,255,255,.12)}
-.house svg{position:absolute;inset:4px;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.house:active i{transform:scale(.92)}
-html:not(.live) .house,.pictures:not(.homes) .house{display:none!important}      /* the houses belong to the live window and to its pictures */
 :is(.control:not(.paints),.row) input{flex:1;min-width:0;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:grab;--at:0%}
 :is(.control:not(.paints),.row) input:focus-visible{outline-offset:-4px;border-radius:12px}
 :is(.control:not(.paints),.row) input::-webkit-slider-runnable-track{height:12px;border-radius:8px;background:linear-gradient(90deg,#8fbcec,#d5e7fa) 0/var(--at) 100% no-repeat,#00193a;box-shadow:inset 0 2px 3px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.18)}

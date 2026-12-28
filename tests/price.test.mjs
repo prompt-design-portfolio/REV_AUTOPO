@@ -20,14 +20,14 @@ test('the price from the window to the form', { concurrency: 5 }, async t => {
       await answer(page, 'drafts'); assert.equal(await text(page, '#price'), 'Regular price $2,800 a window'); assert.ok((await text(page, '#dock')).includes(words.start));
       for (const k of copy.answers.drafts.keys) await earn(page, k.move);
       await page.waitForSelector('#reward:visible', { timeout: 9000 }); await ready(page);
-      assert.match(await text(page, '#card .r-price'), /^Regular price \$2,800 \$1,400 a window You save \$1,400 or \$15\.90 a month 15 years at 10\.99% APR\. No prepayment penalty\.$/); assert.ok((await text(page, '#card')).includes(words.note));
+      assert.match(await text(page, '#card .r-price'), /^Regular price \$2,800 \$1,400 a window, installed You save \$1,400 or \$15\.90 a month 15 years at 10\.99% APR\. No prepayment penalty\.$/); assert.ok((await text(page, '#card')).includes(words.note));
       await hears(page, 'Regular price $2,800. Gift price $1,400 a window, or $15.90 a month.'); assert.equal(await page.getAttribute('.r-price', 'aria-hidden'), 'true', 'read out once, not twice');
       await page.click('#later'); await page.waitForTimeout(600); assert.equal(await shows(page, '#price'), false); assert.equal(await text(page, '#offer [aria-hidden]'), '$2,800 $1,400 a window or $15.90 a month');
       await page.click('#claim2'); assert.equal(await text(page, '#f-offer [aria-hidden]'), '$2,800 $1,400 a window or $15.90 a month'); assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /Half price|40% off/, 'one offer, not two');
       assert.deepEqual(trouble, []); await close();
     }),
     ...['noise', 'looks', 'clean', 'old', 'fogged', 'looking'].map(id => run(`"${id}" gets the same price`, t, async () => {
-      const { page, close } = await visit(all); await play(page, id); await ready(page); assert.match(await text(page, '#card .r-price'), /\$2,800 \$1,400 a window You save \$1,400 or \$15\.90 a month/); await close();
+      const { page, close } = await visit(all); await play(page, id); await ready(page); assert.match(await text(page, '#card .r-price'), /\$2,800 \$1,400 a window, installed You save \$1,400 or \$15\.90 a month/); await close();
     })),
     run('starting over takes the tag down and hangs it again', t, async () => {
       const { page, close } = await visit(all); await play(page); await ready(page); await page.click('#later'); await page.waitForTimeout(600); await page.click('#again'); await page.waitForTimeout(500);

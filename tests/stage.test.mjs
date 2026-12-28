@@ -2,9 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { visit, openBox, answer, PHONES } from './site.mjs';
 import { createRequire } from 'node:module';
-import { load, finish, ADDRESS, FOLDER } from './site.mjs';
+import { load, finish, visit, openBox, answer, slide, ADDRESS, FOLDER } from './site.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 test.after(finish);
 
@@ -40,7 +39,7 @@ test('the live window', async t => {
     const { page, trouble } = await open(false);
     const seen = await page.evaluate(async () => {
       const out = {}; for (const l of ['high', 'mid', 'low']) { stage._.setLevel(l); go(.05, 2); } out.inside = { mirror: mirror.uMirror.value, yard: !!mirror.uYard.value }; stage._.setLevel('high');
-      stage.hold('color'); for (const house of ['gray', 'brick']) { await stage.build(house); go(.05, 30); } out.calls = stage.stats().drawCalls; await stage.rest(); go(.05, 20);
+      stage.hold('color'); await nap(200); go(.05, 60); out.calls = stage.stats().drawCalls; await stage.rest(); go(.05, 20);
       stage.hold('open'); await nap(50); go(.05, 20); stage.drive(1); go(1 / 60, 30); out.lit = mirror.uGlintPower.value; go(1 / 60, 90); out.after = mirror.uGlintPower.value; stage.dim(); go(.05, 20); out.dark = mirror.uMirror.value; return out;
     });
     assert.deepEqual(trouble, []); assert.deepEqual(seen.inside, { mirror: 1, yard: true }, 'the glass mirrors the yard they see'); assert.equal(seen.dark, 0, 'and nothing in the dark');
@@ -107,4 +106,14 @@ test('pictures: the air and the noise move too, and stop', { concurrency: 3 }, a
       assert.equal(hit, '', `${hit} lies on the handle`); await close();
     }
   }))));
+});
+
+test('the window tells the sound that a part is moving, and how fast', { timeout: 90000 }, async t => {
+  await Promise.all([['in 3D', { depth: true }], ['on pictures', { link: '?plain=1' }]].map(([name, how]) => t.test(name, async () => {
+    const { page, close } = await visit({ words: 'approved', calm: false, ...how }); page.setDefaultTimeout(40000);
+    await page.waitForFunction(() => document.documentElement.classList.contains('live')); await openBox(page); await answer(page, 'drafts'); await page.waitForSelector('#amount:visible');
+    await page.evaluate(async () => { const { audio } = await import(new URL('js/audio.js', location.href).href), real = audio.play; window.rubs = []; audio.play = (cue, how) => { if (cue === 'rub') window.rubs.push(how); return real(cue, how); }; });
+    const part = await page.$eval('.tile[aria-pressed=true]', e => e.dataset.f); await page.waitForTimeout(600); await page.$eval('#amount', async bar => { for (let v = 0; v <= 60; v += 6) { bar.value = v; bar.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 40)); } });
+    await page.waitForFunction(() => window.rubs.some(r => r.speed > 0), null, { timeout: 8000 }); assert.ok((await page.evaluate(() => window.rubs)).every(r => r.part === part), part); await close();
+  })));
 });

@@ -66,7 +66,7 @@ $('fine').textContent = settings.licence;
 const dockEl = $('dock'), reward = $('reward'), app = $('app'), scene = $('scene');
 const show = createShow({ canvas: $('view'), scene, root, reduced, debug: test, plain });
 const lock = createLock($('rail'), $('fx'), reduced, settings.headStart, message.boxOpened);
-const dock = createDock(dockEl, { onFeature, onControl: (f, v) => (f === 'color' ? paint(v) : f === 'house' ? nextHouse() : hands.set(v)) });
+const dock = createDock(dockEl, { onFeature, onControl: (f, v) => (f === 'color' ? paint(v) : hands.set(v)) });
 const hands = createHands({ scene, show, onMove: (f, v) => { people.close(); dock.set(f, v); }, onDone, onTap: onFeature });
 const tag = question && createQuestion({ box: $('ask'), question, reduced, onAnswer: answered });
 const labels = createLabels($('labels'), () => { const i = windowSpace(); return { top: i.top, left: i.left, right: innerWidth - i.right, bottom: innerHeight - i.bottom, tag: $('price').hidden ? null : $('price').getBoundingClientRect() }; });
@@ -89,7 +89,12 @@ show.on('buzz', ({ ms }) => buzz(ms));
 show.on('tap', ({ mode, feature }) => { if (mode === 'window' && feature) (feature === 'house' ? nextHouse : onFeature)(feature); });   // touching the part itself works too
 show.on('label', d => labels.take(d));
 show.on('no3d', () => step('no_3d'));
-show.on('whole', ({ on }) => { street = on; outside(); if (on && !form.isOpen && ['game', 'last', 'explore', 'ended'].includes(phase)) fitScene(); });      // the camera went back until the whole house could be seen, or came close again
+// See it on a home. The key for the color is theirs without it. The button comes once the window is there, and until then this does nothing
+let home = { lay: space => space, show() {}, light() {}, out: false }, homely = null;
+const makeHome = () => homely ||= import('./onhome.js').then(m => { home = m.createHome({ after: scene, back: line((copy.people || {}).back) || 'Keep exploring the window', onChange: nextHouse,
+  onSee() { audio.play('whoosh', { gain: .35 }); buzz(12); step('house_seen'); if (longer) longer(6500); show.see(true); }, onBack() { audio.play('tap'); if (longer) longer(); show.see(false); } }) || home; refit(); }).catch(() => {});
+const refit = () => { if (hands.part === 'color' && !form.isOpen && ['game', 'last', 'explore', 'ended', 'done'].includes(phase)) fitScene(); };
+show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; outside(); if (on) announce(houses[wall].name); refit(); });      // the house forms around the window, or goes again
 
 /* ---- how much of the screen the interface covers ---- */
 const wide = () => matchMedia('(min-width:640px) and (orientation:landscape),(min-width:1000px)').matches;
@@ -127,9 +132,24 @@ function windowSpace() {
   const tag = $('price').hidden ? null : $('price').querySelector('.p-tag').getBoundingClientRect();      // the whole house keeps clear of it. The window alone goes behind it
   return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12, tag } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0, tag, covered: box.width >= innerWidth };      // covered: nothing can be seen beside the panel
 }
+// Large text: the panel gives up one thing after the other until the window can be seen above it, or until it fits beside it.
+// First the names under the small buttons keep their usual size, then the second lines and the ways to other pages go, then the proof.
+// If it is still too tall beside the window, it scrolls
+const GIVES = ['less-names', 'less-ways', 'less-proof', 'less-price'], ROOM = 100;
+function fitPanel() {
+  dockEl.classList.remove(...GIVES, 'rolls'); if (!['game', 'explore', 'done', 'ended'].includes(phase) || !dockEl.offsetHeight) return;
+  const beside = wide(), roof = $('top').getBoundingClientRect().bottom, sky = $('banner').hidden ? 0 : $('banner').offsetHeight, price = $('offer');
+  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= ROOM; };
+  // names that would run into each other go back to their usual size, also when there is room enough
+  const across = [...dockEl.querySelectorAll('.dabs span,.tile span')].filter(e => e.offsetParent && e.offsetHeight).map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+  if (across.some((r, i) => i && Math.abs(r.top - across[i - 1].top) < 4 && r.left < across[i - 1].right + 2)) dockEl.classList.add('less-names');
+  for (const name of GIVES) { if (fits()) return; dockEl.classList.add(name); }
+  if (beside && !fits()) dockEl.classList.add('rolls');
+}
 function fitScene() {
   if (phase === 'gift') { show.setInsets(giftSpace()); return; }
-  const space = windowSpace();
+  home.show(hands.part === 'color' && ['game', 'last', 'explore', 'ended', 'done'].includes(phase));
+  fitPanel(); let space = windowSpace(); space = home.lay(space);
   if (phase === 'unlocking' || phase === 'reward') space.left = space.right = 0;   // no panel now: the window, the lock and the card share the middle
   show.setInsets(space);
   const box = dockEl.getBoundingClientRect(), edge = dockEl.querySelector('.surface').getBoundingClientRect().top;
@@ -143,7 +163,7 @@ function fitScene() {
 let fitting = 0;
 addEventListener('resize', () => { cancelAnimationFrame(fitting); fitting = requestAnimationFrame(() => { if (!form.isOpen && !(more && more.isOpen) && phase !== 'opening') fitScene(); if (asking) hang(); }); });
 
-new ResizeObserver(() => { if (street && !form.isOpen) fitScene(); }).observe($('price').querySelector('.p-tag'));      // the price tag made itself small: more room for the house
+new ResizeObserver(refit).observe($('price').querySelector('.p-tag'));      // the price tag made itself small: more room for the house and its button
 
 /* ---- the visit ---- */
 // gift -> opening -> ask -> game -> last -> unlocking -> reward -> explore -> done.   ended: the offer is over
@@ -156,8 +176,8 @@ let mine = null, making = null;
 const makeYours = () => making ||= !yours ? Promise.resolve() : import('./yours.js').then(m => m.createYours({
   dock: dockEl,
   onOpen() { same(); audio.play('tap'); if (rick) rick.stop('rick_skipped'); people.close(); begin('color'); fitScene(); if (show.live && show.live.kind === '3d') import('./stage/grids.js').catch(() => {}); },
-  onClose(picked) { audio.play('tap'); if (!picked) step('yours_skipped'); fitScene(); },
-  onGrid(g) { buzz(12); show.grid(g.pattern.id, g.style ? g.style.id : ''); outside(); },
+  onClose(picked) { same(); audio.play('tap'); if (!picked) step('yours_skipped'); fitScene(); },
+  onGrid(g) { buzz(12); show.grid(g.pattern.id, g.style ? g.style.id : ''); outside(); home.light(); },
   onSkip() { same(); audio.play('tap'); step('yours_skipped'); fitScene(); }, onFirst() { step('yours_chosen'); }
 })).then(m => { mine = m; }).catch(() => {});
 const offerYours = () => { if (mine) mine.at(phase === 'explore'); };
@@ -166,7 +186,7 @@ let thanked = '';     // what the panel said when the form was done, for as long
 function restPhase() { return progress.sent || thanked ? 'done' : settings.ended ? 'ended' : progress.unlocked ? 'explore' : 'game'; }
 
 function toWindow() {
-  root.dataset.screen = 'window'; root.classList.add('on-window');
+  root.dataset.screen = 'window'; root.classList.add('on-window'); makeHome();
   outside();
 }
 
@@ -284,7 +304,7 @@ function ill() { const t = message.trouble; show.trouble(t.id, phase === 'openin
 async function paint(id) {
   const c = colors.find(o => o.id === id); if (!c) return;
   if (rick) rick.stop('rick_skipped'); message.color = id; step('color_picked'); outside(); if (mine && mine.open) mine.chose(); if (longer) longer();
-  await show.paint(c.shade, c.id);
+  home.light(); await show.paint(c.shade, c.id);
   if (message.color === c && root.dataset.screen === 'window') onDone('color', show.middle);      // also when they are already at the next part
 }
 function outside() { if (root.dataset.screen === 'window') scene.setAttribute('aria-label', message.color && message.color.id !== 'white' ? WINDOW_WORDS.replace('A white double-hung window.', `A double-hung window, white inside and ${message.color.name.toLowerCase()} outside.`) : WINDOW_WORDS);
@@ -292,14 +312,14 @@ function outside() { if (root.dataset.screen === 'window') scene.setAttribute('a
   if (street && root.dataset.screen === 'window') scene.setAttribute('aria-label', scene.getAttribute('aria-label').replace('. ', `. It is seen from the street, in every opening of a two-story house${houses[wall] ? ` with ${houses[wall].name.toLowerCase()}` : ''}. `)); }
 // the wall around it, one kind after the other
 let wall = 0, street = false;
-function nextHouse() { if (!houses.length || hands.part !== 'color') return; if (longer) longer(); wall = (wall + 1) % houses.length; audio.play('tap'); show.build(houses[wall].id); announce(houses[wall].name); outside(); }
+function nextHouse() { if (!houses.length || !street || hands.part !== 'color') return; if (longer) longer(6500); wall = (wall + 1) % houses.length; audio.play('tap'); show.build(houses[wall].id); announce(houses[wall].name); outside(); }
 function onDone(f, at) {
   buzz(12); moved.add(f);
   if (phase !== 'game') return;
   if (!progress.keys.includes(f)) pay(f, at); else dock.next(progress.keys);
 }
 let goOn = null, longer = null;      // end the pause after the third key, or start it again
-const pause = ms => new Promise(done => { let timer = setTimeout(done, ms); goOn = done; longer = () => { clearTimeout(timer); timer = setTimeout(done, Math.max(ms, 3500)); }; });
+const pause = ms => new Promise(done => { let timer = setTimeout(done, ms); goOn = done; longer = (more = 3500) => { clearTimeout(timer); timer = setTimeout(done, Math.max(ms, more)); }; });
 const reading = line => 900 + 190 * line.split(' ').length;      // milliseconds to read a line once
 const lastLook = line => Math.max(1800, 240 * line.split(' ').length);      // the last one: they can go on at once with the button, and it goes on by itself
 async function pay(f, at) {
@@ -406,7 +426,7 @@ let lit = false;
 const pauseSoon = ms => { const mine = tapped; setTimeout(() => { if (form.isOpen && mine === tapped) show.pause(); }, ms); };
 function stayLit() {
   if (innerWidth <= 1000 || !wide()) return false;
-  show.resume(); daylight(); show.setInsets(windowSpace()); pauseSoon(message.color ? 6200 : 3200);      // with a color the whole house comes, and takes a little longer
+  show.resume(); daylight(); show.setInsets(windowSpace()); pauseSoon(3200);
   if (message.color && message.color !== WHITE) setTimeout(() => { if (form.isOpen) { lit = true; show.hold('color'); } }, 450);      // after the panel behind the form has taken its place
   return true;
 }
@@ -472,7 +492,7 @@ $('cards').addEventListener('click', e => {
 $('again').addEventListener('click', () => {
   if (rick) rick.stop(); neighbor.check(); people.close(); hands.stop(); forget(); if (mine) mine.forget(); else message.setGrid(); show.grid(); moved.clear(); message.answer = ''; message.color = ''; wall = 0; root.classList.remove('outside'); show.trouble('', true); show.build('gray'); show.paint(WHITE.shade, WHITE.id); untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
   labels.clear(); dock.leave(); dock.tried([]); lock.show(0); if (price) price.takeDown();
-  dock.phase('off'); phase = 'gift'; $('again').hidden = true;
+  dock.phase('off'); phase = 'gift'; $('again').hidden = true; home.show(false);
   root.classList.remove('on-window', 'opening', 'tapped'); root.dataset.screen = 'gift'; $('open').classList.remove('down');
   scene.setAttribute('aria-label', 'A wrapped gift box. Use the Open your gift button to open it.');
   show.setInsets(giftSpace()); show.reset(); audio.play('idle_shimmer');
@@ -490,7 +510,7 @@ addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, at:
 document.addEventListener('click', e => {
   const button = e.target.closest('button,a,input,label'), moved = press && e.detail && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10;
   if (phase === 'gift') { if (e.target.closest('#open') || (!button && !moved && e.target.closest('#scene'))) openGift(performance.now()); return; }
-  if (phase === 'last' && goOn && !moved && !(button && button.id === 'shortcut') && !e.target.closest('.paints')) { goOn(); return; }      // another color is no wish to go on
+  if (phase === 'last' && goOn && !moved && !(button && button.id === 'shortcut') && !e.target.closest('.paints,#home' + (street ? ',#scene' : ''))) { goOn(); return; }      // another color, or the house, is no wish to go on
   if (button) return;
   if (phase === 'opening') skipOpen(); else if (phase === 'unlocking' && act) act.skip();
 });

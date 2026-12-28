@@ -22,16 +22,16 @@
 .y-row label:has(:focus-visible){outline:3px solid #fff;outline-offset:3px}
 .y-styles{padding-top:8px!important}
 .y-says{min-height:18px;margin:4px 0 0;text-align:center;font-size:13px;line-height:18px;color:#dbe7f5}
-@media (hover:hover){.y-row label:not(:has(:checked)):hover{background:rgba(255,255,255,.18)}.y-go:hover{background:linear-gradient(180deg,#286bb8,#175496)}}
+@media (hover:hover){.y-row label:not(:has(:checked)):hover{background:rgba(255,255,255,.18)}.y-go:hover{background:linear-gradient(180deg,#2464ae,#155090)}.y-go:hover small{color:#fff}}
 
 /* while they choose: the grid, the colors and the green button. Everything else waits */
 #dock.yours>:is(.tiles,.cards,.proof,#pass){display:none!important}
 #dock.yours>.control{margin-top:4px}
-#yours.plain+.control{display:none}
+#dock.yours>#yours.plain+.control{display:none}      /* only while they choose: the same part holds the slider of the game */
 #dock.talking>:is(#yours-offer,#yours,#yours-other){display:none!important}
 
 #yours-other{display:none;margin:4px 0 0;text-align:center;font:600 13px/1.35 var(--body);color:#fff}
-.pictures.own-grid.on-window:is(:not(.outside),.grid-missing):not(.opening):not(.lights-down) #yours-other{display:block}
+.own-grid.on-window:is(.pictures:not(.outside),.grid-missing):not(.opening):not(.lights-down) #yours-other{display:block}
 
 @media (max-width:639px) and (max-height:699px),(max-height:540px){
  .y-row label{gap:2px;padding:3px 2px;font-size:12px}.y-row svg{width:20px;height:25px}.y-styles{padding-top:6px!important}

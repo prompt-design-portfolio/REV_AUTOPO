@@ -14,7 +14,7 @@ For whoever designs and prints the card. The card has one job: get the homeowner
 | Phone number | One number used for this mailing only, so that calls from the card can be counted |
 | Offer | `Half price per window`. If the amounts are on the card too: `Regular price $2,800. Your price $1,400 a window.` |
 | Which window | `Price for our 7900 double-hung window.` |
-| Terms | `Minimum of four windows. Good for 30 days after you claim it.` |
+| Terms | `Installation included. Minimum of four windows. Good for 30 days after you claim it.` |
 | License | `MHIC # 125294`, and the number for each other state you mail to |
 | Who it is from | The logo, and the company's postal address |
 

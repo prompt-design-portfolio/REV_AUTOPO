@@ -223,12 +223,14 @@ go down, and a tap goes on at once. `Get my free estimate` still goes straight t
 
 ## The color of the outside
 
-`Color` goes out into the yard and shows the window in the wall of a house. One tap on a color paints the
-outside. It starts in white, with `White` picked, and a tap on `White` counts as a choice too. The inside stays white. `House` changes the home: gray siding, brick, white or tan.
+`Color` turns the window around and shows it from outside. One tap on a color paints it, and earns the key. It starts in white, with
+`White` picked, and a tap on `White` counts as a choice too. The inside stays white.
 
-- **After a pick the camera goes back until the whole house stands there**, and the color runs across all its windows. The next color, a
-  pattern of `Make it yours` and `House` then show on the house right away. A style of grid is shown from close by, because nobody could
-  see it from the street. The next part brings the camera back to the window.
+- **`See it on a home`** stands at the lower edge of the picture and lights up after the first pick. A tap brings the house: the wall forms
+  around the window, the camera goes back until the whole house stands there, and the color runs across all its windows. Nothing comes by itself, and
+  whoever goes on without it loses nothing. The words are `home` and `house` under `color` in `js/copy.js`. Without `home` there is no button.
+- **On the house** a color or a grid of `Make it yours` shows at once, `Change the house` goes to the next home, and `Back to the window`
+  leads back. On the smallest phones that one is only an arrow. After the third key, looking at the house gives a few seconds more before the price.
 - **The four homes are drawn by code**, without a photo or a model of a real place: `js/stage/homes.js` has their shapes and colors in
   meters, `js/stage/home.js` how they are drawn. They are made when somebody goes outside for the first time, a little in every frame.
 - **Phones without 3D** see the same homes on pictures in `img/home/`, about 40 KB for each home. After a change to a home, run
@@ -241,6 +243,13 @@ outside. It starts in white, with `White` picked, and a tap on `White` counts as
 - **The last color they picked goes along with the request**, by its name, and the caller reads it in the brief.
   It is what they liked on the screen, not an order. It is forgotten when the tab is closed.
 - **While no color name is approved**, a page that is live has no `Color` button, and six moves.
+
+## Large text
+
+Many people make the text on their phone larger. When the panel then leaves too little room for the window, it gives things
+up in this order, only as far as needed: the names under the small buttons return to their usual size, the ways to other
+pages go, then the line with the reviews, then the price tag returns to its usual size. Beside the window, on a phone on its
+side, it scrolls if it is still too tall (`fitPanel` in `js/main.js`, checked by `tests/large-text.test.mjs`).
 
 ## Make it yours
 

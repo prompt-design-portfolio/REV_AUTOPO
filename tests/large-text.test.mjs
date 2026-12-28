@@ -27,3 +27,26 @@ test('the three cards', { concurrency: 4 }, async t => {
     await close();
   })));
 });
+
+// after the unlock: the price stays clear of the logo, the window can be seen, and the green button is on the screen
+test('the panel after the unlock', { concurrency: 4 }, async t => {
+  const unlocked = `if (!localStorage.getItem('tc-gift2')) localStorage.setItem('tc-gift2', JSON.stringify({ opened: true, keys: ['open', 'tilt', 'lock'], promises: ['comfort', 'peace'], unlocked: true }))`;
+  const bad = page => page.evaluate(() => {
+    const box = s => { const e = document.querySelector(s); return e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' ? e.getBoundingClientRect() : null; }, out = [], dock = document.querySelector('#dock'), d = dock.getBoundingClientRect(), beside = d.left > innerWidth * .3, bar = box('#banner'), roof = bar ? bar.bottom : 0;
+    const price = box('#offer'), top = document.querySelector('#top').getBoundingClientRect().bottom, first = price || box('#yours'), green = box('#claim2');
+    if (!beside && first.top - top < (bar ? 80 : 90)) out.push(`${Math.round(first.top - top)} px for the window`); if (beside && d.top < roof) out.push(`the panel begins ${Math.round(roof - d.top)} px behind the top`);
+    if (!beside && (!green || green.bottom > innerHeight)) out.push('no green button'); if (beside && d.bottom > innerHeight) out.push(`the panel ends ${Math.round(d.bottom - innerHeight)} px below the screen`);
+    if (beside && green.bottom > d.bottom && dock.scrollHeight <= dock.clientHeight) out.push('the green button cannot be reached'); if (document.documentElement.scrollWidth > innerWidth) out.push('wider than the screen');
+    const names = [...document.querySelectorAll('#dock .tile span,#dock .dabs span')].filter(e => e.offsetParent).map(e => { const s = document.createRange(); s.selectNodeContents(e); return s.getBoundingClientRect(); }); for (let i = 1; i < names.length; i++) if (Math.abs(names[i].top - names[i - 1].top) < 4 && names[i].left < names[i - 1].right) out.push('two names run into each other');
+    return [...new Set(out)];
+  });
+  await Promise.all(['small', 'short', 'usual', 'sideways'].flatMap(phone => [[LIVE, 'live'], [{}, 'preview']].map(([settings, name]) => run(`${phone}, ${name}`, t, async () => {
+    const { page, trouble, close } = await visit({ ...all, phone, before: unlocked, settings: { ...settings, price } }); await page.waitForSelector('#yours-offer:visible', { timeout: 20000 });
+    for (const size of [100, 130, 150]) {
+      await larger(page, size); await page.evaluate(() => dispatchEvent(new Event('resize'))); await page.click('[data-f=open]', { force: true }); await page.waitForTimeout(450); assert.deepEqual(await bad(page), [], `${size}%, a part`);
+      await page.click('[data-f=color]', { force: true }); await page.waitForTimeout(450); assert.deepEqual(await bad(page), [], `${size}%, the colors`);
+      await page.$eval('.y-go', b => b.click()); await page.waitForTimeout(450); assert.deepEqual(await bad(page), [], `${size}%, the choices`); await page.$eval('.y-done', b => b.click()); await page.waitForTimeout(200);
+    }
+    assert.deepEqual(trouble, []); await close();
+  }))));
+});

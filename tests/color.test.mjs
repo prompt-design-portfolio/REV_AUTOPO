@@ -41,9 +41,8 @@ test('picking a color', { concurrency: 4 }, async t => {
     run('live, without approved names there is no color, and the rest works', t, async () => {
       const { page, trouble, close } = await visit({ calm: true, words: 'marked', settings: LIVE }); await openBox(page); await page.waitForSelector('#control input'); assert.equal(await page.locator('[data-f=color]').count(), 0); assert.equal(await page.locator('.tile').count(), 6); await earn(page); assert.equal(await keys(page), 1); assert.deepEqual(trouble, []); await close();
     }),
-    run('the House button is there on pictures too, but not while there are none of the houses', t, async () => {
-      const { page, close } = await visit(all); await openBox(page); await answer(page, 'looks'); await page.waitForSelector('.house:visible'); await close();
-      const set = JSON.parse(read('img/still/set.json')); delete set.homes; const none = await visit({ ...all, files: { 'img/still/set.json': JSON.stringify(set) } }); await openBox(none.page); await answer(none.page, 'looks'); await none.page.waitForTimeout(500); assert.equal(await shows(none.page, '.house'), false); await none.close();
+    run('no button for a home while there are no pictures of one', t, async () => {
+      const set = JSON.parse(read('img/still/set.json')); delete set.homes; const { page, close } = await visit({ ...all, files: { 'img/still/set.json': JSON.stringify(set) } }); await openBox(page); await answer(page, 'looks'); await page.waitForTimeout(500); assert.equal(await shows(page, '.h-main'), false); await close();
     })
   ]);
 });
@@ -65,7 +64,7 @@ test('it fits every screen, and each color can be tapped', { concurrency: 5 }, a
   })));
 });
 
-test('live 3D: the outside, a color and another wall, without errors', { timeout: 90000 }, async () => {
+test('live 3D: the outside and a color, without errors', { timeout: 90000 }, async () => {
   const { page, trouble, close } = await visit({ ...all, depth: true }); page.setDefaultTimeout(40000); await openBox(page); await answer(page, 'looks'); await page.waitForTimeout(1500); await pick(page, 'brown');
-  await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 1, null, { timeout: 30000 }); if (await shows(page, '.house')) { await page.click('.house'); await page.waitForTimeout(1500); } assert.deepEqual(trouble, []); await close();
+  await page.waitForFunction(() => document.querySelectorAll('#rail .slot.has').length === 1, null, { timeout: 30000 }); assert.deepEqual(trouble, []); await close();
 });
