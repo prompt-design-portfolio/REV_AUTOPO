@@ -24,7 +24,8 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "test": false,
   "submittedAt": "2030-01-15T14:03:22.418Z",
   "concern": "drafts",
-  "featuresTried": ["seal", "lock", "grid"],
+  "featuresTried": ["seal", "lock", "color"],
+  "color": "Bronze",
   "promisesSeen": ["comfort", "peace", "beauty"],
   "rickPlayed": true,
   "rickFinished": true,
@@ -34,7 +35,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "variant": "a",
   "drop": "spring1",
   "visit": "0b9f7c1e-8f0e-4a53-9d53-5a3f1f6f2c11",
-  "pageVersion": "2.5",
+  "pageVersion": "2.6",
   "secondsOnPage": 96,
   "consentText": "The exact sentence that was above the button.",
   "offer": "Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it.",
@@ -43,7 +44,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "callPromise": "We'll call you in the morning.",
   "suspect": [],
   "brief": [
-    "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Grid. Looked at Rick's story and the warranty.",
+    "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Color. Liked the outside in Bronze. Looked at Rick's story and the warranty.",
     "Call: morning. From: Postcard, mailing spring1, card K7M2QX. They were told: \"We'll call you in the morning.\"",
     "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it. Price for our 7900 double-hung window. Minimum of four windows. Honor it through February 14, 2030.",
     "Open with: \"You said drafts come first. Which room is the coldest?\""
@@ -60,7 +61,8 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
 | `test` | `true` when the card's code is `TEST`, in any case. **Nobody should be called, and it should not be counted.** Everything else works as usual, so the whole way can be tried on the live page | No |
 | `submittedAt` | When the button was tapped, by the clock of the customer's phone, in UTC | No |
 | `concern` | `drafts`, `noise`, `looks`, `clean`, `old`, `fogged` or `looking` | Yes |
-| `featuresTried` | Parts of the window moved all the way: `open`, `tilt`, `lock`, `glass`, `seal`, `grid` | Yes, `[]` |
+| `featuresTried` | Parts of the window moved all the way: `open`, `tilt`, `lock`, `glass`, `seal`, `grid`, `color` | Yes, `[]` |
+| `color` | The last color they gave the outside of the window, by its name. What they liked on the screen, not an order | Yes |
 | `promisesSeen` | The promises that were on the screen: `comfort`, `beauty`, `peace` | Yes, `[]` |
 | `rickPlayed`, `rickFinished`, `installOpened`, `warrantyOpened` | `true` or `false`, for this visit. `rickFinished` means the part they started came to its end, which can be the 30 to 40 seconds that go with their answer | No |
 | `channel` | `mail`, `email`, `id` (Informed Delivery), `ref` (shared by a neighbor) or `direct` | No |

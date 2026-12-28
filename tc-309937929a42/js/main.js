@@ -1,7 +1,7 @@
 // The whole visit, from the box to the thank-you. Each part of the screen has its own file;
 // this one decides what happens next.
 import { progress, remember, forget, settings, unconfirmed, version, variant, changes, plain, copy, line, over } from './state.js';
-import { message, question } from './message.js';
+import { message, question, colors, houses } from './message.js';
 import { step, recount } from './events.js';
 import { createShow } from './show.js';
 import { createLock } from './keys.js';
@@ -65,7 +65,7 @@ $('fine').textContent = settings.licence;
 const dockEl = $('dock'), reward = $('reward'), app = $('app'), scene = $('scene');
 const show = createShow({ canvas: $('view'), scene, root, reduced, debug: test, plain });
 const lock = createLock($('rail'), $('fx'), reduced, settings.headStart, message.boxOpened);
-const dock = createDock(dockEl, { onFeature, onControl: (f, v) => hands.set(v) });
+const dock = createDock(dockEl, { onFeature, onControl: (f, v) => (f === 'color' ? paint(v) : f === 'house' ? nextHouse() : hands.set(v)) });
 const hands = createHands({ scene, show, onMove: (f, v) => { people.close(); dock.set(f, v); }, onDone, onTap: onFeature });
 const tag = question && createQuestion({ box: $('ask'), question, reduced, onAnswer: answered });
 const labels = createLabels($('labels'), () => { const i = windowSpace(); return { top: i.top, left: i.left, right: innerWidth - i.right, bottom: innerHeight - i.bottom, tag: $('price').hidden ? null : $('price').getBoundingClientRect() }; });
@@ -84,7 +84,7 @@ const moved = new Set();      // every part that was moved all the way on this v
 
 show.on('cue', ({ name, ...how }) => { audio.play(name, how); if (name === 'lock_snap' || name === 'seat') buzz(12); });
 show.on('buzz', ({ ms }) => buzz(ms));
-show.on('tap', ({ mode, feature }) => { if (mode === 'window' && feature) onFeature(feature); });   // touching the part itself works too
+show.on('tap', ({ mode, feature }) => { if (mode === 'window' && feature) (feature === 'house' ? nextHouse : onFeature)(feature); });   // touching the part itself works too
 show.on('label', d => labels.take(d));
 show.on('no3d', () => step('no_3d'));
 
@@ -150,12 +150,12 @@ function restPhase() { return progress.sent || thanked ? 'done' : settings.ended
 
 function toWindow() {
   root.dataset.screen = 'window'; root.classList.add('on-window');
-  scene.setAttribute('aria-label', WINDOW_WORDS);
+  outside();
 }
 
 // put the panel in the state that fits what has been earned
 function settle() {
-  phase = restPhase(); raised = true; if (price && phase !== 'game') price.takeDown(); $('tiles').classList.remove('wait'); people.close();
+  phase = restPhase(); raised = true; ill(); if (price && phase !== 'game') price.takeDown(); $('tiles').classList.remove('wait'); people.close();
   if (phase === 'game' && message.due) { phase = 'ask'; lock.show(progress.keys.length); $('again').hidden = true; ask(); return; }
   dock.phase(phase);
   lock.show(progress.unlocked ? 3 : progress.keys.length);
@@ -165,7 +165,7 @@ function settle() {
     if (price) price.hang(true);
     dock.leave(); dock.tried(progress.keys); hands.stop();
     const n = progress.keys.length;
-    if (n) { dock.key(n, progress.promises[n - 1]); dock.next(progress.keys); } else begin(message.next([]), true);      // the first one is ready to be moved
+    if (n) { dock.key(n, progress.keys[n - 1], progress.promises[n - 1]); dock.next(progress.keys); } else begin(message.next([]), true);      // the first one is ready to be moved
   } else {
     dock.tried([]); dock.plain();
     if (phase === 'done') { dock.leave(); hands.stop(); dock.message(thanked || "We have your request. We'll call you to set up your free estimate.", inviting()); }
@@ -178,6 +178,7 @@ const inviting = () => rick ? "While you're here, hear from Rick." : '';
 /* arrive */
 async function arrive() {
   step('arrived');
+  if (message.color) show.paint(message.color.shade, message.color.id);      // the page was loaded again: their color is still on
   if (progress.opened || settings.ended) {
     phase = 'window'; root.classList.remove('tapped'); toWindow(); show.start('window');
     await cssReady; settle(); fitScene();
@@ -228,7 +229,7 @@ function ask() {
 }
 function answered(id) {
   const here = $('ask').contains(document.activeElement);
-  audio.play('tap'); buzz(12); message.answer = id; step('question_answered'); untie(); same();
+  audio.play('tap'); buzz(12); message.answer = id; step('question_answered'); untie(); same(); ill(); if (message.trouble.id) audio.play('whoosh', { gain: .35 });
   if (phase === 'ask') { settle(); fitScene(); } else if (phase === 'opening') panelUp();   // the window is still settling: the panel waits for it
   if (here) $('say').focus({ preventScroll: true });
 }
@@ -254,20 +255,33 @@ function onFeature(f) {
   begin(f); fitScene();
 }
 function begin(f, first) {
-  labels.clear(); dock.quiet(); dock.choose(f);
+  labels.clear(); root.classList.toggle('outside', f === 'color'); dock.quiet(); dock.choose(f);
   if (phase === 'game') { dock.ask(f, first); if (!first) announce($('say').textContent.trim()); }
   hands.start(f, { keep: phase !== 'game' });
 }
+// the trouble they named shows on the window until the first move has put it right
+function ill() { const t = message.trouble; show.trouble(t.id, phase === 'opening' || phase === 'ask' || phase === 'game' ? message.cured : true, t.see); }
+async function paint(id) {
+  const c = colors.find(o => o.id === id); if (!c) return;
+  if (rick) rick.stop('rick_skipped'); message.color = id; step('color_picked'); outside(); if (longer) longer();
+  await show.paint(c.shade, c.id);
+  if (message.color === c && root.dataset.screen === 'window') onDone('color', show.middle);      // also when they are already at the next part
+}
+function outside() { if (root.dataset.screen === 'window') scene.setAttribute('aria-label', message.color && message.color.id !== 'white' ? WINDOW_WORDS.replace('A white double-hung window.', `A double-hung window, white inside and ${message.color.name.toLowerCase()} outside.`) : WINDOW_WORDS); }
+// the wall around it, one kind after the other
+let wall = 0;
+function nextHouse() { if (!houses.length || hands.part !== 'color') return; if (longer) longer(); wall = (wall + 1) % houses.length; audio.play('tap'); show.build(houses[wall].id); announce(houses[wall].name); }
 function onDone(f, at) {
   buzz(12); moved.add(f);
   if (phase !== 'game') return;
   if (!progress.keys.includes(f)) pay(f, at); else dock.next(progress.keys);
 }
-let goOn = null;
+let goOn = null, longer = null;      // end the pause after the third key, or start it again
+const pause = ms => new Promise(done => { let timer = setTimeout(done, ms); goOn = done; longer = () => { clearTimeout(timer); timer = setTimeout(done, Math.max(ms, 3500)); }; });
 const reading = line => 900 + 190 * line.split(' ').length;      // milliseconds to read a line once
 async function pay(f, at) {
-  const keys = [...progress.keys, f], n = keys.length, promise = message.promise(progress.promises);
-  remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 });
+  const keys = [...progress.keys, f], n = keys.length, promise = message.promise(f, progress.promises);
+  remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 }); ill();      // told to a picture that comes later, too
   if (n > 2) { phase = 'last'; dock.quiet(); people.close(); }
   audio.play('keyfly');
   const visit = tapped;
@@ -277,11 +291,11 @@ async function pay(f, at) {
   dock.tried(keys);
   let line = '';
   const free = () => !form.isOpen && !(rick && rick.on);
-  if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, promise); if (message.said(promise).name) step('promise' + n); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
+  if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, f, promise); if (message.said(f, promise).name) step('promise' + n); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
   if (n > 2) {
     // time to read the last promise before the lights go down. A tap goes on at once
-    if (phase === 'last') await Promise.race([wait(line ? reading(line) : 450), new Promise(r => { goOn = r; })]);
-    goOn = null; if (phase === 'last') startUnlock();
+    if (phase === 'last') await pause((line ? reading(line) : 450) + (f === 'color' ? 1500 : 0));      // a moment more for looking at a color
+    goOn = longer = null; if (phase === 'last') startUnlock();
     return;
   }
   // they went on to another part while the key was flying: its promise first, and then how to move that part
@@ -299,6 +313,7 @@ async function pay(f, at) {
 let act = null, ready = false;
 function startUnlock() {
   if (rick) rick.stop(); people.close(); hands.stop(); dock.leave();
+  root.classList.remove('outside'); ill();
   $('r-back').textContent = message.back; $('r-back').hidden = !message.back;
   phase = 'unlocking'; ready = false; night = true; labels.clear(); root.classList.add('lights-down');
   dock.phase('unlocking'); fitScene(); step('unlocked'); if (price) price.prepare();
@@ -380,7 +395,7 @@ if (settings.rick) {
   rick = createRick({
     stand: $('rick'), talk: $('talk'), dock: dockEl, settings: settings.rick, chapter: () => message.answer || 'looking', whole: line(words.whole), back: line(words.back) || explore, ready: () => ['game', 'explore', 'done', 'ended'].includes(phase),
     onStart() {
-      people.close(); people.talking(true); audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); fitScene();
+      people.close(); people.talking(true); audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); root.classList.remove('outside'); fitScene();
       requestAnimationFrame(() => { fitScene(); $('talk').querySelector('.skip').focus({ preventScroll: true }); });
     },
     // the panel goes back to what it said before; the keys earned so far are still there
@@ -421,7 +436,7 @@ $('cards').addEventListener('click', e => {
 
 /* start over */
 $('again').addEventListener('click', () => {
-  if (rick) rick.stop(); people.close(); hands.stop(); forget(); moved.clear(); message.answer = ''; untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
+  if (rick) rick.stop(); people.close(); hands.stop(); forget(); moved.clear(); message.answer = ''; message.color = ''; wall = 0; root.classList.remove('outside'); show.trouble('', true); show.build('gray'); if (colors[0]) show.paint(colors[0].shade, colors[0].id); untie(true); recount(); form.clear(); thanked = ''; night = false; tapped = -1;
   labels.clear(); dock.leave(); dock.tried([]); lock.show(0); if (price) price.takeDown();
   dock.phase('off'); phase = 'gift'; $('again').hidden = true;
   root.classList.remove('on-window', 'opening', 'tapped'); root.dataset.screen = 'gift'; $('open').classList.remove('down');
@@ -441,7 +456,7 @@ addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, at:
 document.addEventListener('click', e => {
   const button = e.target.closest('button,a,input,label'), moved = press && e.detail && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10;
   if (phase === 'gift') { if (e.target.closest('#open') || (!button && !moved && e.target.closest('#scene'))) openGift(performance.now()); return; }
-  if (phase === 'last' && goOn && !moved && !(button && button.id === 'shortcut')) { goOn(); return; }
+  if (phase === 'last' && goOn && !moved && !(button && button.id === 'shortcut') && !e.target.closest('.paints')) { goOn(); return; }      // another color is no wish to go on
   if (button) return;
   if (phase === 'opening') skipOpen(); else if (phase === 'unlocking' && act) act.skip();
 });

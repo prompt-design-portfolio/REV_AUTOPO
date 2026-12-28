@@ -1,4 +1,4 @@
-// The 3D stage: loads the models, runs the opening, lets a hand move the six features, and draws only when something moves.
+// The 3D stage: loads the models, runs the opening, lets a hand move the parts, and draws only when something moves.
 import {
   WebGLRenderer, Scene, Group, Mesh, Box3, Color, Vector2, Vector3, Raycaster, TextureLoader, SRGBColorSpace, NoColorSpace, NeutralToneMapping, PCFShadowMap,
   RepeatWrapping, PlaneGeometry, MeshBasicMaterial, GLTFLoader, MeshoptDecoder
@@ -8,6 +8,8 @@ import { CameraRig, corners } from './camera.js';
 import { Paper, paperCount } from './paper.js';
 import { LABELS, listen, words } from './parts.js';
 import * as look from './look.js';
+import { cures } from '../cures.js';
+import { makeOutlook, makeHouse, makeTrouble } from './house.js';
 
 const LEVELS = ['low', 'mid', 'high'];
 const SETTINGS = {
@@ -123,8 +125,10 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     return load('window', async () => {
       const [gltf, ao] = await Promise.all([loader.loadAsync(here('models/window.glb')), optional(picture('textures/window-ao.webp'))]);
       if (ao) ao.channel = 1;
-      const mats = look.windowMaterials({ ao }), n = dress(gltf.scene, mats);
+      const paint = look.coat(), mats = look.windowMaterials({ ao, paint }), n = dress(gltf.scene, mats);
+      gltf.scene.updateMatrixWorld(true); gltf.scene.traverse(o => { if (['vinyl', 'vinyl_bead', 'grid'].includes(o.material?.name)) look.markRest(o, o.name.startsWith('lower') ? .008 : o.name.startsWith('upper') ? -.058 : -.025); });
       const root = new Group(); root.add(gltf.scene); root.visible = false; scene.add(root);
+      win.outlook = makeOutlook(); win.outlook.mesh.raycast = () => {}; root.add(win.outlook.mesh); lookOut('summer', true); scenery('room').then(t => { win.outlook.u.uIn.value = t; invalidate(); });
       const box = o => new Box3().setFromObject(o);
       const low = box(n.sash_lower), up = box(n.sash_upper), all = box(gltf.scene);
       const rest = {}; for (const k of ['sash_lower', 'sash_upper', 'igu', 'latch_L', 'latch_R', 'lower_glass_outer', 'lower_lowe', 'lower_spacer', 'lower_glass_inner']) if (n[k]) rest[k] = n[k].position.clone();
@@ -132,21 +136,63 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       const can = { openTravel: .364, leverOpen: 1.885, latchSlide: .0176, tiltMax: .8727, ...(n.win?.userData || {}) };
       // the band of light that wipes the grid travels just past both ends of the bars
       const sweep = [9, -9]; n.upper_grid?.traverse(o => { const p = o.geometry?.attributes.position; for (let i = 0; i < (p?.count || 0); i++) { const d = p.getX(i) * .8 + p.getY(i) * .6; sweep[0] = Math.min(sweep[0], d - .02); sweep[1] = Math.max(sweep[1], d + .08); } });
-      Object.assign(win, { root, n, mats, sweep, dusk: look.duskFor(mats), low, up, all, rest, can, squash: keyOf(n.bulb_seal, 'squash'), travel: can.openTravel, lean: Math.min(.80, can.tiltMax - .06), line: look.makeLine((low.max.x - low.min.x) * 1.0) });
+      Object.assign(win, { root, n, mats, paint, sweep, dusk: look.duskFor(mats), low, up, all, rest, can, squash: keyOf(n.bulb_seal, 'squash'), travel: can.openTravel, lean: Math.min(.80, can.tiltMax - .06), line: look.makeLine((low.max.x - low.min.x) * 1.0) });
       win.line.mesh.position.set((low.min.x + low.max.x) / 2, low.min.y + .012, low.max.z + .004); root.add(win.line.mesh);
       lightRooms('day');
       if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(root, rig.cam, scene).catch(() => {}); else renderer.compile(root, rig.cam, scene);
       Object.values(mats).forEach(m => m.aoMap && renderer.initTexture(m.aoMap));
-      warm = true; win.ready = true; emit('windowReady'); if (mode === 'window') showWindow(); invalidate();      // its picture was standing in for it
+      warm = true; win.ready = true; emit('windowReady'); if (mode === 'window') ail(); if (mode === 'window') showWindow(); invalidate();      // its picture was standing in for it
     });
   }
+
+  /* ---------- around the window: the view, the wall of the house, and the trouble the visitor named ---------- */
+  const views = {}, scenery = name => (views[name] ||= picture(`img/view/${name}.webp`).then(t => { t.flipY = true; t.needsUpdate = true; return t; }).catch(() => { views[name] = null; return null; }));
+  let outside = '', house = 'gray', furnished = null;
+  async function lookOut(name, now) {
+    if (outside === name || !win.outlook) return; outside = name; const t = await scenery(name), u = win.outlook.u;      // no window yet: it asks again when it is there
+    if (!t || !u || outside !== name) return;
+    u.uFrom.value = u.uOut.value || t; u.uOut.value = t; if (now || reducedMotion || mode !== 'window') T.set({ change: 1 }); else { T.clear(['change']); T.set({ change: 0 }); T.to('change', 1, { dur: .8, curve: ease.inOut2 }); } invalidate();
+  }
+  // the wall and the effects are made once the opening is over, so that nothing is prepared while it runs
+  function furnish() {
+    return furnished ||= (async () => {
+      const wall = makeHouse(), t = makeTrouble(), extra = new Group(), pin = (mesh, node, x, y, z) => { mesh.position.copy(node.worldToLocal(win.root.localToWorld(new Vector3(x, y, z)))); mesh.raycast = () => {}; node.add(mesh); return mesh.position.z; };
+      wall.all.forEach(m => (m.name = 'house')); wall.build(house);
+      const was = { ...T.v }; T.set(REST); poseWindow(); win.root.updateMatrixWorld(true);      // pinned while every part is at rest
+      const glass = win.n.igu || win.n.sash_lower_tilt;
+      t.fogZ = pin(t.lowFog, glass, 0, .378, .010); t.dirtZ = pin(t.lowDirt, glass, 0, .378, -.0125); pin(t.upFog, win.n.sash_upper, 0, .8895, -.058); pin(t.upDirt, win.n.sash_upper, 0, .8895, -.0785);
+      T.set(was); extra.add(wall.group, t.draught, t.wave); [...t.draught.children, t.wave].forEach(m => (m.raycast = () => {})); win.root.add(extra);
+      if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(extra, rig.cam, scene).catch(() => {}); win.house = wall; win.trouble = t; invalidate();
+    })();
+  }
+  // what is wrong with the window they have now, shown on this one until the right part has been moved. '' is nothing
+  const VIEW = { drafts: 'winter', noise: 'street' };
+  const left = () => (ailing || named === 'noise' ? 1 : 0);      // a new window does not take all the noise away, and the picture does not say so
+  let named = '', ailing = false, seeing = '', quietFor = 99;
+  async function trouble(id = '', mended = false, see = '') {
+    if (named === id && ailing === !mended) return;
+    named = id; seeing = see; ailing = !!id && !mended; quietFor = 0; if (mode === 'window' && win.ready) await ail();      // still opening: once it is over
+  }
+  async function ail() {
+    const id = named; lookOut(VIEW[id] || 'summer'); if (ailing) await furnish(); if (named !== id) return;
+    T.clear(['bad']); if (reducedMotion) T.set({ bad: left() }); else T.to('bad', left(), { dur: ailing ? .8 : .5, curve: ease.inOut2 }); invalidate();
+  }
+  function cure(name, now = reducedMotion) { if (!ailing || !cures(named, name)) return; ailing = false; T.clear(['bad']); if (now) T.set({ bad: left() }); else T.to('bad', left(), { dur: .5 }); }
+  // paint the outside. Settles when the last of it is dry
+  async function paint(hex) {
+    if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
+    if (now) { T.set({ coat: 1, coatGlow: 0 }); if (hand?.name === 'color') cure('color', true); invalidate(); return; }
+    T.set({ coat: 0, coatGlow: 1 }); T.to('coat', 1, { dur: .95, curve: ease.inOut2 }).to('coatGlow', 0, { at: .75, dur: .2 }); cue('grid', { rate: .9 }); invalidate();
+    await new Promise(done => T.call(.95, () => { cure('color', true); cue('grid', { rate: 1.12 }); done(); }, true));      // the worn paint goes under the new
+  }
+  async function build(id) { house = id; if (!win.ready) return; await furnish(); if (reducedMotion || T.v.wall < .5) { win.house.build(id); invalidate(); return; } T.clear(['wall']); T.to('wall', .16, { dur: .22, curve: ease.inOut2 }).to('wall', 1, { at: .24, dur: .6, curve: ease.out2 }); T.call(.23, () => win.house.build(house), true); invalidate(); }
 
   /* ---------- the window's parts ---------- */
   const T = new Tracks({
     lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, wipe: 2, wipeGlow: 0, seal: 0, sealShow: 0, line: 0,
-    day: 0, dim: 0, dusk: 0, halo: 0, haloZ: 0, sun: 1, envLight: 1, keyLight: 1.5, rim: .16, veil: 0, turn: 0, bob: 0
+    day: 0, dim: 0, dusk: 0, halo: 0, haloZ: 0, sun: 1, envLight: 1, keyLight: 1.5, rim: .16, veil: 0, turn: 0, bob: 0, flip: 0, wall: 0, view: 0, change: 1, bad: 0, coat: 1, coatGlow: 0
   });
-  const REST = { lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, seal: 0, sealShow: 0, line: 0, wipeGlow: 0 };
+  const REST = { lowY: 0, upY: 0, tilt: 0, lock: 0, late: 0, latch: 0, e1: 0, e2: 0, e3: 0, e4: 0, seal: 0, sealShow: 0, line: 0, wipeGlow: 0, flip: 0, wall: 0 };
   const PARTS = Object.keys(REST);
   function poseWindow() {
     const { n, rest } = win, v = T.v; if (!n) return;
@@ -165,7 +211,19 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     win.line.power.value = v.line * smooth(part(v.seal, .2, 1)) * smooth(part(v.lowY, .03, 0)); win.line.mesh.visible = win.line.power.value > .01;
     const g = win.mats.grid.userData.u; g.uWipe.value = v.wipe; g.uWipeGlow.value = v.wipeGlow;
     for (const m of [win.mats.vinyl, win.mats.vinyl_bead]) m.userData.near.set(lerp(.84, .22, v.dim), lerp(1.02, 2.6, v.dim));      // in the dark, one soft light from the upper left shapes the frame
-    win.dusk(v.dusk); win.root.rotation.y = v.turn;
+    win.dusk(v.dusk); win.root.rotation.y = v.turn + v.flip * Math.PI;
+    const o = win.outlook, away = Math.cos(win.root.rotation.y - (rig.at.yaw + rig.orbit.yaw) * Math.PI / 180) < 0;      // on which side of it the visitor is
+    o.side(away); o.u.uShow.value = v.view; o.u.uDim.value = v.dim; o.u.uMix.value = v.change; o.u.uSnow.value = outside === 'winter' ? v.change : 0; o.mesh.visible = v.view > .003 && !!(away ? o.u.uIn.value : o.u.uOut.value);
+    const p = win.paint; p.uSweep.value = v.coat >= 1 ? 9 : lerp(-.36, 1.10, v.coat); p.uSweepGlow.value = v.coatGlow; p.uAge.value = named === 'old' || named === 'looks' ? v.bad : 0; p.uFresh.value = active === 'open' && named === 'old' ? part(v.lowY / win.travel, .10, .92) : 0;
+    room.floor.material.depthWrite = v.wall < .003;
+    if (!win.house) return;
+    win.house.grow(v.wall);
+    const t = win.trouble, gap = clamp(v.lowY / RAISED), is = id => (named === id ? v.bad * (1 - v.dim) * (1 - clamp(v.flip * 3)) : 0), put2 = (a, k) => a.forEach(m => (m.visible = k > .004));
+    const fog = is('fogged'), dirt = named === 'clean' ? v.bad * (1 - v.dim) : 0, cold = is('drafts') * (.26 + .74 * gap) * (1 - v.seal), loud = is('noise') * (.20 + .80 * gap * (1 - v.seal));
+    t.fog.uniforms.uMuch.value = fog; t.fog.uniforms.uWipe.value = part(v.e1, .06, .80); t.lowFog.position.z = t.fogZ + v.e3 * .36; put2([t.lowFog, t.upFog], fog);
+    t.dirt.uniforms.uMuch.value = dirt; t.dirt.uniforms.uWipe.value = active === 'tilt' ? part(v.tilt / win.lean, .40, .97) : 0; t.lowDirt.position.z = t.dirtZ + v.e1 * .13; put2([t.lowDirt, t.upDirt], dirt);
+    t.streams.forEach((s, i) => (s.uMuch.value = cold * (i ? smooth(part(gap, i * .2 - .1, i * .3 + .1)) : 1))); t.draught.scale.y = 1 + gap * .9; put2([t.draught], cold);
+    t.rings.uniforms.uMuch.value = loud; put2([t.wave], loud);
   }
 
   /* ---------- shots ---------- */
@@ -177,11 +235,12 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     glass: () => { const b = win.low, h = b.max.y - b.min.y; return { yaw: 58, pitch: 14, margin: .92, points: corners(b.min.x, b.min.y + h * .02, 0, b.max.x, b.max.y - h * .02, .50) }; },
     lock: () => { const y = win.low.max.y - .012; return { yaw: 47, pitch: 33, margin: .87, points: corners(-.20, y - .03, -.02, .20, y + .03, .05) }; },
     seal: () => ({ yaw: 38, pitch: 17, margin: .95, points: corners(win.all.min.x * .55, 0, 0, win.all.max.x, .36, .06) }),
+    color: () => ({ yaw: -21, pitch: 5, margin: .90, turn: [-24, 58], points: corners(-.50, -.05, -.05, .50, 1.33, .14) }),      // from the yard
     grid: () => { const b = win.up; return { yaw: 14, pitch: 4, margin: .95, points: corners(b.min.x, b.min.y, 0, b.max.x, b.max.y, .02) }; },
     unlock: () => ({ yaw: 13, pitch: 4, margin: .84, points: frame() })
   };
   const frame = () => { const b = win.all; return corners(b.min.x, 0, b.min.z, b.max.x, b.max.y, b.max.z); };
-  /* ---------- the six features, moved by hand: x goes from 0, where the part waits, to 1, all the way ---------- */
+  /* ---------- the parts, moved by hand: x goes from 0, where the part waits, to 1, all the way ---------- */
   let active = null, hand = null, turn = 0;
   const RAISED = .20, SIDE = .47;
   const POSE = {
@@ -190,7 +249,8 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     glass: x => ({ e1: x, e2: x, e3: x, e4: x }),
     lock: x => ({ lock: 1 - smooth(part(x, .04, .38)), late: 1 - smooth(part(x, .60, .94)) }),      // one lock, then the other
     seal: x => ({ lock: 1, lowY: RAISED * (1 - part(x, 0, .9)), sealShow: 1, seal: smooth(part(x, .84, 1)), line: .45 }),
-    grid: x => ({ wipe: lerp(win.sweep[0], win.sweep[1], x), wipeGlow: 1 - part(x, .97, 1) })
+    grid: x => ({ wipe: lerp(win.sweep[0], win.sweep[1], x), wipeGlow: 1 - part(x, .97, 1) }),
+    color: () => ({ flip: 1, wall: 1 })
   };
   // where the round handle sits on the part
   const GRIP = {
@@ -205,21 +265,28 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const heard = listen(cue), say = (at, name) => T.call(at, () => cue(name));
   const nudge = { t: 9, s: 0 };
   const labels = { shown: 0, was: [] };
+  const SEEN = { drafts: [.10, .13, .06], noise: [.10, .13, .06], clean: [.12, .44, .03], fogged: [.12, .44, .03], old: [.30, .64, .055], looks: [.37, .70, -.12] };
   const GLASS = { outer: ['lower_glass_outer', .5, .82], lowe: ['lower_lowe', .72, .60], space: ['lower_spacer', .70, .38], inner: ['lower_glass_inner', .22, .14] };
   function placeLabels() {
     const list = win.ready ? (LABELS[active] || []).map(([id, text], i) => {
       const b = win.low, g = GLASS[id], at = g ? new Vector3(lerp(b.min.x, b.max.x, g[1]), lerp(b.min.y, b.max.y, g[2]), win.n[g[0]].position.z + paneAt(g[0]) - win.rest[g[0]].z) : new Vector3(win.all.max.x * .30, b.min.y + .01, .055);
       return { id, text, ...rig.project(at), show: labels.shown > i };
     }) : [];
+    // what they told us, beside the place where it shows
+    if (win.ready && hand && ailing && seeing && T.v.bad > .5) {
+      const h = active === hand.name ? hand.x : 0, hidden = ['drafts', 'noise', 'fogged'].includes(named) && T.v.flip > .3, [x, y, z] = SEEN[named] || SEEN.old; list.push({ id: 'trouble', text: seeing, ...rig.project(win.root.localToWorld(new Vector3(x, y, z))), show: h < .3 && !hidden && !(hand.wait > 0) && T.v.dim < .1 });
+    }
     const ids = list.map(l => l.id);
     labels.was.filter(l => !ids.includes(l.id)).forEach(l => emit('label', { ...l, show: false }));
     list.forEach(l => emit('label', l)); labels.was = list;
   }
-  function home(dur, keep = REST) { PARTS.forEach(k => { const to = keep[k] ?? REST[k]; if (Math.abs(T.v[k] - to) > 1e-4) T.to(k, to, { dur, curve: ease.inOut2 }); }); }
+  // it turns round for the outside, and the wall grows once it stands. On the way back the wall goes first
+  const TURN = { flip: [[0, .72], [.10, .66]], wall: [[.50, .80], [0, .20]] };
+  function home(dur, keep = REST) { PARTS.forEach(k => { const to = keep[k] ?? REST[k]; if (Math.abs(T.v[k] - to) > 1e-4) { const w = TURN[k]?.[to ? 0 : 1]; T.to(k, to, w ? { at: w[0], dur: w[1], curve: ease.inOut3 } : { dur, curve: ease.inOut2 }); } }); }
   // take hold of a part: the last one goes back, the camera comes close, and this one waits at x
   async function hold(name, x = 0) {
     const mine = ++turn, h = hand = { name, x, aim: x, wait: .42, ready: false };
-    if (!win.ready) await loadWindow();
+    if (!win.ready) await loadWindow(); if (name === 'color') { cue('whoosh', { gain: .35 }); await furnish(); } quietFor = 0;
     if (mine !== turn) return;
     if (mode !== 'window' && !(op.on && op.hit !== null && !op.instead)) showWindow();      // the window has just come up: its last steps go on
     T.drop(PARTS.concat('wipe')); labels.shown = 0; active = name; rig.release();
@@ -230,7 +297,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     home(.40, goal); if (name === 'grid') T.to('wipe', goal.wipe, { dur: .40, curve: ease.inOut2 });
     h.ready = true; rig.to(shots[name](), .62, ease.inOut3); invalidate();
   }
-  function drive(x) { if (hand) { hand.aim = clamp(x); if (!hand.ready) hand.x = hand.aim; invalidate(); } }
+  function drive(x) { quietFor = 0; if (hand) { hand.aim = clamp(x); if (!hand.ready) hand.x = hand.aim; invalidate(); } }
   const moving = () => !!hand && hand.ready && (hand.wait > 0 || hand.x !== hand.aim);
   function follow(dt) {      // the part comes after the finger with a little weight
     const h = hand; if (!h || !h.ready) return;
@@ -238,12 +305,13 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (h.x === h.aim) return;
     const from = h.x, d = h.aim - from; h.x = Math.abs(d) < .002 ? h.aim : from + d * (1 - Math.exp(-dt * 22));
     T.set(POSE[h.name](h.x)); labels.shown = words(h.name, h.x); heard(h.name, from, h.x);
+    if (from < .985 && h.x >= .985) cure(h.name);
     if (from < .985 && h.x >= .985 && !reducedMotion && h.name !== 'glass' && h.name !== 'grid') { nudge.t = 0; nudge.s = .0035; }      // it seats
   }
   // the handle's way over the screen, from x = 0 to 1; nothing while the camera is still coming
-  function path() { return hand && hand.ready && active === hand.name && !rig.move && !fading ? Array.from({ length: 11 }, (_, i) => { const p = rig.project(GRIP[active](i / 10)); return { x: p.x, y: p.y }; }) : null; }
+  function path() { return hand && hand.name !== 'color' && hand.ready && active === hand.name && !rig.move && !fading ? Array.from({ length: 11 }, (_, i) => { const p = rig.project(GRIP[active](i / 10)); return { x: p.x, y: p.y }; }) : null; }
   const letGo = () => { turn++; hand = active = null; labels.shown = 0; };
-  function rest() {
+  function rest() { quietFor = 99;
     letGo(); if (!win.ready || mode !== 'window') return;
     T.drop(PARTS.concat('wipe')); T.v.wipe = 2; rig.release();
     if (reducedMotion) fade(.12, () => { if (!hand) { T.set(REST); rig.to(shots.home(), 0); } }); else { home(.40); rig.to(shots.home(), .62, ease.inOut3); }
@@ -303,6 +371,9 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     T.clear(); T.set({ ...REST, wipe: 2, day: 1, dim: 0, dusk: 0, halo: 0, sun: 1, envLight: 1, keyLight: DAYKEY, turn: 0, bob: 0, rim: .16, ...kept });
     if (win.ready) { shineUp(0); win.root.visible = true; win.root.position.y = 0; win.root.scale.setScalar(1); if (still) still.visible = false; }
     if (all) rig.to(shots.home(), 0);
+    T.set({ change: 1, coat: 1, coatGlow: 0 }); if (win.ready) ail();
+    if (reducedMotion) T.set({ view: 1 }); else T.to('view', 1, { dur: .7, curve: ease.inOut2 });
+    if (win.ready && !manual) setTimeout(() => furnish().catch(() => { furnished = null; }), 900);
     if (!win.ready) { standIn(); setTimeout(() => win.ready || emit('toolate'), 8000 - (performance.now() - op.at)); }
     invalidate();
   }
@@ -388,7 +459,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     scene.environment = env[which].texture; T.set(which === 'night' ? { envLight: NIGHTFALL, dusk: 0, keyLight: 0 } : { envLight: DUSK, dusk: 1 });
   }
   function dim() {
-    letGo(); T.clear(); home(.42); T.v.wipe = 2; rig.release();
+    letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bad: 0 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
     T.to('dim', 1, { dur: .50, curve: ease.inOut2 }).to('dusk', 1, { at: .08, dur: .30 }).to('envLight', DUSK, { at: .08, dur: .32, curve: ease.inOut2 }).to('keyLight', 0, { at: .08, dur: .32, curve: ease.inOut2 }).to('halo', .66, { at: .20, dur: .45 });
     T.call(.42, () => { studio('night'); T.to('envLight', .95, { dur: .30, curve: ease.out2 }); }, true);
     if (!reducedMotion) rig.to(shots.unlock(), .62, ease.inOut3); else rig.to(shots.unlock(), 0);
@@ -416,7 +487,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   /* ---------- showing things ---------- */
   function showGift() {
     mode = 'gift'; letGo(); Object.assign(op, { on: false, breath: false, froze: false, hit: null, done: null }); box.t = 0; T.clear();
-    T.set({ ...REST, wipe: 2, day: 0, dim: 0, dusk: 0, halo: 0, envLight: 1, keyLight: GIFTKEY, turn: 0 });
+    T.set({ ...REST, wipe: 2, day: 0, dim: 0, dusk: 0, halo: 0, envLight: 1, keyLight: GIFTKEY, turn: 0, view: 0, bad: 0 }); named = seeing = ''; ailing = false; lookOut('summer', true);
     scene.environment = env.gift.texture; if (win.root) win.root.visible = false; if (still) still.visible = false;
     if (gift.ready) { const n = gift.n; gift.root.visible = true; ['wall_front', 'wall_back', 'wall_left', 'wall_right'].forEach(k => n[k].rotation.set(0, 0, 0)); fadeBox(1); gift.release(0); gift.tails.forEach(s => s(0)); poseGift({}); rig.kick.push = 1; rig.release(true); rig.to(shots.gift(), 0); }
     setShadows(); paper.hide(); beam.mesh.visible = halo.mesh.visible = veil.mesh.visible = false; labels.shown = 0; placeLabels(); invalidate();
@@ -426,7 +497,9 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   /* ---------- drawing ---------- */
   let raf = 0, last = 0, stopped = false, frames = [], slow = 0, sinceShift = 0;
   const invalidate = () => { if (!raf && !stopped && !manual && !document.hidden) { raf = requestAnimationFrame(tick); } };
-  function busy() { return op.on || (mode === 'gift' && gift.ready && !reducedMotion && box.t < 47) || T.busy || rig.busy || !!fading || nudge.t < .5 || warm || moving(); }
+  function busy() { return op.on || (mode === 'gift' && gift.ready && !reducedMotion && box.t < 47) || T.busy || rig.busy || !!fading || nudge.t < .5 || warm || moving() || alive(); }
+  // cold air, noise and snow move for as long as somebody is doing something, and for a while after
+  const alive = () => mode === 'window' && !reducedMotion && !manual && quietFor < 40 && T.v.flip < .5 && (T.v.bad > .01 && ['drafts', 'noise', 'fogged'].includes(named) || outside === 'winter') && T.v.dim < .9;
   function tick(now) {
     raf = 0; const real = last ? (now - last) / 1000 : 1 / 60; last = now;
     if (real < .5) watch(real);
@@ -436,7 +509,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (busy()) invalidate(); else last = 0;
   }
   function step(dt) {
-    clock += dt; nudge.t += dt;
+    clock += dt; nudge.t += dt; quietFor += dt; if (win.outlook && (alive() || manual)) { win.outlook.u.uTime.value += dt; win.trouble?.time(win.outlook.u.uTime.value); }
     const k = nudge.t < .5 ? nudge.s * Math.exp(-nudge.t * 9) : 0; rig.kick.y = k * rig.size[1] * Math.sin(nudge.t * 46); rig.kick.x = k * rig.size[1] * .5 * Math.sin(nudge.t * 37 + 1);
     T.step(dt); follow(dt);
     if (mode === 'gift' && gift.ready) idleGift(dt);
@@ -455,7 +528,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       const b = win.all; f.uFoot.value.set((b.max.x - b.min.x) / 2, (b.max.z - b.min.z) / 2, 0, (b.max.z + b.min.z) / 2);
       f.uTurn.value.set(Math.cos(v.turn), Math.sin(v.turn)); f.uLift.value = v.bob; f.uShade.value = win.root?.visible ? (h ? part(h, .98, 1.06) : 1) : 0; f.uShade2.value = 0;      // the window's picture brings its own shadow
     }
-    if (labels.was.length || active === 'glass' || active === 'seal') placeLabels();
+    if (labels.was.length || ailing && seeing || active === 'glass' || active === 'seal') placeLabels();
   }
   const mid = new Vector3();
   function draw() {
@@ -529,8 +602,9 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   }
   const PART = { lock_: 'lock', keeper: 'lock', latch: 'tilt', upper_: 'grid', lower_g: 'glass', lower_l: 'glass', lower_s: 'glass', igu: 'glass', bulb: 'seal', lower_: 'open', lift: 'open', frame: null };
   function partAt(x, y) {
-    if (!win.ready) return null; ray.setFromCamera(new Vector2(x / rig.size[0] * 2 - 1, 1 - y / rig.size[1] * 2), rig.cam);
+    if (!win.ready) return null; const back = T.v.flip > .5; ray.setFromCamera(new Vector2(x / rig.size[0] * 2 - 1, 1 - y / rig.size[1] * 2), rig.cam);
     const hit = ray.intersectObject(win.root, true)[0]; let o = hit?.object;
+    if (back) return o?.name === 'house' ? 'house' : null;
     while (o) { for (const k in PART) if (o.name.startsWith(k)) return PART[k]; o = o.parent; }
     return null;
   }
@@ -548,7 +622,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   setLevel(level);
 
   return {
-    kind: '3d', loadBox, loadWindow, showGift, showWindow, open, skipOpen, hold, drive, rest, path, partAt, dim, burst, daylight,
+    kind: '3d', loadBox, loadWindow, showGift, showWindow, open, skipOpen, hold, drive, rest, path, partAt, trouble, paint, build, dim, burst, daylight,
     setInsets(i, now = mode === 'none' || reducedMotion) { if (reducedMotion && mode === 'opening') op.space = i; else rig.setInsets(i, now); invalidate(); },
     nudge(dx, dy) { rig.drag(dx, dy); rig.idle = 0; invalidate(); },
     pause() { stopped = true; cancelAnimationFrame(raf); raf = 0; last = 0; }, resume() { stopped = false; invalidate(); },

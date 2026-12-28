@@ -20,8 +20,8 @@ test('what is sent', { concurrency: 4 }, async t => {
       const { submittedAt, visit: id, secondsOnPage, ...rest } = l; assert.ok(Math.abs(new Date(submittedAt) - Date.now()) < 20000); assert.match(id, /^[\w-]{20,}$/); assert.ok(secondsOnPage >= 5 && secondsOnPage < 60 && Number.isInteger(secondsOnPage));
       const a = copy.answers.fogged, offer = 'Half price per window. Offer ends January 31, 2090.';
       assert.deepEqual({ ...rest, offer: rest.offer.replace(/\s/g, ' '), brief: rest.brief.map(b => b.replace(/\s/g, ' ')) }, {
-        name: 'Test Person', phone: '4105550123', bestTime: 'Evening', code: 'TEST', test: true, concern: 'fogged', featuresTried: ['glass'], promisesSeen: ['peace'], rickPlayed: true, rickFinished: false, installOpened: false, warrantyOpened: true,
-        channel: 'mail', variant: 'a', drop: 'spring1', pageVersion: '2.5', consentText: LIVE.consentText, offer, offerTerms: LIVE.offerTerms, honorThrough: '', callPromise: "We'll call you in the evening.", suspect: [],
+        name: 'Test Person', phone: '4105550123', bestTime: 'Evening', code: 'TEST', test: true, concern: 'fogged', featuresTried: ['glass'], color: '', promisesSeen: ['peace'], rickPlayed: true, rickFinished: false, installOpened: false, warrantyOpened: true,
+        channel: 'mail', variant: 'a', drop: 'spring1', pageVersion: '2.7', consentText: LIVE.consentText, offer, offerTerms: LIVE.offerTerms, honorThrough: '', callPromise: "We'll call you in the evening.", suspect: [],
         brief: ['THIS IS A TEST. Nobody needs a call.', "Would fix first: fogged or damaged glass. Tried on the window: Glass. Looked at Rick's story and the warranty.", 'Call: evening. From: Postcard, mailing spring1, card TEST. They were told: "We\'ll call you in the evening."', `Offer: ${offer} ${LIVE.offerTerms}`, `Open with: "${plain(a.opener)}"`]
       }); assert.deepEqual(trouble, []); await close();
     }),

@@ -1,8 +1,11 @@
 // The same stage without 3D: pictures made ahead of time from the same models. Same calls, same messages.
 // img/still/set.json says which pictures exist: { w, h, open: how many gift-00 pictures, features: { open: n, ... },
-// paths: { open: [[x, y], ...], ... } } A path is the round handle's way over the picture, from waiting to all the way.
+// paths: { open: [[x, y], ...], ... }, sees: { drafts: { seal: n, ... }, ... }, tags: { drafts: [x, y], ... } }
+// A path is the round handle's way over the picture, from waiting to all the way. sees are the parts with a visitor's own
+// trouble or weather on them (drafts-seal-00 ...), and tags say where the words about it point. tools/pictures.mjs makes them.
 import { clamp } from './motion.js';
 import { LABELS, listen, words } from './parts.js';
+import { cures } from '../cures.js';
 
 const here = path => new URL('../../img/still/' + path, import.meta.url).href;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -14,7 +17,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   frame.innerHTML = '<div class="still-room still-day"></div><canvas></canvas><div class="still-dark"></div>';
   canvas.replaceWith(frame);
   const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark');
-  let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [];
+  let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {}, sees: {}, tags: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [], colour = 'white', painted = false, story = { id: '', open: false, see: '' };
   const cache = new Map();
   const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = here(name + '.webp'); })); return cache.get(name); };
   try { set = { ...set, ...(await (await fetch(here('set.json'))).json()) }; } catch { /* the words and the game still work without pictures */ }
@@ -47,7 +50,12 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   function place() {
     const n = words(hand.name, hand.x); labels = (LABELS[hand.name] || []).slice(0, n).map(([id, text]) => ({ id, text, u: (set.labels[id] || [.5, .5])[0], v: (set.labels[id] || [.5, .5])[1], show: true }));
     (LABELS[hand.name] || []).slice(n).forEach(([id, text]) => emit('label', { id, text, x: 0, y: 0, show: false }));
+    // what they told us, beside the place where it shows, until the part is on its way
+    const tag = set.tags[story.id];
+    if (hand.ill && tag && story.see) { const l = { id: 'trouble', text: story.see, u: tag[0], v: tag[1], show: true }; if (hand.x < .3) labels.push(l); else emit('label', { ...l, x: 0, y: 0, show: false }); }
   }
+  // a part of the window as this visitor sees it: with their trouble until it is put right, and with their weather after that
+  const seenAs = name => { const cured = cures(story.id, name) && !story.open; return set.sees[story.id]?.[name] && !cured ? story.id + '-' + name : name; };
   const seen = new ResizeObserver(draw); seen.observe(frame);
   frame.addEventListener('click', () => emit('tap', { mode, feature: null }));
 
@@ -69,12 +77,20 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     skipOpen() { skipping?.(); },
     async hold(name, x = 0) {
       const id = ++run, h = hand = { name, x, frames: null }; clearLabels();
-      const frames = await many(name, set.features[name] || 0); if (run !== id) return;
+      if (name === 'color') {
+        const worn = story.id === 'looks' && story.open && !painted, p = await get(worn && set.sees.looks ? 'looks-color' : 'color-' + colour); if (run !== id) return;
+        await fade(p || await get('window'), 300); if (run === id && worn) { h.ill = true; place(); draw(); } return;
+      }
+      const as = seenAs(name), frames = await many(as, set.features[name] || 0); if (run !== id) return; h.ill = as !== name && cures(story.id, name); if (run !== id) return;
       if (!frames.length || !frames.every(Boolean)) { await fade(await get('window'), 250); return; }      // the slider still works without its pictures
       await fade(at({ frames }, h.x), 250); if (run !== id) return;
       h.frames = frames; place(); show(at(h, h.x));
     },
-    drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); place(); show(at(hand, hand.x)); },
+    // the outside in another color: one picture for each, img/still/color-….webp
+    async paint(shade, name = 'white') { colour = name; painted = true; if (hand?.name !== 'color') return; hand.ill = false; clearLabels(); const id = ++run, p = await get('color-' + name); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
+    // what is wrong with their window. Told before the first part is up, and again when it has been put right
+    async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (!id) painted = false; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (cures(id, part) && part !== 'color') many(id + '-' + part, set.features[part]); },
+    drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); if (hand.x >= .985 && cures(story.id, hand.name)) story.open = false; place(); show(at(hand, hand.x)); },
     path() { if (!hand || !hand.frames || !set.paths[hand.name]) return null; const b = box(); return set.paths[hand.name].map(([u, v]) => ({ x: b.x + u * b.w, y: b.y + v * b.h })); },
     async rest() { const id = ++run; hand = null; clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },
     async dim() { run++; hand = null; clearLabels(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },

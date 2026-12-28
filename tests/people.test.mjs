@@ -23,7 +23,7 @@ test('Meet us and Rick', { concurrency: 4 }, async t => {
     }),
     run('it does not cover the third promise', t, async () => {
       const { page, close } = await game({ phone: 'short', calm: false }); const [a, b, c] = copy.answers.drafts.keys; await earn(page, a.move); await earn(page, b.move); await page.click(`[data-f="${c.move}"]`).catch(() => {}); await page.waitForTimeout(150);
-      await slide(page); await page.waitForTimeout(150); await page.locator('#pill').dispatchEvent('click'); await page.waitForTimeout(700);
+      await slide(page); await page.waitForTimeout(150); await page.locator('#pill').dispatchEvent('click'); await page.waitForFunction(() => /Key 3 of 3/.test(document.querySelector('#say').textContent), null, { timeout: 6000 });
       assert.equal(await page.$eval('#dock', d => d.classList.contains('meeting')), false); assert.match(await page.locator('#say').innerText(), /Key 3 of 3/); await page.waitForSelector('#reward:visible', { timeout: 9000 }); await close();
     }),
     run('two quick taps on it open it once', t, async () => {

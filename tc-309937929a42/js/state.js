@@ -10,7 +10,7 @@ const config = early.settings || {};
 export const copy = early.copy || {};      // the words in js/copy.js. A mistake in that file costs those words and nothing else
 
 const PLACE = 'tc-gift2';
-export const ORDER = ['open', 'tilt', 'glass', 'lock', 'seal', 'grid'];   // the suggested order
+export const ORDER = ['open', 'color', 'tilt', 'glass', 'lock', 'seal', 'grid'];   // the suggested order
 
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch { /* the page works without it */ } };

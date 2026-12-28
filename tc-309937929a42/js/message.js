@@ -1,16 +1,32 @@
 // What the page says and suggests, depending on the answer on the gift tag. The words are in js/copy.js.
 // The answer lives until the tab is closed. It is never written where a later visit would find it.
 import { copy, line, progress, settings, version, ORDER } from './state.js';
+import { cures } from './cures.js';
 
-const PLACE = 'tc-gift2-answer', PROMISES = ['comfort', 'beauty', 'peace'], QUIET = 'looking';
+const PLACE = 'tc-gift2-answer', PAINT = 'tc-gift2-color', PROMISES = ['comfort', 'beauty', 'peace'], QUIET = 'looking';
 const all = copy.answers || {};
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // the three keys of an answer, if its settings make sense: real moves, and each promise once
 const plan = id => {
-  const keys = (has(all, id) && Array.isArray(all[id].keys) ? all[id].keys : []).filter(k => k && ORDER.includes(k.move) && PROMISES.includes(k.promise));
+  const keys = (has(all, id) && Array.isArray(all[id].keys) ? all[id].keys : []).filter(k => k && MOVES.includes(k.move) && PROMISES.includes(k.promise));
   return keys.filter((k, i) => keys.findIndex(o => o.promise === k.promise) === i);
 };
+
+// what a part gives when it is moved out of turn
+const GIVES = { open: 'comfort', tilt: 'comfort', glass: 'comfort', seal: 'comfort', lock: 'peace', grid: 'beauty', color: 'beauty' };
+const own = move => plan(given || QUIET).find(k => k.move === move);
+
+// the colors of the outside, and the one they tried last
+const paints = copy.color || {};
+export const colorNote = line(paints.note);
+export const colors = (colorNote && Array.isArray(paints.list) ? paints.list : [])      // never without the words that they are approximate
+  .map(c => ({ ...c, name: line(c && c.name) })).filter(c => c.id && c.name && /^#[0-9a-f]{6}$/i.test(c.shade));
+export const houses = Object.entries(paints.houses || {}).map(([id, name]) => ({ id, name: line(name) })).filter(h => h.name);
+export const houseWords = line(paints.house), houseTag = line(paints.houseTag);
+export const MOVES = ORDER.filter(f => f !== 'color' || colors.length);      // no colors to show: no color among the moves
+let painted = '';
+try { painted = sessionStorage.getItem(PAINT) || ''; } catch { /* the page works without it */ }
 
 // the question, or nothing when it is not ready to be asked
 const answers = Object.keys(all).map(id => ({ id, label: line(all[id].label), quiet: id === QUIET })).filter(a => a.label);
@@ -29,16 +45,23 @@ export const message = {
   get due() { return !!question && !given && !settings.ended && !progress.unlocked && !progress.sent; },
 
   // the next move to suggest: first the ones that suit the answer, then the rest
-  next(tried) { return [...plan(given || QUIET).map(k => k.move), ...ORDER].find(move => !tried.includes(move)); },
-  // the promise the next key earns. It follows the answer and not the part that was moved, so nobody is promised the same thing twice
-  promise(earned) { return [...plan(given || QUIET).map(k => k.promise), ...PROMISES].find(p => !earned.includes(p)); },
+  next(tried) { return [...plan(given || QUIET).map(k => k.move), ...MOVES].find(move => !tried.includes(move)); },
+  // is what they told us still wrong with the window? It shows there until the right part has been moved
+  get cured() { return !given || given === QUIET || progress.keys.some(part => cures(given, part)); },
+  get trouble() { return given && given !== QUIET ? { id: given, see: line(all[given].see) } : { id: '', see: '' }; },
+  // may this part speak about their trouble now? Most lines are only true once it has been put right
+  fits(move) { return message.cured || (all[given].anytime || []).includes(move); },
+  // said before a part is moved: what it has to do with their answer. The first one speaks of the trouble itself
+  ask(move) { const plan1 = plan(given || QUIET), key = plan1.find(k => k.move === move), first = !!key && key === plan1[0] && given && given !== QUIET; return key && (first ? !message.cured : message.fits(move)) ? line(key.ask) : ''; },
+  // the promise a part earns. Nobody is promised the same thing twice: then the key comes with its line and no name
+  promise(move, earned) { const p = (own(move) || {}).promise || GIVES[move]; return p && !earned.includes(p) ? p : ''; },
   // what is said when it is earned
-  said(promise) {
-    const key = plan(given || QUIET).find(k => k.promise === promise);
-    return { name: line((copy.promises || {})[promise]), line: key ? line(key.line) : '' };
-  },
+  said(move, promise) { const id = given && message.fits(move) ? given : QUIET, key = plan(id).find(k => k.move === move), also = all[id]?.also || {}; return { name: line((copy.promises || {})[promise]), line: line(key ? key.line : also[move]) }; },
   // the promises earned so far that were really on the screen, and not only counted
-  get seen() { return progress.promises.filter(p => message.said(p).name); },
+  get seen() { return progress.promises.filter(p => p && line((copy.promises || {})[p])); },
+  // the color they gave the outside, or nothing
+  get color() { return colors.find(c => c.id === painted) || null; },
+  set color(id) { painted = id; try { id ? sessionStorage.setItem(PAINT, id) : sessionStorage.removeItem(PAINT); } catch { /* as above */ } },
   // their answer, said back on the offer card
   get back() { return given ? line(all[given].back) : ''; },
   headStart: settings.headStart ? settings.price && settings.price.start || line(copy.headStart) : '',
