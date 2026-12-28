@@ -54,7 +54,7 @@ test('going live', { concurrency: 4 }, async t => {
       await page.waitForFunction(() => /Thank you/.test(document.querySelector('#say').textContent)); assert.equal(sent.length, 1); await close();
     }),
     t.test('preview says how many lines are still to be confirmed', async () => {
-      const count = v => (typeof v === 'string' ? +!!v : Object.entries(v).reduce((n, [k, x]) => n + (['move', 'promise', 'about', 'id', 'shade'].includes(k) ? 0 : count(x)), 0));
+      const count = v => (typeof v === 'string' ? +!!v : Object.entries(v).reduce((n, [k, x]) => n + (['move', 'promise', 'about', 'id', 'shade', 'anytime'].includes(k) ? 0 : count(x)), 0));
       const drafts = JSON.stringify((await load('js/config.js')).default).split('TO BE CONFIRMED: ').length - 1;
       const { page, close } = await visit({}); assert.match(await page.locator('#banner').innerText(), new RegExp(`\\b${count(copy) + drafts} lines to confirm`)); await close();
       const done = await visit({ words: 'approved' }); assert.equal(await done.page.locator('#banner').innerText(), 'Preview: the estimate form is not connected yet.'); await done.close();

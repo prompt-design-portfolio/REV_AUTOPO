@@ -260,27 +260,28 @@ function begin(f, first) {
   hands.start(f, { keep: phase !== 'game' });
 }
 // the trouble they named shows on the window until the first move has put it right
-function ill() { const t = message.trouble; show.trouble(t.id, phase === 'opening' || phase === 'ask' || phase === 'game' ? progress.keys.includes(message.first) : true, t.see); }
+function ill() { const t = message.trouble; show.trouble(t.id, phase === 'opening' || phase === 'ask' || phase === 'game' ? message.cured : true, t.see); }
 async function paint(id) {
   const c = colors.find(o => o.id === id); if (!c) return;
-  if (rick) rick.stop('rick_skipped'); message.color = id; step('color_picked'); outside();
+  if (rick) rick.stop('rick_skipped'); message.color = id; step('color_picked'); outside(); if (longer) longer();
   await show.paint(c.shade, c.id);
-  if (hands.part === 'color' && message.color === c) onDone('color', show.middle);
+  if (message.color === c && root.dataset.screen === 'window') onDone('color', show.middle);      // also when they are already at the next part
 }
 function outside() { if (root.dataset.screen === 'window') scene.setAttribute('aria-label', message.color && message.color.id !== 'white' ? WINDOW_WORDS.replace('A white double-hung window.', `A double-hung window, white inside and ${message.color.name.toLowerCase()} outside.`) : WINDOW_WORDS); }
 // the wall around it, one kind after the other
 let wall = 0;
-function nextHouse() { if (!houses.length || hands.part !== 'color') return; wall = (wall + 1) % houses.length; audio.play('tap'); show.build(houses[wall].id); announce(houses[wall].name); }
+function nextHouse() { if (!houses.length || hands.part !== 'color') return; if (longer) longer(); wall = (wall + 1) % houses.length; audio.play('tap'); show.build(houses[wall].id); announce(houses[wall].name); }
 function onDone(f, at) {
   buzz(12); moved.add(f);
   if (phase !== 'game') return;
   if (!progress.keys.includes(f)) pay(f, at); else dock.next(progress.keys);
 }
-let goOn = null;
+let goOn = null, longer = null;      // end the pause after the third key, or start it again
+const pause = ms => new Promise(done => { let timer = setTimeout(done, ms); goOn = done; longer = () => { clearTimeout(timer); timer = setTimeout(done, Math.max(ms, 3500)); }; });
 const reading = line => 900 + 190 * line.split(' ').length;      // milliseconds to read a line once
 async function pay(f, at) {
   const keys = [...progress.keys, f], n = keys.length, promise = message.promise(f, progress.promises);
-  remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 });
+  remember({ keys, promises: [...progress.promises, promise], unlocked: n > 2 }); ill();      // told to a picture that comes later, too
   if (n > 2) { phase = 'last'; dock.quiet(); people.close(); }
   audio.play('keyfly');
   const visit = tapped;
@@ -293,8 +294,8 @@ async function pay(f, at) {
   if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, f, promise); if (message.said(f, promise).name) step('promise' + n); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
   if (n > 2) {
     // time to read the last promise before the lights go down. A tap goes on at once
-    if (phase === 'last') await Promise.race([wait(line ? reading(line) : 450), new Promise(r => { goOn = r; })]);
-    goOn = null; if (phase === 'last') startUnlock();
+    if (phase === 'last') await pause((line ? reading(line) : 450) + (f === 'color' ? 1500 : 0));      // a moment more for looking at a color
+    goOn = longer = null; if (phase === 'last') startUnlock();
     return;
   }
   // they went on to another part while the key was flying: its promise first, and then how to move that part
@@ -394,7 +395,7 @@ if (settings.rick) {
   rick = createRick({
     stand: $('rick'), talk: $('talk'), dock: dockEl, settings: settings.rick, chapter: () => message.answer || 'looking', whole: line(words.whole), back: line(words.back) || explore, ready: () => ['game', 'explore', 'done', 'ended'].includes(phase),
     onStart() {
-      people.close(); people.talking(true); audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); fitScene();
+      people.close(); people.talking(true); audio.hush(); labels.clear(); dock.quiet(); hands.stop(); dock.leave(); root.classList.remove('outside'); fitScene();
       requestAnimationFrame(() => { fitScene(); $('talk').querySelector('.skip').focus({ preventScroll: true }); });
     },
     // the panel goes back to what it said before; the keys earned so far are still there
@@ -455,7 +456,7 @@ addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, at:
 document.addEventListener('click', e => {
   const button = e.target.closest('button,a,input,label'), moved = press && e.detail && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10;
   if (phase === 'gift') { if (e.target.closest('#open') || (!button && !moved && e.target.closest('#scene'))) openGift(performance.now()); return; }
-  if (phase === 'last' && goOn && !moved && !(button && button.id === 'shortcut')) { goOn(); return; }
+  if (phase === 'last' && goOn && !moved && !(button && button.id === 'shortcut') && !e.target.closest('.paints')) { goOn(); return; }      // another color is no wish to go on
   if (button) return;
   if (phase === 'opening') skipOpen(); else if (phase === 'unlocking' && act) act.skip();
 });

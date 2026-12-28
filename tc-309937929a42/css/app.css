@@ -216,7 +216,7 @@
 .say.in>p{animation:sayin .3s var(--ease)}
 @keyframes sayin{from{opacity:0;transform:translateY(6px)}}
 
-/* the six features: keys on an edge, they travel down */
+/* the parts: keys on an edge, they travel down */
 .tiles{width:100%;max-width:440px;margin-top:8px;display:flex;flex-wrap:wrap;gap:8px clamp(4px,(100% - 309px)/6,8px)}   /* seven in a row; with large text, two rows */
 .tile{flex:1 1 44px;position:relative;height:60px;border-radius:12px;color:#fff;display:grid;justify-items:center;align-content:center;gap:3px;font:600 13px/1.1 var(--head);
  background:linear-gradient(180deg,#2565ab,#15508f 60%,#114784);

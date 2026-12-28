@@ -1,4 +1,4 @@
-// The 3D stage: loads the models, runs the opening, lets a hand move the six features, and draws only when something moves.
+// The 3D stage: loads the models, runs the opening, lets a hand move the parts, and draws only when something moves.
 import {
   WebGLRenderer, Scene, Group, Mesh, Box3, Color, Vector2, Vector3, Raycaster, TextureLoader, SRGBColorSpace, NoColorSpace, NeutralToneMapping, PCFShadowMap,
   RepeatWrapping, PlaneGeometry, MeshBasicMaterial, GLTFLoader, MeshoptDecoder
@@ -8,6 +8,7 @@ import { CameraRig, corners } from './camera.js';
 import { Paper, paperCount } from './paper.js';
 import { LABELS, listen, words } from './parts.js';
 import * as look from './look.js';
+import { cures } from '../cures.js';
 import { makeOutlook, makeHouse, makeTrouble } from './house.js';
 
 const LEVELS = ['low', 'mid', 'high'];
@@ -165,7 +166,8 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     })();
   }
   // what is wrong with the window they have now, shown on this one until the right part has been moved. '' is nothing
-  const VIEW = { drafts: 'winter', noise: 'street' }, CURE = { seal: ['drafts', 'noise'], tilt: ['clean'], glass: ['fogged'], open: ['old'], color: ['looks', 'old'] };
+  const VIEW = { drafts: 'winter', noise: 'street' };
+  const left = () => (ailing || named === 'noise' ? 1 : 0);      // a new window does not take all the noise away, and the picture does not say so
   let named = '', ailing = false, seeing = '', quietFor = 99;
   async function trouble(id = '', mended = false, see = '') {
     if (named === id && ailing === !mended) return;
@@ -173,17 +175,17 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   }
   async function ail() {
     const id = named; lookOut(VIEW[id] || 'summer'); if (ailing) await furnish(); if (named !== id) return;
-    T.clear(['bad']); if (reducedMotion) T.set({ bad: ailing ? 1 : 0 }); else T.to('bad', ailing ? 1 : 0, { dur: ailing ? .8 : .5, curve: ease.inOut2 }); invalidate();
+    T.clear(['bad']); if (reducedMotion) T.set({ bad: left() }); else T.to('bad', left(), { dur: ailing ? .8 : .5, curve: ease.inOut2 }); invalidate();
   }
-  function cure(name, now = reducedMotion) { if (!ailing || !CURE[name]?.includes(named)) return; ailing = false; T.clear(['bad']); if (now) T.set({ bad: 0 }); else T.to('bad', 0, { dur: .5 }); }
+  function cure(name, now = reducedMotion) { if (!ailing || !cures(named, name)) return; ailing = false; T.clear(['bad']); if (now) T.set({ bad: left() }); else T.to('bad', left(), { dur: .5 }); }
   // paint the outside. Settles when the last of it is dry
   async function paint(hex) {
     if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
-    if (now) { T.set({ coat: 1, coatGlow: 0 }); if (active === 'color') cure('color', true); invalidate(); return; }
+    if (now) { T.set({ coat: 1, coatGlow: 0 }); if (hand?.name === 'color') cure('color', true); invalidate(); return; }
     T.set({ coat: 0, coatGlow: 1 }); T.to('coat', 1, { dur: .95, curve: ease.inOut2 }).to('coatGlow', 0, { at: .75, dur: .2 }); cue('grid', { rate: .9 }); invalidate();
     await new Promise(done => T.call(.95, () => { cure('color', true); cue('grid', { rate: 1.12 }); done(); }, true));      // the worn paint goes under the new
   }
-  async function build(id) { house = id; await furnish(); if (reducedMotion || T.v.wall < .5) { win.house.build(id); invalidate(); return; } T.clear(['wall']); T.to('wall', .16, { dur: .22, curve: ease.inOut2 }).to('wall', 1, { at: .24, dur: .6, curve: ease.out2 }); T.call(.23, () => win.house.build(house), true); invalidate(); }
+  async function build(id) { house = id; if (!win.ready) return; await furnish(); if (reducedMotion || T.v.wall < .5) { win.house.build(id); invalidate(); return; } T.clear(['wall']); T.to('wall', .16, { dur: .22, curve: ease.inOut2 }).to('wall', 1, { at: .24, dur: .6, curve: ease.out2 }); T.call(.23, () => win.house.build(house), true); invalidate(); }
 
   /* ---------- the window's parts ---------- */
   const T = new Tracks({
@@ -238,7 +240,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     unlock: () => ({ yaw: 13, pitch: 4, margin: .84, points: frame() })
   };
   const frame = () => { const b = win.all; return corners(b.min.x, 0, b.min.z, b.max.x, b.max.y, b.max.z); };
-  /* ---------- the six features, moved by hand: x goes from 0, where the part waits, to 1, all the way ---------- */
+  /* ---------- the parts, moved by hand: x goes from 0, where the part waits, to 1, all the way ---------- */
   let active = null, hand = null, turn = 0;
   const RAISED = .20, SIDE = .47;
   const POSE = {
@@ -271,8 +273,8 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       return { id, text, ...rig.project(at), show: labels.shown > i };
     }) : [];
     // what they told us, beside the place where it shows
-    if (win.ready && ailing && seeing && T.v.bad > .5) {
-      const h = hand && active === hand.name ? hand.x : 0, [x, y, z] = SEEN[named] || SEEN.old; list.push({ id: 'trouble', text: seeing, ...rig.project(win.root.localToWorld(new Vector3(x, y, z))), show: h < .3 && !(hand && hand.wait > 0) && T.v.dim < .1 });
+    if (win.ready && hand && ailing && seeing && T.v.bad > .5) {
+      const h = active === hand.name ? hand.x : 0, hidden = ['drafts', 'noise', 'fogged'].includes(named) && T.v.flip > .3, [x, y, z] = SEEN[named] || SEEN.old; list.push({ id: 'trouble', text: seeing, ...rig.project(win.root.localToWorld(new Vector3(x, y, z))), show: h < .3 && !hidden && !(hand.wait > 0) && T.v.dim < .1 });
     }
     const ids = list.map(l => l.id);
     labels.was.filter(l => !ids.includes(l.id)).forEach(l => emit('label', { ...l, show: false }));
@@ -309,7 +311,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   // the handle's way over the screen, from x = 0 to 1; nothing while the camera is still coming
   function path() { return hand && hand.name !== 'color' && hand.ready && active === hand.name && !rig.move && !fading ? Array.from({ length: 11 }, (_, i) => { const p = rig.project(GRIP[active](i / 10)); return { x: p.x, y: p.y }; }) : null; }
   const letGo = () => { turn++; hand = active = null; labels.shown = 0; };
-  function rest() {
+  function rest() { quietFor = 99;
     letGo(); if (!win.ready || mode !== 'window') return;
     T.drop(PARTS.concat('wipe')); T.v.wipe = 2; rig.release();
     if (reducedMotion) fade(.12, () => { if (!hand) { T.set(REST); rig.to(shots.home(), 0); } }); else { home(.40); rig.to(shots.home(), .62, ease.inOut3); }
@@ -457,7 +459,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     scene.environment = env[which].texture; T.set(which === 'night' ? { envLight: NIGHTFALL, dusk: 0, keyLight: 0 } : { envLight: DUSK, dusk: 1 });
   }
   function dim() {
-    letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bad: 0 }); ailing = false; home(.42); T.v.wipe = 2; rig.release();
+    letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bad: 0 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
     T.to('dim', 1, { dur: .50, curve: ease.inOut2 }).to('dusk', 1, { at: .08, dur: .30 }).to('envLight', DUSK, { at: .08, dur: .32, curve: ease.inOut2 }).to('keyLight', 0, { at: .08, dur: .32, curve: ease.inOut2 }).to('halo', .66, { at: .20, dur: .45 });
     T.call(.42, () => { studio('night'); T.to('envLight', .95, { dur: .30, curve: ease.out2 }); }, true);
     if (!reducedMotion) rig.to(shots.unlock(), .62, ease.inOut3); else rig.to(shots.unlock(), 0);
@@ -497,7 +499,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const invalidate = () => { if (!raf && !stopped && !manual && !document.hidden) { raf = requestAnimationFrame(tick); } };
   function busy() { return op.on || (mode === 'gift' && gift.ready && !reducedMotion && box.t < 47) || T.busy || rig.busy || !!fading || nudge.t < .5 || warm || moving() || alive(); }
   // cold air, noise and snow move for as long as somebody is doing something, and for a while after
-  const alive = () => mode === 'window' && !reducedMotion && !manual && quietFor < 40 && (T.v.bad > .01 && ['drafts', 'noise', 'fogged'].includes(named) || outside === 'winter') && T.v.dim < .9;
+  const alive = () => mode === 'window' && !reducedMotion && !manual && quietFor < 40 && T.v.flip < .5 && (T.v.bad > .01 && ['drafts', 'noise', 'fogged'].includes(named) || outside === 'winter') && T.v.dim < .9;
   function tick(now) {
     raf = 0; const real = last ? (now - last) / 1000 : 1 / 60; last = now;
     if (real < .5) watch(real);

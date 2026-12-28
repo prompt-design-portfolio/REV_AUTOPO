@@ -5,9 +5,9 @@
 // trouble or weather on them (drafts-seal-00 ...), and tags say where the words about it point. tools/pictures.mjs makes them.
 import { clamp } from './motion.js';
 import { LABELS, listen, words } from './parts.js';
+import { cures } from '../cures.js';
 
 const here = path => new URL('../../img/still/' + path, import.meta.url).href;
-const CURES = { drafts: 'seal', noise: 'seal', clean: 'tilt', fogged: 'glass', old: 'open', looks: 'color' };      // the part that puts it right
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const OPEN = [[.02, 'crouch'], [.25, 'breath'], [.25, 'knock'], [.43, 'knock'], [.58, 'knock'], [.7, 'knock'], [.795, 'knock'], [.875, 'knock'], [.95, 'freeze'], [1.1, 'pop'], [1.14, 'whoosh'], [1.15, 'swell'], [1.56, 'pat'], [1.6, 'pat'], [1.64, 'pat'], [1.68, 'pat'], [2.2, 'land']];
 
@@ -55,7 +55,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     if (hand.ill && tag && story.see) { const l = { id: 'trouble', text: story.see, u: tag[0], v: tag[1], show: true }; if (hand.x < .3) labels.push(l); else emit('label', { ...l, x: 0, y: 0, show: false }); }
   }
   // a part of the window as this visitor sees it: with their trouble until it is put right, and with their weather after that
-  const seenAs = name => { const cured = CURES[story.id] === name && !story.open; return set.sees[story.id]?.[name] && !cured ? story.id + '-' + name : name; };
+  const seenAs = name => { const cured = cures(story.id, name) && !story.open; return set.sees[story.id]?.[name] && !cured ? story.id + '-' + name : name; };
   const seen = new ResizeObserver(draw); seen.observe(frame);
   frame.addEventListener('click', () => emit('tap', { mode, feature: null }));
 
@@ -81,7 +81,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
         const worn = story.id === 'looks' && story.open && !painted, p = await get(worn && set.sees.looks ? 'looks-color' : 'color-' + colour); if (run !== id) return;
         await fade(p || await get('window'), 300); if (run === id && worn) { h.ill = true; place(); draw(); } return;
       }
-      const as = seenAs(name), frames = await many(as, set.features[name] || 0); if (run !== id) return; h.ill = as !== name && CURES[story.id] === name; if (run !== id) return;
+      const as = seenAs(name), frames = await many(as, set.features[name] || 0); if (run !== id) return; h.ill = as !== name && cures(story.id, name); if (run !== id) return;
       if (!frames.length || !frames.every(Boolean)) { await fade(await get('window'), 250); return; }      // the slider still works without its pictures
       await fade(at({ frames }, h.x), 250); if (run !== id) return;
       h.frames = frames; place(); show(at(h, h.x));
@@ -89,8 +89,8 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     // the outside in another color: one picture for each, img/still/color-….webp
     async paint(shade, name = 'white') { colour = name; painted = true; if (hand?.name !== 'color') return; hand.ill = false; clearLabels(); const id = ++run, p = await get('color-' + name); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
     // what is wrong with their window. Told before the first part is up, and again when it has been put right
-    async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (!id) painted = false; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (part === CURES[id] && part !== 'color') many(id + '-' + part, set.features[part]); },
-    drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); if (hand.x >= .985 && CURES[story.id] === hand.name) story.open = false; place(); show(at(hand, hand.x)); },
+    async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (!id) painted = false; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (cures(id, part) && part !== 'color') many(id + '-' + part, set.features[part]); },
+    drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); if (hand.x >= .985 && cures(story.id, hand.name)) story.open = false; place(); show(at(hand, hand.x)); },
     path() { if (!hand || !hand.frames || !set.paths[hand.name]) return null; const b = box(); return set.paths[hand.name].map(([u, v]) => ({ x: b.x + u * b.w, y: b.y + v * b.h })); },
     async rest() { const id = ++run; hand = null; clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },
     async dim() { run++; hand = null; clearLabels(); dark.classList.add('on'); await fade(await get('window'), 400); }, burst() { dark.classList.add('lit'); setTimeout(() => dark.classList.remove('lit'), 900); }, daylight() { dark.classList.remove('on', 'lit'); },

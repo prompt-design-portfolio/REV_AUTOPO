@@ -86,6 +86,10 @@ moves are suggested, in which order, and what is said before and after each move
 - **Every move talks about their answer.** Each answer has three `keys` in `js/copy.js`: `move`, the
   part; `promise`; `ask`, said before it is moved; and `line`, said when its key is earned. The other
   four moves have one line each under `also`, for people who choose their own way.
+- **Words never run ahead of the window.** Someone may start with another move, and then their trouble
+  still shows. Until the right part has been moved (`js/cures.js` says which), only the moves listed under
+  `anytime` use the words of that answer. The rest use the words of `Just looking`. If you change a line so
+  that it says the trouble is gone, take its move out of `anytime`.
 - **Every key is a promise**: Comfort, Beauty or Peace of mind, one each. A move out of turn brings the
   promise that suits that part, unless they have it already. Then the key comes with its line alone.
 - **Everyone gets the same offer**, whatever they answer. `Just looking` is an answer too, and

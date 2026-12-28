@@ -39,12 +39,15 @@ export default {
   //     ask      why this move matters to them, said before it. Empty: how to do it
   //     line     what it did for them, said when the key is earned
   //   also     what is said when they move another part instead
+  //   anytime  the moves whose words are true while the trouble still shows. The others say it as for "Just looking" until
+  //            the right part has been moved, so nobody reads "clear again" beside a fogged window
   answers: {
     drafts: {
       label: "TO BE CONFIRMED: Drafts and cold rooms",
       back: "TO BE CONFIRMED: You'd start with the drafts. So would we.",
       opener: "TO BE CONFIRMED: You said drafts come first. Which room is the coldest?",
       see: "TO BE CONFIRMED: Cold air coming in",
+      anytime: ["open", "tilt", "glass", "lock", "grid"],
       keys: [
         { move: "seal", promise: "comfort",
           ask:  "TO BE CONFIRMED: Feel that cold air coming in? Shut it out.",
@@ -68,6 +71,7 @@ export default {
       back: "TO BE CONFIRMED: You'd start with the noise outside. Tell us about it.",
       opener: "TO BE CONFIRMED: You said noise comes first. Which room is the loudest?",
       see: "TO BE CONFIRMED: Noise coming in",
+      anytime: ["open", "tilt", "glass", "lock", "grid", "color"],
       keys: [
         { move: "seal", promise: "comfort",
           ask:  "TO BE CONFIRMED: Noise comes in through the gaps. Close this one.",
@@ -76,7 +80,7 @@ export default {
           ask:  "TO BE CONFIRMED: See what stands between you and the street.",
           line: "TO BE CONFIRMED: Two panes with a space between. Ask us what fits your street." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: And this is the side the street sees.",
+          ask:  "TO BE CONFIRMED: This is the side the street sees.",
           line: "TO BE CONFIRMED: Made to order for your house, in a color you picked." }
       ],
       also: {
@@ -91,6 +95,7 @@ export default {
       back: "TO BE CONFIRMED: You'd start with how they look. So would we.",
       opener: "TO BE CONFIRMED: You said you'd start with how they look. What would you change first?",
       see: "TO BE CONFIRMED: Worn and faded",
+      anytime: ["lock"],
       keys: [
         { move: "color", promise: "beauty",
           ask:  "TO BE CONFIRMED: This is the side your neighbors see.",
@@ -99,7 +104,7 @@ export default {
           ask:  "TO BE CONFIRMED: Now see how you keep it looking new.",
           line: "TO BE CONFIRMED: The outside glass comes to you, so it's easy to keep clean." },
         { move: "lock", promise: "peace",
-          ask:  "TO BE CONFIRMED: Last look: even the locks sit low and neat.",
+          ask:  "TO BE CONFIRMED: Look closer: even the locks sit low and neat.",
           line: "TO BE CONFIRMED: Family owned since 1980, and proud of how your house turns out." }
       ],
       also: {
@@ -114,6 +119,7 @@ export default {
       back: "TO BE CONFIRMED: You'd start with easier cleaning. So would we.",
       opener: "TO BE CONFIRMED: You said they're hard to clean. Which ones are the worst?",
       see: "TO BE CONFIRMED: Dirt on the outside",
+      anytime: ["open", "glass", "grid"],
       keys: [
         { move: "tilt", promise: "comfort",
           ask:  "TO BE CONFIRMED: All that dirt on the outside? Bring it to you.",
@@ -137,6 +143,7 @@ export default {
       back: "TO BE CONFIRMED: You'd start with the old, stuck ones. So would we.",
       opener: "TO BE CONFIRMED: You said they give you trouble. Which one sticks or stays shut?",
       see: "TO BE CONFIRMED: Old and hard to open",
+      anytime: ["tilt", "glass", "lock", "seal", "grid"],
       keys: [
         { move: "open", promise: "comfort",
           ask:  "TO BE CONFIRMED: Old and stuck, like yours? Keep going.",
@@ -160,6 +167,7 @@ export default {
       back: "TO BE CONFIRMED: You'd start with the fogged glass. So would we.",
       opener: "TO BE CONFIRMED: You said some glass is fogged or damaged. How many windows is it?",
       see: "TO BE CONFIRMED: Fog between the panes",
+      anytime: ["open"],
       keys: [
         { move: "glass", promise: "peace",
           ask:  "TO BE CONFIRMED: That fog is between the panes, where you can't wipe it.",
@@ -207,17 +215,17 @@ export default {
   color: {
     note: "TO BE CONFIRMED: Colors are approximate. We can match yours, too.",
     list: [
-      { id: "white",  name: "White",  shade: "#f2f1ed" },
-      { id: "cream",  name: "Cream",  shade: "#e8dcc0" },
-      { id: "wicker", name: "Wicker", shade: "#c9b48c" },
-      { id: "brown",  name: "Brown",  shade: "#574437" },
-      { id: "bronze", name: "Bronze", shade: "#4a453e" },
-      { id: "black",  name: "Black",  shade: "#2b2825" }
+      { id: "white",  name: "TO BE CONFIRMED: White",  shade: "#f2f1ed" },
+      { id: "cream",  name: "TO BE CONFIRMED: Cream",  shade: "#e8dcc0" },
+      { id: "wicker", name: "TO BE CONFIRMED: Wicker", shade: "#c9b48c" },
+      { id: "brown",  name: "TO BE CONFIRMED: Brown",  shade: "#574437" },
+      { id: "bronze", name: "TO BE CONFIRMED: Bronze", shade: "#4a453e" },
+      { id: "black",  name: "TO BE CONFIRMED: Black",  shade: "#2b2825" }
     ],
     // the wall around it, to see a color against a house like theirs
     house: "TO BE CONFIRMED: Change the house",
-    houseTag: "House",
-    houses: { gray: "Gray siding", brick: "Red brick", white: "White siding", tan: "Tan siding" }
+    houseTag: "TO BE CONFIRMED: House",
+    houses: { gray: "TO BE CONFIRMED: Gray siding", brick: "TO BE CONFIRMED: Red brick", white: "TO BE CONFIRMED: White siding", tan: "TO BE CONFIRMED: Tan siding" }
   },
 
   // ON THE OFFER CARD, under the offer. Customers see the first line only if the second is approved too,
