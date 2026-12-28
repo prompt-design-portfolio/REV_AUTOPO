@@ -39,7 +39,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   let level = quality === 'auto' ? guessLevel() : quality;
   const scene = new Scene(), rig = new CameraRig(), room = look.makeRoom(), key = look.makeKey();
   const halo = look.makeHalo(3.2), beam = look.makeBeam(), veil = look.makeVeil();
-  scene.add(room.wall, room.floor, room.cast, key, key.target, halo.mesh, beam.mesh, veil.mesh);
+  rig.still = reducedMotion; scene.add(room.wall, room.floor, room.cast, key, key.target, halo.mesh, beam.mesh, veil.mesh);
   key.target.position.set(0, .5, 0);
   halo.mesh.visible = beam.mesh.visible = false;
 
@@ -296,7 +296,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (reducedMotion) { h.wait = 0; await fade(.12, () => { if (hand === h) { T.set(goal); h.ready = true; labels.shown = words(name, h.x); rig.to(shots[name](), 0); } }); return; }
     if (goal.lock > T.v.lock + .5) say(.03, 'lock_open'); if (goal.latch) say(.22, 'unlatch');
     home(.40, goal); if (name === 'grid') T.to('wipe', goal.wipe, { dur: .40, curve: ease.inOut2 });
-    h.ready = true; rig.to(shots[name](), .62, ease.inOut3); invalidate();
+    h.ready = true; rig.to(shots[name](), .70, ease.glide); invalidate();
   }
   function drive(x) { quietFor = 0; if (hand) { hand.aim = clamp(x); if (!hand.ready) hand.x = hand.aim; invalidate(); } }
   const moving = () => !!hand && hand.ready && (hand.wait > 0 || hand.x !== hand.aim || !!hand.speed);
@@ -316,7 +316,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function rest() { quietFor = 99;
     letGo(); if (!win.ready || mode !== 'window') return;
     T.drop(PARTS.concat('wipe')); T.v.wipe = 2; rig.release();
-    if (reducedMotion) fade(.12, () => { if (!hand) { T.set(REST); rig.to(shots.home(), 0); } }); else { home(.40); rig.to(shots.home(), .62, ease.inOut3); }
+    if (reducedMotion) fade(.12, () => { if (!hand) { T.set(REST); rig.to(shots.home(), 0); } }); else { home(.40); rig.to(shots.home(), .70, ease.glide); }
     invalidate();
   }
 
