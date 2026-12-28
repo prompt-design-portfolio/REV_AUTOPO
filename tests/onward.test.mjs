@@ -25,7 +25,7 @@ test('from one key to the next', { concurrency: 4 }, async t => {
       const { page, close } = await visit({ ...all, phone: 'laptop' }); await openBox(page); await answer(page, 'old'); await page.focus('[data-f=grid]'); await page.keyboard.press('Enter'); await page.waitForTimeout(400); assert.equal(await inHand(page), 'grid'); await close();
     }),
     run('no label stands half behind the price tag', t, async () => {
-      for (const phone of ['small', 'short', 'usual']) { const { page, close } = await visit({ ...all, phone }); await openBox(page); await answer(page, 'drafts'); await page.waitForSelector('#price:visible'); await page.waitForTimeout(3600);
+      for (const [phone, settings] of [['small', all.settings], ['small', { ...all.settings, leadEndpoint: '' }], ['short', all.settings], ['usual', all.settings]]) { const { page, close } = await visit({ ...all, phone, settings }); await openBox(page); await answer(page, 'drafts'); await page.waitForSelector('#price:visible'); await page.waitForTimeout(3600);
         const hit = await page.evaluate(() => { const t = document.querySelector('#price').getBoundingClientRect(); return [...document.querySelectorAll('.flag.on')].filter(f => { const r = f.getBoundingClientRect(); return r.right > t.left && r.left < t.right && r.top < t.bottom - 1 && r.bottom > t.top; }).map(f => f.textContent); }); assert.deepEqual(hit, [], phone); await close(); }
     }),
     run('beside the colors it is one more line, and the smallest phones keep the green tile', t, async () => {
