@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { visit, openBox, answer, PHONES, load, finish, slide, ADDRESS, FOLDER } from './site.mjs';
 import { createRequire } from 'node:module';
-import { load, finish, visit, openBox, answer, slide, ADDRESS, FOLDER } from './site.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 test.after(finish);
 
@@ -89,6 +89,16 @@ test('the live window', async t => {
   });
 });
 
+test('the window tells the sound that a part is moving, and how fast', { timeout: 90000 }, async t => {
+  await Promise.all([['in 3D', { depth: true }], ['on pictures', { link: '?plain=1' }]].map(([name, how]) => t.test(name, async () => {
+    const { page, close } = await visit({ words: 'approved', calm: false, ...how }); page.setDefaultTimeout(40000);
+    await page.waitForFunction(() => document.documentElement.classList.contains('live')); await openBox(page); await answer(page, 'drafts'); await page.waitForSelector('#amount:visible');
+    await page.evaluate(async () => { const { audio } = await import(new URL('js/audio.js', location.href).href), real = audio.play; window.rubs = []; audio.play = (cue, how) => { if (cue === 'rub') window.rubs.push(how); return real(cue, how); }; });
+    const part = await page.$eval('.tile[aria-pressed=true]', e => e.dataset.f); await page.waitForTimeout(600); await page.$eval('#amount', async bar => { for (let v = 0; v <= 60; v += 6) { bar.value = v; bar.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 40)); } });
+    await page.waitForFunction(() => window.rubs.some(r => r.speed > 0), null, { timeout: 8000 }); assert.ok((await page.evaluate(() => window.rubs)).every(r => r.part === part), part); await close();
+  })));
+});
+
 test('pictures: the air and the noise move too, and stop', { concurrency: 3 }, async t => {
   // how much is drawn on the small canvas, and whether it changes by itself
   const ink = page => page.$eval('.still-weather', c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, sum = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) { n++; sum = (sum * 31 + i * d[i]) % 1000003; } return { n, sum }; });
@@ -106,14 +116,4 @@ test('pictures: the air and the noise move too, and stop', { concurrency: 3 }, a
       assert.equal(hit, '', `${hit} lies on the handle`); await close();
     }
   }))));
-});
-
-test('the window tells the sound that a part is moving, and how fast', { timeout: 90000 }, async t => {
-  await Promise.all([['in 3D', { depth: true }], ['on pictures', { link: '?plain=1' }]].map(([name, how]) => t.test(name, async () => {
-    const { page, close } = await visit({ words: 'approved', calm: false, ...how }); page.setDefaultTimeout(40000);
-    await page.waitForFunction(() => document.documentElement.classList.contains('live')); await openBox(page); await answer(page, 'drafts'); await page.waitForSelector('#amount:visible');
-    await page.evaluate(async () => { const { audio } = await import(new URL('js/audio.js', location.href).href), real = audio.play; window.rubs = []; audio.play = (cue, how) => { if (cue === 'rub') window.rubs.push(how); return real(cue, how); }; });
-    const part = await page.$eval('.tile[aria-pressed=true]', e => e.dataset.f); await page.waitForTimeout(600); await page.$eval('#amount', async bar => { for (let v = 0; v <= 60; v += 6) { bar.value = v; bar.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 40)); } });
-    await page.waitForFunction(() => window.rubs.some(r => r.speed > 0), null, { timeout: 8000 }); assert.ok((await page.evaluate(() => window.rubs)).every(r => r.part === part), part); await close();
-  })));
 });
