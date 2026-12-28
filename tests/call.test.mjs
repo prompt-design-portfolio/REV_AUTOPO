@@ -23,13 +23,23 @@ test('holidays, closed days and hours with a mistake in them', () => {
   assert.equal(at('2030-01-14T15:00:00Z', { hours: { wed: ['8:30', '17:00'] } }), "We'll call you on Wednesday after 8:30 AM."); for (const bad of [{}, { mon: 'all day' }, { mon: ['19:00', '8:00'] }, { mon: ['8', '25:00'] }]) assert.equal(at('2030-01-14T15:00:00Z', { hours: bad }), '');
   assert.equal(at('2030-01-14T03:00:00Z', { later: '' }), '', 'no words for it: nothing is promised'); assert.equal(at('2030-01-14T03:00:00Z', { hours: null }), now10); assert.equal(at('2030-01-14T15:00:00Z', { promise: '' }), '');
 });
-test('who picked a time is not told ten minutes', () => { assert.equal(at('2030-01-14T15:00:00Z', { time: 'Evening' }), "We'll call you in the evening."); assert.equal(at('2030-01-14T15:00:00Z', { time: 'Evening', picked: '' }), ''); assert.equal(at('2030-01-14T15:00:00Z', { time: 'Evening', promise: '' }), ''); });
+test('who picks the part of the day it already is keeps the ten minutes', () => {
+  for (const [when, time, said] of [
+    ['2030-01-14T15:10:00Z', 'Morning', now10], ['2030-01-14T16:59:00Z', 'Morning', now10], ['2030-01-14T17:00:00Z', 'Morning', "We'll call you in the morning."], ['2030-01-14T12:30:00Z', 'Morning', "We'll call you in the morning."],      // half past seven: nobody is there yet
+    ['2030-01-14T17:00:00Z', 'Afternoon', now10], ['2030-01-14T15:10:00Z', 'Afternoon', "We'll call you in the afternoon."], ['2030-01-14T22:00:00Z', 'Afternoon', "We'll call you in the afternoon."],
+    ['2030-01-14T22:00:00Z', 'Evening', now10], ['2030-01-14T23:51:00Z', 'Evening', "We'll call you in the evening."], ['2030-01-19T22:30:00Z', 'Evening', "We'll call you in the evening."]      // about to close, and closed
+  ]) assert.equal(at(when, { time }), said, `${when} ${time}`);
+  assert.equal(at('2030-01-14T15:10:00Z', { time: 'Morning', hours: null }), "We'll call you in the morning.", 'without hours nobody knows'); assert.equal(at('2030-01-14T15:10:00Z', { time: 'Morning', picked: '' }), now10);
+});
+test('who picks another time is not told ten minutes', () => { assert.equal(at('2030-01-14T15:00:00Z', { time: 'Evening' }), "We'll call you in the evening."); assert.equal(at('2030-01-14T15:00:00Z', { time: 'Evening', picked: '' }), ''); assert.equal(at('2030-01-14T15:00:00Z', { time: 'Evening', promise: '' }), ''); });
 test('the last day to honor is counted in Maryland', () => {
   const l = (now, days) => lead({ typed: { suspect: [] }, seen: { tried: [], promises: [] }, link: {}, shown: { offer: 'X.', days }, now: new Date(now) });
   assert.equal(l('2030-01-15T14:00:00Z', 30).honorThrough, '2030-02-14'); assert.equal(l('2030-01-16T03:00:00Z', 30).honorThrough, '2030-02-14', 'still the 15th there'); assert.equal(l('2030-01-15T14:00:00Z', 0).honorThrough, ''); assert.ok(l('2030-01-15T14:00:00Z', 30).brief.some(b => b.endsWith('Honor it through February 14, 2030.')));
 });
 
 const always = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map(d => [d, ['0:00', '23:59']])), days = { ...LIVE, offerExpires: '', offerDays: 30, callPromise: now10, callHours: always };
+// a Monday in Maryland, ten past ten in the morning
+const morning = () => { const Real = Date, gap = new Real('2030-01-14T15:10:00Z') - Real.now(); window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + gap); } static now() { return Real.now() + gap; } }; };
 const toForm = async page => { await openBox(page); await page.click('#shortcut'); await page.waitForTimeout(400); }, type = async page => { await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); };
 test('on the page', { concurrency: 4 }, async t => {
   await Promise.all([
@@ -42,7 +52,11 @@ test('on the page', { concurrency: 4 }, async t => {
       for (const [settings, copy] of [[days, { limit: { line: 'TO BE CONFIRMED: Good for {days} days after you claim it.' } }], [days, { limit: null }], [{ ...days, offerDays: 0 }, {}], [{ ...days, offerDays: '30' }, {}]]) { const { page, close } = await visit({ words: 'approved', calm: true, settings, copy }); assert.equal(await shows(page, '#banner'), true); await close(); }
     }),
     run('a date takes its place', t, async () => { const { page, close } = await visit({ words: 'approved', calm: true, settings: { ...days, offerExpires: '2090-01-31' } }); await toForm(page); assert.match(await text(page, '#f-terms'), /Offer ends January 31, 2090\.$/); assert.doesNotMatch(await text(page, '#f-terms'), /30 days/); await close(); }),
-    run('the promise follows the time they pick', t, async () => { const { page, close } = await visit({ words: 'approved', calm: true, settings: days }); await toForm(page); await page.click('#times button:nth-child(3)'); assert.equal(await text(page, '#f-promise'), "We'll call you in the evening."); await page.click('#times button:nth-child(3)'); assert.notEqual(await text(page, '#f-promise'), "We'll call you in the evening."); await close(); }),
+    run('the promise follows the time they pick, and stays when that is now', t, async () => {
+      const { page, sent, close } = await visit({ words: 'approved', calm: true, settings: { ...days, callHours: hours }, before: morning }); await toForm(page); const said = () => text(page, '#f-promise'), pick = n => page.click(`#times button:nth-child(${n})`);
+      assert.equal(await said(), now10); await pick(3); assert.equal(await said(), "We'll call you in the evening."); await pick(3); assert.equal(await said(), now10); await pick(1); assert.equal(await said(), now10, 'ten in the morning, and they picked the morning');
+      await type(page); await page.click('#send'); await page.waitForSelector('#thanks:visible', { timeout: 15000 }); assert.equal(await text(page, '#th-promise'), now10); assert.equal(sent[0].callPromise.replace(/\u00a0/g, ' '), now10); assert.equal(sent[0].bestTime, 'Morning'); await close();
+    }),
     ...[[true, 'thanks'], [false, 'error']].map(([ok, ends]) => run(`a Google script that says ok: ${ok}`, t, async () => {
       const { page, close } = await visit({ words: 'approved', calm: true, settings: { ...days, leadEndpoint: 'https://script.google.com/macros/s/test/exec' } }), got = [];
       await page.route('https://script.google.com/**', r => { got.push([r.request().method(), r.request().headers()['content-type'], r.request().postData()]); return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok }) }); });

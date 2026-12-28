@@ -283,7 +283,7 @@ export default {
     claimed: "Your offer is good for {days} days from today."
   },
 
-  // WHEN WE CALL, in place of callPromise in js/config.js: outside calling hours, and for somebody who picked a time.
+  // WHEN WE CALL, in place of callPromise in js/config.js: outside calling hours, and for somebody who picked a time other than now.
   // The page fills in {when}, like "tomorrow after 8 AM", and {time}: morning, afternoon or evening.
   call: {
     later:  "We'll call you {when}.",

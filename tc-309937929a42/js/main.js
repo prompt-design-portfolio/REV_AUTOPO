@@ -53,10 +53,10 @@ $('fine').textContent = settings.licence;
   // "50 years" is on the card only together with the line that says for which window
   if (note) put('r-once', line(card.once));
   put('r-note', $('r-once').textContent && note);
-  if (settings.price && !settings.ended) { put('r-for', settings.price.note); put('r-month', settings.price.month && settings.price.month.note); $('later').before($('r-once'), $('r-note')); }      // the price has the card to itself: what lasts 50 years comes after the button
+  if (settings.price && !settings.ended) { put('r-for', settings.price.note); put('r-month', settings.price.month && settings.price.month.note); $('later').after($('r-once'), $('r-note')); }      // the price has the card to itself: what lasts 50 years comes after the two ways on
   $('r-terms').textContent = settings.terms; $('r-ends').textContent = settings.endsLine;
   smallPrint();
-  const facts = [proof(), proof()]; if (facts[0]) { $('later').before(facts[0]); $('claim2').before(facts[1]); }
+  const facts = [proof(), proof()]; if (facts[0]) { $('later').parentNode.append(facts[0]); $('claim2').before(facts[1]); }
   // counted as seen once it is well on the screen, on the card, beside the window or on the form
   const seen = new IntersectionObserver(all => { if (all.some(e => e.isIntersecting)) step('proof_seen'); }, { rootMargin: '0px 0px -60px 0px' });
   for (const el of [...facts, $('f-proof')]) if (el) seen.observe(el);
@@ -121,8 +121,9 @@ function fitCard() {
   big.style.setProperty('--fit', 1);
   if (big.scrollWidth > big.clientWidth) big.style.setProperty('--fit', .99 * big.clientWidth / big.scrollWidth);
   // Large text: if the button would be off the screen, the lines that can wait stand below it. Its place without the movement of the card
-  const off = () => { let low = button.offsetHeight; for (let e = button; e && e !== holder && holder.contains(e); e = e.offsetParent) low += e.offsetTop; return low > holder.clientHeight - 6; };
-  if (off() && !card.classList.contains('crowded')) { card.classList.add('crowded'); $('later').before($('r-back'), $('r-once'), $('r-note')); smallPrint(); }
+  const off = (last = button) => { let low = last.offsetHeight; for (let e = last; e && e !== holder && holder.contains(e); e = e.offsetParent) low += e.offsetTop; return low > holder.clientHeight - 6; };
+  if (off($('later'))) card.classList.add('snug');      // a low screen: a smaller logo, so that the way back to the window shows without scrolling
+  if (off() && !card.classList.contains('crowded')) { card.classList.add('crowded'); $('later').after($('r-back'), $('r-once'), $('r-note')); smallPrint(); }
   // still off the screen: the terms of the monthly price go below it as well, in one piece
   const month = settings.price && settings.price.month;
   if (month && off() && !card.classList.contains('tight')) { card.classList.add('tight'); $('r-month').textContent = `${month.plan} ${month.note}`; button.after($('r-month')); }

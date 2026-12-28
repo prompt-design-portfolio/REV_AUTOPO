@@ -48,7 +48,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "brief": [
     "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Color. Looked at Rick's story and the warranty.",
     "Made it theirs: Colonial grid, SDL (simulated divided lite) style, Bronze outside.",
-    "Call: morning. From: Postcard, mailing spring1, card K7M2QX. They were told: \"We'll call you in the morning.\"",
+    "Call: morning. From: Postcard, mailing spring1, card K7M2QX.",
     "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it. Price for our 7900 double-hung window. Installation included. Minimum of four windows. Honor it through February 14, 2030.",
     "Open with: \"You said drafts come first. Which room is the coldest?\""
   ]

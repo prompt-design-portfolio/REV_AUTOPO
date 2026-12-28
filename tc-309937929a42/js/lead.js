@@ -6,14 +6,14 @@ const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 // grid: { pattern, style, none }, the names of what they picked in Make it yours. Its line has the color too, so that is not said twice
 // Lines a caller reads in ten seconds. Only what this person did or said. Nothing is guessed about them.
-export function brief({ concernLabel, tried, color, grid, rick, whole, film, warranty, bestTime, channel, drop, code, offer, terms, opener, unsure, promise, honor, test }) {
+export function brief({ concernLabel, tried, color, grid, rick, whole, film, warranty, bestTime, channel, drop, code, offer, terms, opener, unsure, honor, test }) {
   const looked = [rick && (whole ? "Rick's whole story" : "Rick's story"), film && 'the installation film', warranty && 'the warranty'].filter(Boolean);
   const asked = concernLabel && !unsure;
   return [
     test && 'THIS IS A TEST. Nobody needs a call.',
     `${asked ? `Would fix first: ${lower(concernLabel)}.` : unsure ? 'Just looking, in their own words.' : 'Did not say what they would fix first.'} ${tried.length ? `Tried on the window: ${tried.map(f => NAMES[f] || f).join(', ')}.` : 'Went straight to the form.'}${color && !grid ? ` Liked the outside in ${color}.` : ''}${looked.length ? ` Looked at ${looked.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''}`,
     grid && `Made it theirs: ${grid.none ? lower(grid.pattern) : `${grid.pattern} grid, ${grid.style} style`}${color ? `, ${color} outside` : ''}.`,
-    `Call: ${bestTime ? bestTime.toLowerCase() : 'no preferred time'}. From: ${CAME[channel] || channel}${drop ? `, mailing ${drop}` : ''}${code ? `, card ${code}` : ''}.${promise ? ` They were told: "${promise.replace(/\u00a0/g, ' ')}"` : ''}`,
+    `Call: ${bestTime ? bestTime.toLowerCase() : 'no preferred time'}. From: ${CAME[channel] || channel}${drop ? `, mailing ${drop}` : ''}${code ? `, card ${code}` : ''}.`,      // what they were told about the call goes in callPromise, and the email says it once
     `Offer: ${[offer, terms, honor && `Honor it through ${inWords(honor)}.`].filter(Boolean).join(' ')}`,
     opener && `Open with: "${opener}"`
   ].filter(Boolean);

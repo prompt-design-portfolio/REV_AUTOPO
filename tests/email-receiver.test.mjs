@@ -30,6 +30,7 @@ test('a request becomes a row and an email that can be acted on', () => {
   const g = google(); assert.equal(g.post(real()), true); assert.equal(g.rows.length, 2); assert.equal(g.rows[0].length, g.rows[1].length); assert.equal(g.rows[1][1], 'yes'); assert.equal(g.held(), 0);
   const [m] = g.mails; assert.equal(m.to, 'leads@example.com'); assert.equal(m.subject, 'New estimate request, Sample Person, (410) 555-0123');
   for (const w of ['(410) 555-0123', "They were told: We'll call you within 10 minutes.", 'drafts and cold rooms', 'Honor it through February 14, 2030.', 'Which room is the coldest?', 'https://sheet.example']) assert.ok(m.body.includes(w), w);
+  assert.equal(m.body.split('They were told').length, 2, 'said once'); assert.equal(m.body.split('10 minutes').length, 2);
   for (const w of ['Consent words.', '2030-02-14', '7E4223', '2027-01', 'v-1', 'no']) assert.ok(g.rows[1].includes(w), w);
 });
 test('a second tap is one lead, and a corrected one is sent again', () => {

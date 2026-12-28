@@ -55,7 +55,7 @@ all of it, and paste it over the current one.
 | `drops` | A last day for each mailing, when they end on different days (see "Mail drops") | Every card uses `offerExpires` or `offerDays` |
 | `privacyUrl` | Link to the privacy policy | Page stays in preview |
 | `phone` | Shows "Or call us" under the form and on the thank-you screen | Shows nothing |
-| `callPromise` | When somebody will call, in one short sentence. Shown only while the phones are open | Shows nothing |
+| `callPromise` | When somebody will call, in one short sentence. Shown only while the phones are open, and not to somebody who picks another time of day | Shows nothing |
 | `callHours` | When the phones are open, in Eastern time, and the holidays. Outside them the page says when you open again. Somebody who picked a time is told that time instead | The promise shows at every hour |
 | `scheduleUrl` | A page where people pick a time themselves. Adds `Pick a time instead` under the form | Shows nothing |
 | `labels` | The names of the three fields on the form | The usual names |
