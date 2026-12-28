@@ -107,6 +107,22 @@ export function makeRoom() {
   floor.renderOrder = -90;
   // the key light's own soft shadow, on the better quality levels
   const cast = new Mesh(new PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new ShadowMaterial({ color: new Color(0x06182f), opacity: .24, depthWrite: false }));
+  // sharp at the foot of the window and softer the farther it falls, as shade does indoors
+  cast.material.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('1.0 - getShadowMask()', 'softShade()').replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <shadowmask_pars_fragment>', `#include <shadowmask_pars_fragment>
+      float softShade(){
+        #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF ) && NUM_DIR_LIGHT_SHADOWS > 0
+          vec3 at = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; if (any(lessThan(at, vec3(0.0))) || any(greaterThan(at, vec3(1.0)))) return 0.0;
+          float far = max(0.0, -vW.z - .03) * 1.6 + .05, wide = .0028 + far * .012, phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2, lit = 0.0;      // far: how far this spot is from the edge that shades it
+          at.z += directionalLightShadows[0].shadowBias;
+          for (int i = 0; i < 14; i++) lit += texture(directionalShadowMap[0], vec3(at.xy + vogelDiskSample(i, 14, phi) * wide * vec2(1.0, .91), at.z));
+          return (1.0 - lit / 14.0) * (1.12 - .50 * smoothstep(.1, 2.0, far));
+        #else
+          return 1.0 - getShadowMask();
+        #endif
+      }`);
+  };
   cast.position.y = .0015; cast.receiveShadow = true; cast.renderOrder = -80;
   return { wall, floor, cast, u: floorU };
 }
