@@ -161,6 +161,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
   addEventListener('pointerdown', e => { last = { x: e.clientX, y: e.clientY, at: e.timeStamp }; }, true);
   const early = e => over && !!last && last.at < quiet && $('thanks').contains(e.target);
   const stray = e => e.detail > 0 && (isOpen ? early(e) || !!tap && e.timeStamp - tap.at < 600 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 30 : sheet.contains(e.target));
+  form.addEventListener('input', () => { tap = null; });      // somebody who has typed is not tapping twice
   for (const kind of ['mousedown', 'click']) addEventListener(kind, e => { if (stray(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   /* the phone's Back button closes the form and stays on the page: the open form has a step of its own */
