@@ -31,7 +31,10 @@ test('going live', { concurrency: 4 }, async t => {
       assert.equal(await shows(page, '#banner'), false); assert.equal(await shows(page, '#ask'), false);
       for (const n of [1, 2]) { await earn(page, await page.$eval('.tile.next,.tile[aria-pressed=true]', e => e.dataset.f)); assert.equal(await say(page), `Key ${n} of 3`); await page.waitForSelector('.tile.next'); await page.click('.tile.next'); }
       await earn(page); await page.waitForSelector('#reward:visible', { timeout: 9000 });
-      assert.doesNotMatch(await page.evaluate(() => document.body.innerText + document.body.textContent), /to be confirmed/i);
+      const all = await page.evaluate(() => document.body.innerText + document.body.textContent); assert.doesNotMatch(all, /to be confirmed/i);
+      // nor any of the settings that are still drafts: the phone number, the license, the new name of Rick's button
+      const { default: config } = await load('js/config.js'), { default: copy } = await load('js/copy.js'), drafts = JSON.stringify([config, copy]).match(/TO BE CONFIRMED: [^"]+/g).map(d => d.slice(17));
+      assert.ok(drafts.length > 5); for (const d of drafts) if (d.length > 12) assert.ok(!all.includes(d), d);
       assert.deepEqual(trouble, []); await close();
     }),
     t.test('live with only some answers approved shows only those', async () => {
@@ -51,8 +54,9 @@ test('going live', { concurrency: 4 }, async t => {
       await page.waitForFunction(() => /Thank you/.test(document.querySelector('#say').textContent)); assert.equal(sent.length, 1); await close();
     }),
     t.test('preview says how many lines are still to be confirmed', async () => {
-      const count = v => (typeof v === 'string' ? 1 : Object.entries(v).reduce((n, [k, x]) => n + (k === 'move' || k === 'promise' ? 0 : count(x)), 0));
-      const { page, close } = await visit({}); assert.match(await page.locator('#banner').innerText(), new RegExp(`\\b${count(copy)} lines to confirm`)); await close();
+      const count = v => (typeof v === 'string' ? +!!v : Object.entries(v).reduce((n, [k, x]) => n + (k === 'move' || k === 'promise' || k === 'about' ? 0 : count(x)), 0));
+      const drafts = JSON.stringify((await load('js/config.js')).default).split('TO BE CONFIRMED: ').length - 1;
+      const { page, close } = await visit({}); assert.match(await page.locator('#banner').innerText(), new RegExp(`\\b${count(copy) + drafts} lines to confirm`)); await close();
       const done = await visit({ words: 'approved' }); assert.equal(await done.page.locator('#banner').innerText(), 'Preview: the estimate form is not connected yet.'); await done.close();
     }),
     t.test('the preview bar never covers the logo, even on two lines', async () => {
