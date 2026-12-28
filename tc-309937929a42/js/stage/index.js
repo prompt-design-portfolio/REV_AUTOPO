@@ -9,7 +9,8 @@ import { Paper, paperCount } from './paper.js';
 import { LABELS, listen, words } from './parts.js';
 import * as look from './look.js';
 import { cures } from '../cures.js';
-import { makeOutlook, makeHouse, makeTrouble } from './house.js';
+import { makeOutlook, makeHouse } from './house.js';
+import { makeTrouble } from './trouble.js';
 
 const LEVELS = ['low', 'mid', 'high'];
 const SETTINGS = {
@@ -160,8 +161,8 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       wall.all.forEach(m => (m.name = 'house')); wall.build(house);
       const was = { ...T.v }; T.set(REST); poseWindow(); win.root.updateMatrixWorld(true);      // pinned while every part is at rest
       const glass = win.n.igu || win.n.sash_lower_tilt;
-      t.fogZ = pin(t.lowFog, glass, 0, .378, .010); t.dirtZ = pin(t.lowDirt, glass, 0, .378, -.0125); pin(t.upFog, win.n.sash_upper, 0, .8895, -.058); pin(t.upDirt, win.n.sash_upper, 0, .8895, -.0785);
-      T.set(was); extra.add(wall.group, t.draught, t.wave); [...t.draught.children, t.wave].forEach(m => (m.raycast = () => {})); win.root.add(extra);
+      t.fogZ = pin(t.lowFog, glass, 0, .378, .010); t.dirtZ = pin(t.lowDirt, glass, 0, .378, -.0125); pin(t.upFog, win.n.sash_upper, 0, .8895, -.058); pin(t.upDirt, win.n.sash_upper, 0, .8895, -.0785); pin(t.lowFrost, glass, 0, .378, .012); pin(t.upFrost, win.n.sash_upper, 0, .8895, -.056);
+      T.set(was); extra.add(wall.group, t.group); t.group.traverse(m => (m.raycast = () => {})); win.root.add(extra);
       if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(extra, rig.cam, scene).catch(() => {}); win.house = wall; win.trouble = t; invalidate();
     })();
   }
@@ -228,12 +229,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     room.floor.material.depthWrite = v.wall < .003;
     if (!win.house) return;
     win.house.grow(v.wall);
-    const t = win.trouble, gap = clamp(v.lowY / RAISED), is = id => (named === id ? v.bad * (1 - v.dim) * (1 - clamp(v.flip * 3)) : 0), put2 = (a, k) => a.forEach(m => (m.visible = k > .004));
-    const fog = is('fogged'), dirt = named === 'clean' ? v.bad * (1 - v.dim) : 0, cold = is('drafts') * (.26 + .74 * gap) * (1 - v.seal), loud = is('noise') * (.20 + .80 * gap * (1 - v.seal));
-    t.fog.uniforms.uMuch.value = fog; t.fog.uniforms.uWipe.value = part(v.e1, .06, .80); t.lowFog.position.z = t.fogZ + v.e3 * .36; put2([t.lowFog, t.upFog], fog);
-    t.dirt.uniforms.uMuch.value = dirt; t.dirt.uniforms.uWipe.value = active === 'tilt' ? part(v.tilt / win.lean, .40, .97) : 0; t.lowDirt.position.z = t.dirtZ + v.e1 * .13; put2([t.lowDirt, t.upDirt], dirt);
-    t.streams.forEach((s, i) => (s.uMuch.value = cold * (i ? smooth(part(gap, i * .2 - .1, i * .3 + .1)) : 1))); t.draught.scale.y = 1 + gap * .9; put2([t.draught], cold);
-    t.rings.uniforms.uMuch.value = loud; put2([t.wave], loud);
+    const t = win.trouble; t.pose({ v, id: named, lean: win.lean, active, curtains: ['seal', 'open'].includes(active) || !active && ailing, still: reducedMotion }); n.sash_lower.position.x = rest.sash_lower.x + t.shake;
   }
 
   /* ---------- shots ---------- */
@@ -286,7 +282,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     }) : [];
     // what they told us, beside the place where it shows
     if (win.ready && hand && ailing && seeing && T.v.bad > .5) {
-      const h = active === hand.name ? hand.x : 0, hidden = ['drafts', 'noise', 'fogged'].includes(named) && T.v.flip > .3, [x, y, z] = SEEN[named] || SEEN.clean; list.push({ id: 'trouble', text: seeing, ...rig.project(win.root.localToWorld(new Vector3(x, y, z))), show: h < .3 && !hidden && !(hand.wait > 0) && T.v.dim < .1 });
+      const h = active === hand.name ? hand.x : 0, hidden = ['drafts', 'noise', 'fogged'].includes(named) && T.v.flip > .3, [x, y, z] = SEEN[named] || SEEN.clean; list.push({ id: 'trouble', text: seeing, ...rig.project(win.root.localToWorld(new Vector3(x, y, z))), show: h < .02 && !hidden && !(hand.wait > 0) && T.v.dim < .1 });
     }
     const ids = list.map(l => l.id);
     labels.was.filter(l => !ids.includes(l.id)).forEach(l => emit('label', { ...l, show: false }));
@@ -524,7 +520,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (busy()) invalidate(); else last = 0;
   }
   function step(dt) {
-    clock += dt; nudge.t += dt; quietFor += dt; if (win.outlook && (alive() || manual)) { win.outlook.u.uTime.value += dt; win.trouble?.time(win.outlook.u.uTime.value); }
+    clock += dt; nudge.t += dt; quietFor += dt; if (win.outlook && (alive() || manual)) { win.outlook.u.uTime.value += dt; win.trouble?.time(win.outlook.u.uTime.value, dt); }
     const k = nudge.t < .5 ? nudge.s * Math.exp(-nudge.t * 9) : 0; rig.kick.y = k * rig.size[1] * Math.sin(nudge.t * 46); rig.kick.x = k * rig.size[1] * .5 * Math.sin(nudge.t * 37 + 1);
     T.step(dt); follow(dt);
     if (mode === 'gift' && gift.ready) idleGift(dt);
@@ -532,7 +528,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (fading) { const f = fading; f.t += dt; veil.mesh.visible = true; if (f.t < f.down) veil.alpha.value = f.t / f.down; else { if (!f.half) { f.half = true; f.middle(); } veil.alpha.value = 1 - clamp((f.t - f.down) / f.up); if (f.t >= f.down + f.up) { veil.mesh.visible = false; veil.colour.value.set(1, 1, 1); fading = null; f.done(); } } }
     rig.step(dt);
     if (win.root?.visible) poseWindow();
-    const v = T.v; room.cast.material.opacity = lerp(.05, .20, v.day) * (1 - v.dim * .7); room.u.uDay.value = v.day; room.u.uDim.value = v.dim; scene.environmentIntensity = v.envLight; key.intensity = v.keyLight; look.sunlight(key, v.day);
+    const v = T.v; room.cast.material.opacity = lerp(.05, .20, v.day) * (1 - v.dim * .7); room.u.uDay.value = v.day; room.u.uDim.value = v.dim; scene.environmentIntensity = v.envLight; key.intensity = v.keyLight; look.sunlight(key, v.day); look.mood(scene, key, room, win.trouble);
     room.u.uGlow.value = op.on ? halo.power.value * .9 : v.halo;
     // contact shadows
     const f = room.u, h = op.on && op.hit !== null ? op.t - op.hit : 0, spread = smooth(part(h, .34, .74)), left = 1 - part(h, .80, .98);
