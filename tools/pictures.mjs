@@ -1,0 +1,75 @@
+// Makes the pictures for phones without 3D from the page's own 3D window: node tools/pictures.mjs [folder] [name ...]
+// Run it again when a color, a shade, a scene or the window itself changes, then look at the pictures in img/still/.
+// With names (window, open, drafts-seal, color ...) it makes only those. The box and its opening are not made here.
+// Needs Playwright, as the tests do, and Python with Pillow.
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ADDRESS, FOLDER, load, finish } from '../tests/site.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const { default: copy } = await load('js/copy.js'), W = 390, H = 500, WIDE = 600, only = process.argv.slice(2);
+const folder = fileURLToPath(new URL(`../${FOLDER}/img/still/`, import.meta.url)), raw = fs.mkdtempSync(path.join(os.tmpdir(), 'stills-'));
+
+// how many pictures for the way of each part, and what a visitor sees in addition to the plain window: their trouble, or their weather
+const STEPS = { open: 11, tilt: 12, glass: 11, lock: 9, seal: 10, grid: 9 };
+const SEES = { drafts: ['seal', 'lock'], noise: ['seal', 'glass'], clean: ['tilt'], fogged: ['glass'], old: ['open'], looks: ['color'] };
+const jobs = [['window'], ...Object.keys(STEPS).map(f => [f, f]), ...Object.entries(SEES).flatMap(([id, parts]) => parts.map(f => [`${id}-${f}`, f, id])), ['color', 'color']].filter(([name]) => !only.length || only.includes(name));
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const file = path.join(folder, 'set.json'), set = JSON.parse(fs.readFileSync(file, 'utf8')); set.sees ||= {}; set.tags ||= {};
+async function make(list) {
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 }); page.setDefaultTimeout(120000);
+  page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
+  await page.route('**/make.html', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><style>html,body{margin:0;height:100%;background:transparent}canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="c"></canvas>' }));
+  await page.goto(ADDRESS + 'make.html');
+  await page.evaluate(async folder => {
+    const { createStage } = await import(folder + 'js/stage/index.js'), s = window.stage = await createStage({ canvas: document.getElementById('c'), quality: 'high', manual: true });
+    window.tags = {}; s.on('label', l => { if (l.show) tags[l.id] = [l.x / innerWidth, l.y / innerHeight]; }); window.go = (dt, n) => s._.advance(dt, n);
+    await s.loadWindow(); s.setInsets({}, true); s.showWindow(); go(.03, 30); await s.trouble('', true); s.hold('color'); await new Promise(r => setTimeout(r, 700)); await s.rest(); go(.03, 60);
+  }, ADDRESS);
+  const shot = async name => { fs.writeFileSync(path.join(raw, name + '.png'), await page.screenshot({ omitBackground: true })); };
+  for (const [name, part, id = ''] of list) {
+    const yard = part === 'color';
+    await page.evaluate(async ({ part, id, yard }) => {
+      const s = window.stage; s.setInsets(yard ? { left: 26, right: 26, top: 34, bottom: 34 } : {}, true); s._.cutout(!yard); s.showWindow(); await s.trouble(id, false, id && 'x'); await new Promise(r => setTimeout(r, 500));
+      if (part) s.hold(part, 0); await new Promise(r => setTimeout(r, 60)); go(.03, 80); window.tags = {}; go(.03, 1);
+    }, { part, id, yard });
+    if (id && await page.evaluate(() => !!tags.trouble)) set.tags[id] = (await page.evaluate(() => tags.trouble)).map(v => +v.toFixed(3));
+    if (!part) await shot(name);
+    else if (yard && id) { await shot(name); set.sees[id] = { ...set.sees[id], color: 1 }; }
+    else if (yard) for (const c of copy.color.list) { await page.evaluate(shade => { stage.paint(shade); go(.03, 60); }, c.shade); await shot(`color-${c.id}`); }
+    else {
+      for (let i = 0; i < STEPS[part]; i++) { await page.evaluate(x => { stage.drive(x); go(1 / 60, 45); }, i / (STEPS[part] - 1)); await shot(`${name}-${String(i).padStart(2, '0')}`); }
+      if (id) set.sees[id] = { ...set.sees[id], [part]: STEPS[part] }; else set.features[part] = STEPS[part];
+    }
+    console.log(name);
+  }
+  await page.close();
+}
+// two at a time: more would only wait for each other
+const half = jobs.filter((_, i) => i % 2), rest = jobs.filter((_, i) => i % 2 === 0); await Promise.all([make(rest), half.length && make(half)]);
+await browser.close(); await finish();
+execFileSync('python3', ['-I', '-c', `
+import sys, os
+from PIL import Image, ImageChops
+raw, out, wide = sys.argv[1], sys.argv[2], int(sys.argv[3])
+for f in sorted(os.listdir(raw)):
+    im = Image.open(os.path.join(raw, f)).convert('RGBA'); im = im.resize((wide, round(wide * im.height / im.width)), Image.LANCZOS)
+    if '-color' in f or f.startswith('color-'):      # the wall fades out into the room on all sides
+        w, h = im.size; stops = [(0, 0), (.04, .08), (.17, 1), (.83, 1), (.96, .08), (1, 0)]
+        def fade(n):
+            row = []
+            for i in range(n):
+                t = i / (n - 1)
+                for (a, x), (b, y) in zip(stops, stops[1:]):
+                    if a <= t <= b: row.append(round(255 * (x + (y - x) * (t - a) / (b - a)))); break
+            return row
+        across = Image.new('L', (w, 1)); across.putdata(fade(w)); down = Image.new('L', (1, h)); down.putdata(fade(h))
+        im.putalpha(ImageChops.multiply(im.getchannel('A'), ImageChops.multiply(across.resize((w, h)), down.resize((w, h)))))
+    im.save(os.path.join(out, f[:-4] + '.webp'), quality=58, alpha_quality=88, method=6)
+`, raw, folder, String(WIDE)]);
+fs.rmSync(raw, { recursive: true }); fs.writeFileSync(file, JSON.stringify(set));
+console.log('all pictures', fs.readdirSync(folder).filter(f => f.endsWith('.webp')).reduce((n, f) => n + fs.statSync(path.join(folder, f)).size, 0), 'bytes');

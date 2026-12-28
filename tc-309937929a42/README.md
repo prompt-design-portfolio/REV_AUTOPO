@@ -81,7 +81,8 @@ moves are suggested, in which order, and what is said before and after each move
 
 - **Their trouble shows on the window.** Cold air blows in, dirt lies on the glass, the paint peels, the
   glass is fogged, or noise comes in from the street. The first suggested move puts it right in front of their
-  eyes. The words beside it are `see`. Phones without live 3D get the words of the moves and no effects.
+  eyes. The words beside it are `see`. Phones without live 3D see the same thing on pictures, which
+  `node tools/pictures.mjs` makes. It takes about two minutes, and needs Playwright and Python with Pillow.
 - **Every move talks about their answer.** Each answer has three `keys` in `js/copy.js`: `move`, the
   part; `promise`; `ask`, said before it is moved; and `line`, said when its key is earned. The other
   four moves have one line each under `also`, for people who choose their own way.
@@ -198,7 +199,7 @@ outside. The inside stays white. `House` changes the wall: gray siding, brick, w
 - **The colors are under `color` in `js/copy.js`**: a name, and the shade on the screen. The shades are
   matched by eye, so the line under them says that they are approximate. Compare them with real samples.
 - **A new color or another shade** needs a new picture for phones without 3D. Run
-  `node tools/color-pictures.mjs` from the main folder and look at what it makes in `img/still/`.
+  `node tools/pictures.mjs color` from the main folder and look at what it makes in `img/still/`.
 - **The last color they picked goes along with the request**, by its name, and the caller reads it in the brief.
   It is what they liked on the screen, not an order. It is forgotten when the tab is closed.
 - **While no color name is approved**, a page that is live has no `Color` button, and six moves.
