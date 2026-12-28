@@ -180,7 +180,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function cure(name, now = reducedMotion) { if (!ailing || !cures(named, name)) return; ailing = false; T.clear(['bad']); if (now) T.set({ bad: left() }); else T.to('bad', left(), { dur: .5 }); }
   // paint the outside. Settles when the last of it is dry
   async function paint(hex) {
-    if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; chosen = true; const made = !!whole; whole?.paint(hex, now, out ? 0 : .95); if (active === 'color' && !out) stepBack(now ? .35 : .74, made || now ? '' : hex); p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
+    if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; chosen = true; quietFor = 0; const made = !!whole; whole?.paint(hex, now, out ? 0 : .95); if (active === 'color' && !out) stepBack(now ? .35 : .74, made || now ? '' : hex); p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
     if (now) { T.set({ coat: 1, coatGlow: 0 }); invalidate(); return; }
     T.set({ coat: 0, coatGlow: 1 }); T.to('coat', 1, { dur: .95, curve: ease.inOut2 }).to('coatGlow', 0, { at: .75, dur: .2 }); cue('grid', { rate: .9 }); invalidate();
     await new Promise(done => T.call(.95, () => { cue('grid', { rate: 1.12 }); done(); }, true));
@@ -571,7 +571,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       all.forEach(o => (o.visible = true)); scene.environment = env.day.texture; paper.at(.2); renderer.render(scene, rig.cam);
       all.forEach((o, i) => (o.visible = was[i])); scene.environment = e; if (!op.on) paper.hide();
     }
-    if (out && !warm && T.v.whole > 0) { const far = whole.far(T.v.whole); if (far) win.root.visible = false; whole.draw(() => renderer.render(scene, rig.cam), T.v.whole === 1 && !rig.move && !rig.shifting && !fading); win.root.visible = true; } else renderer.render(scene, rig.cam); emit('view');
+    if (out && !warm && T.v.whole > 0) { const far = whole.far(T.v.whole); if (far) win.root.visible = false; whole.draw(() => renderer.render(scene, rig.cam), !!given.covered && T.v.whole === 1 && !rig.move && !rig.shifting && !fading); win.root.visible = true; } else renderer.render(scene, rig.cam); emit('view');
   }
   // Low Power Mode shows 30 pictures a second however little there is to draw, so fewer details would gain nothing.
   // The phone's own pace is timed before the stage draws anything: held back means that even its quickest gaps are long.
@@ -619,7 +619,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const fingers = new Map(); let moved = 0, downAt = 0, apart = 0;
   const ray = new Raycaster();
   const spot = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  function onDown(e) { canvas.setPointerCapture?.(e.pointerId); fingers.set(e.pointerId, spot(e)); if (fingers.size === 1) { moved = 0; downAt = performance.now(); } apart = gap(); rig.held = mode === 'window'; }
+  function onDown(e) { canvas.setPointerCapture?.(e.pointerId); fingers.set(e.pointerId, spot(e)); if (fingers.size === 1) { moved = 0; downAt = performance.now(); } apart = gap(); rig.held = mode === 'window'; quietFor = out ? 0 : quietFor; }
   const gap = () => { const a = [...fingers.values()]; return a.length > 1 ? Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) : 0; };
   function onMove(e) {
     const p = fingers.get(e.pointerId); if (!p) return; const q = spot(e), dx = q[0] - p[0], dy = q[1] - p[1]; fingers.set(e.pointerId, q); moved += Math.abs(dx) + Math.abs(dy);
@@ -646,7 +646,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   let lost = false, giveUp = 0;
   const waitForChip = () => { clearTimeout(giveUp); if (lost && !document.hidden) giveUp = setTimeout(() => emit('toolate'), 3000); };      // only while someone is looking: many phones hand it back on return
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; waitForChip(); });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; waitForChip(); const day = scene.environment === env.day?.texture; env.gift = null; const had = !!env.day; env.day = env.night = null; lightRooms(had ? 'both' : 'gift'); scene.environment = day ? env.day.texture : env.gift.texture; renderer.shadowMap.needsUpdate = true; resize(); invalidate(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; waitForChip(); const day = scene.environment === env.day?.texture; env.gift = null; const had = !!env.day; env.day = env.night = null; lightRooms(had ? 'both' : 'gift'); scene.environment = day ? env.day.texture : env.gift.texture; renderer.shadowMap.needsUpdate = true; whole?.renew(); resize(); invalidate(); });
   const onHide = () => { waitForChip(); if (document.hidden) { cancelAnimationFrame(raf); raf = 0; last = 0; } else invalidate(); };
   document.addEventListener('visibilitychange', onHide);
   const seen = new ResizeObserver(resize); seen.observe(canvas);

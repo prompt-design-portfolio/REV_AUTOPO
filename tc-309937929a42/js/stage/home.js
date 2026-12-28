@@ -3,7 +3,7 @@
 // all leaves, and the sky. The shapes are in homes.js. index.js decides when the camera goes out there and when it comes back.
 import {
   Mesh, Group, InstancedMesh, BufferGeometry, Float32BufferAttribute, PlaneGeometry, MeshStandardMaterial, ShaderMaterial, CanvasTexture, Matrix4, Vector3, Vector4, Quaternion, Euler, Color,
-  Raycaster, RepeatWrapping, SRGBColorSpace, NoColorSpace, DynamicDrawUsage, AdditiveBlending, DoubleSide
+  Raycaster, RepeatWrapping, SRGBColorSpace, NoColorSpace, DynamicDrawUsage, AdditiveBlending, CustomBlending, OneFactor, DoubleSide
 } from '../../vendor/three.js';
 import { clamp, lerp, part, smooth, ease } from './motion.js';
 import { LEAVES } from './house.js';
@@ -35,6 +35,7 @@ function* leaves() {
 }
 
 /* ---------- how a house is drawn ---------- */
+const NOTHING = 200;      // three's ZeroFactor: the bundle has no name for it
 const HASH = 'float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }';
 const SURFACE = /* glsl */`
   vec2 p = vS.xy; int kind = int(vS.z + .5); vec3 grain = texture2D(uGrain, p * uScale).rgb, broad = texture2D(uGrain, vW.xz * .013 + vW.y * vec2(.004, .017)).rgb; float glow = 0.0, shine = -1.0;
@@ -124,7 +125,7 @@ function materials(u) {
           inside = (mix(room * (1.0 - .45 * shade), mirror1, gloss) * vS.w) * (1.0 - bar) * mix(1.0, .12, uDim); diffuseColor.rgb = paint * bar * .96;
         }`], ['#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (vS.z > .5) roughnessFactor = .85;'], ['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += inside + band;']]);
   };
-  const leaf = new MeshStandardMaterial({ roughness: .9, map: u.uLeaves.value, alphaTest: .42, alphaToCoverage: true });
+  const leaf = new MeshStandardMaterial({ roughness: .9, map: u.uLeaves.value, alphaTest: .42, alphaToCoverage: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: NOTHING, blendSrcAlpha: NOTHING, blendDstAlpha: OneFactor });      // soft edges that never let the page behind the picture shine through
   leaf.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = swap(s.vertexShader, [['#include <common>', '#include <common>\nattribute vec3 iOut; attribute vec4 iTone; varying vec3 vTone; uniform float uTime;'], ['#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = (uv * .98 + .01 + vec2(mod(iTone.w, 2.0), 1.0 - floor(iTone.w * .5 + .1))) * .5; vTone = iTone.rgb;'],
@@ -262,9 +263,9 @@ export function createWhole({ renderer, scene, rig, key, room, manual, shadows, 
     },
     far: k => k > .80 && !!get(shown),      // so far away that the light kind of the window takes the place of the real one
     // during a change each side of the light is drawn with its own house, so nothing is drawn twice
-    // still: nothing of the screen moves, so what lies behind the panel at the bottom is not drawn at all
-    draw(render, still) {
-      const [w, h] = rig.size, under = still ? Math.max(0, rig.inset.bottom - 96) : 0;
+    // hidden: the panel covers the whole width at the bottom and nothing moves, so what lies behind it is not drawn at all
+    draw(render, hidden) {
+      const [w, h] = rig.size, under = hidden ? Math.max(0, rig.inset.bottom - 96) : 0;
       if (!wipe || !get(wipe.from)) { if (under) { renderer.setScissorTest(true); renderer.setScissor(0, under, w, h - under); } render(); if (under) renderer.setScissorTest(false); keep(); return; }
       const f = rig.free(), e = ease.inOut2(clamp(wipe.t)), x = Math.round(lerp(Math.max(0, f.cx - f.fw / 2) - 70, Math.min(w, f.cx + f.fw / 2) + 70, e)), r = renderer.getPixelRatio();
       band.mesh.visible = true; band.u.uX.value = x * r; band.u.uWide.value = 80 * r; band.u.uPower.value = smooth(part(wipe.t, 0, .10)) * smooth(part(wipe.t, 1, .88)); renderer.setScissorTest(true);
@@ -272,7 +273,7 @@ export function createWhole({ renderer, scene, rig, key, room, manual, shadows, 
       renderer.setScissorTest(false); dress(wipe.to);
     },
     // the shadows have to be drawn again: another quality, or the graphics chip was away
-    renew() { const now = lit; for (const id in homes) drop(get(id)); near.map = null; if (now) { sun.normalBias = .03; room.cast.visible = false; } },
+    renew() { const now = lit; for (const id in homes) drop(get(id)); near.map = null; if (now) sun.normalBias = .03; if (out) room.cast.visible = false; },
     dispose() { [u.uGrain, u.uLeaves].forEach(t => t.value?.dispose()); }
   };
   return api;

@@ -125,7 +125,7 @@ function windowSpace() {
   const box = dockEl.getBoundingClientRect(), top = $('top').getBoundingClientRect().bottom + 4;
   if (!box.width) return { top, right: 0, bottom: 240, left: 0 };
   const tag = $('price').hidden ? null : $('price').querySelector('.p-tag').getBoundingClientRect();      // the whole house keeps clear of it. The window alone goes behind it
-  return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12, tag } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0, tag };
+  return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12, tag } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0, tag, covered: box.width >= innerWidth };      // covered: nothing can be seen beside the panel
 }
 function fitScene() {
   if (phase === 'gift') { show.setInsets(giftSpace()); return; }
