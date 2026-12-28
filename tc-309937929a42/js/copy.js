@@ -19,9 +19,9 @@ export default {
 
   // The three promises. Each key earns one of them.
   promises: {
-    comfort: "TO BE CONFIRMED: Comfort",
-    beauty:  "TO BE CONFIRMED: Beauty",
-    peace:   "TO BE CONFIRMED: Peace of mind"
+    comfort: "Comfort",
+    beauty:  "Beauty",
+    peace:   "Peace of mind"
   },
 
   // Said with the first move, because opening the box already counts as a step.
@@ -43,185 +43,185 @@ export default {
   //            the right part has been moved, so nobody reads "clear again" beside a fogged window
   answers: {
     drafts: {
-      label: "TO BE CONFIRMED: Drafts and cold rooms",
+      label: "Drafts and cold rooms",
       back: "TO BE CONFIRMED: You'd start with the drafts. So would we.",
       opener: "TO BE CONFIRMED: You said drafts come first. Which room is the coldest?",
-      see: "TO BE CONFIRMED: Cold air coming in",
+      see: "Cold air coming in",
       anytime: ["open", "tilt", "glass", "lock", "grid"],
       keys: [
         { move: "seal", promise: "comfort",
-          ask:  "TO BE CONFIRMED: Feel that cold air coming in? Shut it out.",
-          line: "TO BE CONFIRMED: The gap is gone. Leave the blanket on the couch this January." },
+          ask:  "Feel that cold air coming in? Shut it out.",
+          line: "The gap is gone. Leave the blanket on the couch this January." },
         { move: "lock", promise: "peace",
-          ask:  "TO BE CONFIRMED: Now keep January on the other side.",
-          line: "TO BE CONFIRMED: Locked tight. And we stand behind this window for 50 years." },
+          ask:  "Now keep January on the other side.",
+          line: "Locked tight. And we stand behind this window for 50 years." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: It's warm in here. This is the side the street sees.",
-          line: "TO BE CONFIRMED: A warmer room, and a house that looks cared for from the street." }
+          ask:  "It's warm in here. This is the side the street sees.",
+          line: "A warmer room, and a house that looks cared for from the street." }
       ],
       also: {
-        open: "TO BE CONFIRMED: Fresh air when you ask for it, and not before.",
-        tilt: "TO BE CONFIRMED: Wash the outside from inside. Nobody has to stand in the cold.",
-        glass: "TO BE CONFIRMED: Layers of glass with a space between, all between you and January.",
-        grid: "TO BE CONFIRMED: Add a pattern you like. The draft is the part we leave out."
+        open: "Fresh air when you ask for it, and not before.",
+        tilt: "Wash the outside from inside. Nobody has to stand in the cold.",
+        glass: "Layers of glass with a space between, all between you and January.",
+        grid: "Add a pattern you like. The draft is the part we leave out."
       }
     },
     noise: {
-      label: "TO BE CONFIRMED: Noise from outside",
+      label: "Noise from outside",
       back: "TO BE CONFIRMED: You'd start with the noise outside. Tell us about it.",
       opener: "TO BE CONFIRMED: You said noise comes first. Which room is the loudest?",
-      see: "TO BE CONFIRMED: Noise coming in",
+      see: "Noise coming in",
       anytime: ["open", "tilt", "glass", "lock", "grid", "color"],
       keys: [
         { move: "seal", promise: "comfort",
-          ask:  "TO BE CONFIRMED: Noise comes in through the gaps. Close this one.",
-          line: "TO BE CONFIRMED: That gap is closed. Tell us which room is the loudest." },
+          ask:  "Noise comes in through the gaps. Close this one.",
+          line: "That gap is closed. Tell us which room is the loudest." },
         { move: "glass", promise: "peace",
-          ask:  "TO BE CONFIRMED: See what stands between you and the street.",
-          line: "TO BE CONFIRMED: Two panes with a space between. Ask us what fits your street." },
+          ask:  "See what stands between you and the street.",
+          line: "Two panes with a space between. Ask us what fits your street." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: This is the side the street sees.",
-          line: "TO BE CONFIRMED: Made to order for your house, in a color you picked." }
+          ask:  "This is the side the street sees.",
+          line: "Made to order for your house, in a color you picked." }
       ],
       also: {
-        open: "TO BE CONFIRMED: Open for the birds, closed for the trucks. You choose.",
-        tilt: "TO BE CONFIRMED: Street dust washes off from inside the house.",
-        lock: "TO BE CONFIRMED: Both locks closed. This window is covered for 50 years.",
-        grid: "TO BE CONFIRMED: Give the street something better to look at."
+        open: "Open for the birds, closed for the trucks. You choose.",
+        tilt: "Street dust washes off from inside the house.",
+        lock: "Both locks closed. This window is covered for 50 years.",
+        grid: "Give the street something better to look at."
       }
     },
     looks: {
-      label: "TO BE CONFIRMED: How they look",
+      label: "How they look",
       back: "TO BE CONFIRMED: You'd start with how they look. So would we.",
       opener: "TO BE CONFIRMED: You said you'd start with how they look. What would you change first?",
       keys: [
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: This is the side your neighbors see.",
-          line: "TO BE CONFIRMED: Look at that. The color coating is covered for 15 years." },
+          ask:  "This is the side your neighbors see.",
+          line: "Look at that. The color coating is covered for 15 years." },
         { move: "tilt", promise: "comfort",
-          ask:  "TO BE CONFIRMED: Now see how you keep it looking new.",
-          line: "TO BE CONFIRMED: The outside glass comes to you, so it's easy to keep clean." },
+          ask:  "Now see how you keep it looking new.",
+          line: "The outside glass comes to you, so it's easy to keep clean." },
         { move: "lock", promise: "peace",
-          ask:  "TO BE CONFIRMED: Look closer: even the locks sit low and neat.",
-          line: "TO BE CONFIRMED: Family owned since 1980, and proud of how your house turns out." }
+          ask:  "Look closer: even the locks sit low and neat.",
+          line: "Family owned since 1980, and proud of how your house turns out." }
       ],
       also: {
-        open: "TO BE CONFIRMED: Good to look at, and good to sit beside with the window open.",
-        glass: "TO BE CONFIRMED: Clear glass, so the view looks as good as the window.",
-        seal: "TO BE CONFIRMED: Closed, it sits in one clean line.",
-        grid: "TO BE CONFIRMED: Colonial, Prairie, French or none. You choose the pattern."
+        open: "Good to look at, and good to sit beside with the window open.",
+        glass: "Clear glass, so the view looks as good as the window.",
+        seal: "Closed, it sits in one clean line.",
+        grid: "Colonial, Prairie, French or none. You choose the pattern."
       }
     },
     clean: {
-      label: "TO BE CONFIRMED: They're hard to clean",
+      label: "They're hard to clean",
       back: "TO BE CONFIRMED: You'd start with easier cleaning. So would we.",
       opener: "TO BE CONFIRMED: You said they're hard to clean. Which ones are the worst?",
-      see: "TO BE CONFIRMED: Dirt on the outside",
+      see: "Dirt on the outside",
       anytime: ["open", "glass", "grid"],
       keys: [
         { move: "tilt", promise: "comfort",
-          ask:  "TO BE CONFIRMED: All that dirt on the outside? Bring it to you.",
-          line: "TO BE CONFIRMED: Both sides done from inside the house, with both feet on the floor." },
+          ask:  "All that dirt on the outside? Bring it to you.",
+          line: "Both sides done from inside the house, with both feet on the floor." },
         { move: "lock", promise: "peace",
-          ask:  "TO BE CONFIRMED: Clean. Now close it up again.",
-          line: "TO BE CONFIRMED: Clean and locked. This window is covered for 50 years." },
+          ask:  "Clean. Now close it up again.",
+          line: "Clean and locked. This window is covered for 50 years." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: And a clean start for the outside.",
-          line: "TO BE CONFIRMED: Clear glass and a fresh color, with no ladder to keep them that way." }
+          ask:  "And a clean start for the outside.",
+          line: "Clear glass and a fresh color, with no ladder to keep them that way." }
       ],
       also: {
-        open: "TO BE CONFIRMED: Slide it up and let the room air out while you wipe.",
-        glass: "TO BE CONFIRMED: There's nothing to clean between the panes. That space is closed.",
-        seal: "TO BE CONFIRMED: Closed on its soft seal, with a clear view out.",
-        grid: "TO BE CONFIRMED: This grid sits between the panes, so you never clean around it."
+        open: "Slide it up and let the room air out while you wipe.",
+        glass: "There's nothing to clean between the panes. That space is closed.",
+        seal: "Closed on its soft seal, with a clear view out.",
+        grid: "This grid sits between the panes, so you never clean around it."
       }
     },
     old: {
-      label: "TO BE CONFIRMED: They're old or hard to open",
+      label: "They're old or hard to open",
       back: "TO BE CONFIRMED: You'd start with the old, stuck ones. So would we.",
       opener: "TO BE CONFIRMED: You said they give you trouble. Which one sticks or stays shut?",
       keys: [
         { move: "open", promise: "comfort",
-          ask:  "TO BE CONFIRMED: Do yours stick? Feel how this one moves.",
-          line: "TO BE CONFIRMED: No more wrestling with it. Fresh air whenever you want it." },
+          ask:  "Do yours stick? Feel how this one moves.",
+          line: "No more wrestling with it. Fresh air whenever you want it." },
         { move: "lock", promise: "peace",
-          ask:  "TO BE CONFIRMED: Now try locks that turn when you ask.",
-          line: "TO BE CONFIRMED: In most cases, our own crew replaces every double-hung window in one day." },
+          ask:  "Now try locks that turn when you ask.",
+          line: "In most cases, our own crew replaces every double-hung window in one day." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: A fresh start for the outside, too.",
-          line: "TO BE CONFIRMED: A window in the color you chose, made to order in our own factory." }
+          ask:  "A fresh start for the outside, too.",
+          line: "A window in the color you chose, made to order in our own factory." }
       ],
       also: {
-        tilt: "TO BE CONFIRMED: It tips in for washing, so there's no leaning out.",
-        glass: "TO BE CONFIRMED: New glass, made in layers, in place of what you have now.",
-        seal: "TO BE CONFIRMED: It closes all the way, without a fight.",
-        grid: "TO BE CONFIRMED: Keep the look your house has always had, or change it."
+        tilt: "It tips in for washing, so there's no leaning out.",
+        glass: "New glass, made in layers, in place of what you have now.",
+        seal: "It closes all the way, without a fight.",
+        grid: "Keep the look your house has always had, or change it."
       }
     },
     fogged: {
-      label: "TO BE CONFIRMED: Fogged or damaged glass",
+      label: "Fogged or damaged glass",
       back: "TO BE CONFIRMED: You'd start with the fogged glass. So would we.",
       opener: "TO BE CONFIRMED: You said some glass is fogged or damaged. How many windows is it?",
-      see: "TO BE CONFIRMED: Fog between the panes",
+      see: "Fog between the panes",
       anytime: ["open"],
       keys: [
         { move: "glass", promise: "peace",
-          ask:  "TO BE CONFIRMED: That fog is between the panes, where you can't wipe it.",
-          line: "TO BE CONFIRMED: Clear again. If this window fogs between the panes, it's covered for 50 years." },
+          ask:  "That fog is between the panes, where you can't wipe it.",
+          line: "Clear again. If this window fogs between the panes, it's covered for 50 years." },
         { move: "seal", promise: "comfort",
-          ask:  "TO BE CONFIRMED: You can see out again. Now close it up.",
-          line: "TO BE CONFIRMED: A clear view, and a room that holds its warmth." },
+          ask:  "You can see out again. Now close it up.",
+          line: "A clear view, and a room that holds its warmth." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: Clear glass deserves a good frame.",
-          line: "TO BE CONFIRMED: A view worth looking at, in a frame color you picked." }
+          ask:  "Clear glass deserves a good frame.",
+          line: "A view worth looking at, in a frame color you picked." }
       ],
       also: {
-        open: "TO BE CONFIRMED: Open it for the fresh air now, not just to see out.",
-        tilt: "TO BE CONFIRMED: Both sides are easy to reach, so the only fog is your breath.",
-        lock: "TO BE CONFIRMED: Locked, clear and covered: this window, for 50 years.",
-        grid: "TO BE CONFIRMED: A pattern if you like one, with clear glass behind it."
+        open: "Open it for the fresh air now, not just to see out.",
+        tilt: "Both sides are easy to reach, so the only fog is your breath.",
+        lock: "Locked, clear and covered: this window, for 50 years.",
+        grid: "A pattern if you like one, with clear glass behind it."
       }
     },
     // the quiet choice under the six. Its order is also used if the question is not shown
     looking: {
-      label: "TO BE CONFIRMED: Just looking",
+      label: "Just looking",
       back: "TO BE CONFIRMED: Just looking is fine. It's still yours.",
       opener: "TO BE CONFIRMED: You had a look at our window. Is there one at home that bothers you?",
       keys: [
         { move: "open", promise: "comfort",
-          ask:  "TO BE CONFIRMED: Take your time. See how it feels.",
-          line: "TO BE CONFIRMED: Fresh air when you want it, and a cozy room when you don't." },
+          ask:  "Take your time. See how it feels.",
+          line: "Fresh air when you want it, and a cozy room when you don't." },
         { move: "color", promise: "beauty",
-          ask:  "TO BE CONFIRMED: Step outside for a moment.",
-          line: "TO BE CONFIRMED: Six colors to choose from, or we match one you already have." },
+          ask:  "Step outside for a moment.",
+          line: "Six colors to choose from, or we match one you already have." },
         { move: "lock", promise: "peace",
-          ask:  "TO BE CONFIRMED: Now see how it closes up.",
-          line: "TO BE CONFIRMED: Our own installers, family owned since 1980, and this window covered 50 years." }
+          ask:  "Now see how it closes up.",
+          line: "Our own installers, family owned since 1980, and this window covered 50 years." }
       ],
       also: {
-        tilt: "TO BE CONFIRMED: It tips in, so you wash the outside from inside.",
-        glass: "TO BE CONFIRMED: Layers of glass with a space between, to help hold your room's warmth.",
-        seal: "TO BE CONFIRMED: It closes onto a soft seal that helps keep the cold out.",
-        grid: "TO BE CONFIRMED: Made to order in our own factory, to suit your house."
+        tilt: "It tips in, so you wash the outside from inside.",
+        glass: "Layers of glass with a space between, to help hold your room's warmth.",
+        seal: "It closes onto a soft seal that helps keep the cold out.",
+        grid: "Made to order in our own factory, to suit your house."
       }
     }
   },
 
   // THE COLORS OF THE OUTSIDE. The names are Thompson Creek's. The shades after them are matched by eye for a screen.
   color: {
-    note: "TO BE CONFIRMED: Colors are approximate. We can match yours, too.",
+    note: "Colors are approximate. We can match yours, too.",
     list: [
-      { id: "white",  name: "TO BE CONFIRMED: White",  shade: "#f2f1ed" },
-      { id: "cream",  name: "TO BE CONFIRMED: Cream",  shade: "#e8dcc0" },
-      { id: "wicker", name: "TO BE CONFIRMED: Wicker", shade: "#c9b48c" },
-      { id: "brown",  name: "TO BE CONFIRMED: Brown",  shade: "#574437" },
-      { id: "bronze", name: "TO BE CONFIRMED: Bronze", shade: "#4a453e" },
-      { id: "black",  name: "TO BE CONFIRMED: Black",  shade: "#2b2825" }
+      { id: "white",  name: "White",  shade: "#f2f1ed" },
+      { id: "cream",  name: "Cream",  shade: "#e8dcc0" },
+      { id: "wicker", name: "Wicker", shade: "#c9b48c" },
+      { id: "brown",  name: "Brown",  shade: "#574437" },
+      { id: "bronze", name: "Bronze", shade: "#4a453e" },
+      { id: "black",  name: "Black",  shade: "#2b2825" }
     ],
     // the wall around it, to see a color against a house like theirs
-    house: "TO BE CONFIRMED: Change the house",
+    house: "Change the house",
     houseTag: "TO BE CONFIRMED: House",
-    houses: { gray: "TO BE CONFIRMED: Gray siding", brick: "TO BE CONFIRMED: Red brick", white: "TO BE CONFIRMED: White siding", tan: "TO BE CONFIRMED: Tan siding" }
+    houses: { gray: "Gray siding", brick: "Red brick", white: "White siding", tan: "Tan siding" }
   },
 
   // MAKE IT YOURS, under the price once the gift is unlocked. "yours: false" in js/config.js takes it away.
@@ -262,9 +262,10 @@ export default {
     regular: "Regular price",
     yours:   "Gift price",
     each:    "a window",
+    done:    "a window, installed",      // on the gift card. Corey, December 28, 2026: the gift price includes installation
     note:    "Price for our 7900 double-hung window.",
     save:    "TO BE CONFIRMED: You save {save}",
-    start:   "TO BE CONFIRMED: Three moves unlock your gift price."      // with the first move, in place of headStart
+    start:   "Three moves unlock your gift price."      // with the first move, in place of headStart
   },
 
   // THE GIFT PRICE BY THE MONTH, right under it on the card. The page fills in what is between { and }.
@@ -317,7 +318,7 @@ export default {
 
   // ON THE FORM
   trust: {
-    heading: "TO BE CONFIRMED: Where should we call you?",      // over the fields
+    heading: "Where should we call you?",      // over the fields
     lines: [
       "TO BE CONFIRMED: No payment requested",
       "TO BE CONFIRMED: No obligation"
@@ -340,27 +341,27 @@ export default {
   // THE GREEN BUTTON AFTER EACH KEY: what comes next, for each part of the window, and the way to the gift after the third.
   // A part without a line, or with one that is still to be confirmed on a live page, keeps its green tile alone.
   onward: {
-    open:   "TO BE CONFIRMED: Next: slide it open",
-    tilt:   "TO BE CONFIRMED: Next: tilt it in",
-    lock:   "TO BE CONFIRMED: Next: try the locks",
-    glass:  "TO BE CONFIRMED: Next: look inside the glass",
-    seal:   "TO BE CONFIRMED: Next: close the seal",
-    grid:   "TO BE CONFIRMED: Next: change the grid",
-    color:  "TO BE CONFIRMED: Next: pick a color",
-    unlock: "TO BE CONFIRMED: Unlock my gift"
+    open:   "Next: slide it open",
+    tilt:   "Next: tilt it in",
+    lock:   "Next: try the locks",
+    glass:  "Next: look inside the glass",
+    seal:   "Next: close the seal",
+    grid:   "Next: change the grid",
+    color:  "Next: pick a color",
+    unlock: "Unlock my gift"
   },
 
   // PASS IT ON: on the thank-you screen, and under the window once the gift is unlocked. The neighbor opens a box of their own,
   // with the same offer. Nobody gets anything for sending it. `message` goes out in the sender's name, so keep it true for them.
   neighbor: {
-    title:   "TO BE CONFIRMED: Know a neighbor with old windows?",
-    text:    "TO BE CONFIRMED: Send them a gift box of their own, with the same offer inside.",
-    button:  "TO BE CONFIRMED: Send this gift to a neighbor",
-    note:    "TO BE CONFIRMED: The link doesn't say who sent it.",
-    subject: "TO BE CONFIRMED: A gift for your home",      // the subject, if they send it as an email
-    message: "TO BE CONFIRMED: I opened this gift from Thompson Creek Window Company and thought of you. Here's one for your home.",
-    copied:  "TO BE CONFIRMED: Copied. Paste it into a message.",      // on a computer or in an app that has no list of ways to send
-    byHand:  "TO BE CONFIRMED: Copy this link and send it:"
+    title:   "Know a neighbor with old windows?",
+    text:    "Send them a gift box of their own, with the same offer inside.",
+    button:  "Send this gift to a neighbor",
+    note:    "The link doesn't say who sent it.",
+    subject: "A gift for your home",      // the subject, if they send it as an email
+    message: "I opened this gift from Thompson Creek Window Company and thought of you. Here's one for your home.",
+    copied:  "Copied. Paste it into a message.",      // on a computer or in an app that has no list of ways to send
+    byHand:  "Copy this link and send it:"
   },
 
   // THE GIFT CODE, for somebody who typed the address instead of scanning the card. Shows only when the link has no code in it.

@@ -58,7 +58,7 @@ export default {
   pageVersion: "3.0",
 
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
-  offerTerms: "Minimum of four windows.",
+  offerTerms: "Installation included. Minimum of four windows.",
 
   // THE GIFT AS A PRICE. The regular price hangs on the window during the game, and the unlock cuts it to the new one.
   // Whole dollars, no $ sign. The words around it are under "price" in js/copy.js.
