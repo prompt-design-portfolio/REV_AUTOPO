@@ -36,7 +36,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
   fill('f-lic', settings.licence);
   // beside the green button: what it does not cost them, and who they are dealing with
   const trust = copy.trust || {}, put = (id, ...parts) => { const el = $(id), there = parts.filter(Boolean); el.hidden = !there.length; el.replaceChildren(...there); };
-  fill('f-addr', line(trust.address));
+  fill('f-title', line(trust.heading)); fill('f-addr', line(trust.address));
   put('f-trust', ticks((Array.isArray(trust.lines) ? trust.lines : []).map(line).filter(Boolean), 'ticks'));
   if (settings.privacy) {
     const a = document.createElement('a'); a.href = settings.privacy; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Privacy policy';
@@ -127,7 +127,7 @@ export function createForm({ sheet, tried, offer, extras, onOpen, onClose, onEnd
   function thank(how, told) {
     const words = how === 'sent' ? "Thank you. We'll call you to set up your free estimate." : 'This is a preview. Nothing was sent.';
     over = true; quiet = performance.now() + 600; form.hidden = true; $('thanks').hidden = false; $('thanks').scrollTop = 0; $('th-title').textContent = words; fill('th-promise', told); fill('th-limit', ended ? '' : settings.claimed);
-    sheet.classList.remove('typing'); sheet.setAttribute('aria-label', 'Thank you'); $('th-back').textContent = extras.back;
+    sheet.classList.remove('typing'); sheet.setAttribute('aria-label', 'Thank you'); $('th-back').firstChild.textContent = extras.back;
     if (settings.phone) { const c = $('th-call'); c.hidden = false; c.replaceChildren(callLine()); }
     const list = extras.list(), title = line(next.more); $('th-more').hidden = !list.length; $('th-more').querySelector('h3').textContent = title; $('th-more').querySelector('h3').hidden = !title;
     $('th-more').querySelector('.cards').replaceChildren(...list.map(card => {

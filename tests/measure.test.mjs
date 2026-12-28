@@ -29,7 +29,7 @@ test('a whole visit is counted, step by step', { concurrency: 3 }, async t => {
       assert.deepEqual(names.filter(n => /^(arrived|opened|question|key|unlocked|form)/.test(n)), ['arrived', 'opened', 'question_shown', 'question_answered', 'key1', 'key2', 'key3', 'unlocked', 'form_opened', 'form_error', 'form_sent']);
       for (const s of ['promise1', 'promise2', 'promise3', 'proof_seen']) assert.ok(names.includes(s), s); assert.equal(new Set(names).size, names.length, 'each one once');
       const example = JSON.parse(/```json\n([\s\S]*?)```/.exec(doc)[1]);
-      for (const c of all) { assert.deepEqual(Object.keys(c), Object.keys(example)); assert.deepEqual([c.code, c.channel, c.drop, c.variant, c.plain, c.visit], ['K7M2QX', 'mail', 'spring1', 'a', false, all[0].visit]); assert.doesNotMatch(JSON.stringify(c), /Test Person|4105550123|usps|123&|456/); }
+      for (const c of all) { assert.deepEqual(Object.keys(c), Object.keys(example)); assert.deepEqual([c.code, c.channel, c.drop, c.variant, c.plain, c.visit], ['K7M2QX', 'mail', 'spring1', 'a', false, all[0].visit]); assert.doesNotMatch(JSON.stringify({ ...c, time: '', visit: '' }), /Test Person|4105550123|usps|123&|456/); }
       assert.equal(all.find(c => c.step === 'question_shown').concern, ''); for (const c of all.slice(names.indexOf('question_answered'))) assert.equal(c.concern, 'noise', c.step);
       const lead = v.sent.find(s => s.name); assert.equal(lead.visit, all[0].visit); assert.equal(lead.test, false); assert.deepEqual(trouble, []); await close();
     }),

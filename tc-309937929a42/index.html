@@ -271,19 +271,19 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <button id="close" class="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
  </div>
  <form id="form" novalidate>
+  <h2 id="f-title" hidden></h2>
   <div class="fld"><label for="f-name" id="l-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" aria-describedby="e-name"><p class="err" id="e-name"></p></div>
   <div class="fld"><label for="f-phone" id="l-phone">Mobile number</label><input id="f-phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done" aria-describedby="e-phone"><p class="err" id="e-phone"></p></div>
   <div class="fld" role="group" aria-labelledby="t-label"><p class="lab" id="t-label">Best time to call</p>
    <div class="times" id="times"><button type="button" aria-pressed="false">Morning</button><button type="button" aria-pressed="false">Afternoon</button><button type="button" aria-pressed="false">Evening</button></div></div>
   <div class="extra" aria-hidden="true"><label for="f-extra">Leave this field empty</label><input id="f-extra" name="extra-line" type="text" tabindex="-1" autocomplete="off"></div>
-  <p class="small" id="f-terms" hidden></p>
-  <p class="small" id="f-month" hidden></p>
   <p class="small" id="f-consent" hidden></p>
   <p class="err" id="e-form" role="alert"></p>
   <button class="go" id="send" type="submit">Get my free estimate</button>
   <div id="f-trust" hidden></div>
   <p class="promise" id="f-promise" hidden></p>
   <p class="call" id="f-call" hidden></p>
+  <div class="fine"><p class="small" id="f-terms" hidden></p><p class="small" id="f-month" hidden></p></div>
   <div class="next-steps" id="f-next" hidden></div>
   <div id="f-proof" hidden></div>
   <footer id="f-foot"><img src="img/logo-h.webp" width="360" height="64" alt="" loading="lazy"><p class="small" id="f-lic" hidden></p><p class="small" id="f-addr" hidden></p></footer>
@@ -296,7 +296,7 @@ button{font:inherit;color:inherit;margin:0;border:0;background:none;padding:0;cu
   <p class="call" id="th-call" hidden></p>
   <div class="pass" id="th-pass" hidden></div>
   <div id="th-more" hidden><h3></h3><div class="cards rich"></div></div>
-  <button class="go" id="th-back" type="button"></button>
+  <button class="link on-paper" id="th-back" type="button"><span></span></button>
  </section>
 </div>
 

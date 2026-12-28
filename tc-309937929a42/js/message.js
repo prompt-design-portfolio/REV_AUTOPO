@@ -24,6 +24,7 @@ export const colors = (colorNote && Array.isArray(paints.list) ? paints.list : [
   .map(c => ({ ...c, name: line(c && c.name) })).filter(c => c.id && c.name && /^#[0-9a-f]{6}$/i.test(c.shade));
 export const houses = Object.entries(paints.houses || {}).map(([id, name]) => ({ id, name: line(name) })).filter(h => h.name);
 export const houseWords = line(paints.house), houseTag = line(paints.houseTag);
+export const WHITE = colors.find(c => c.id === 'white') || { id: 'white', shade: '#f2f1ed' };      // what the window comes in, also while that name is not approved
 export const MOVES = ORDER.filter(f => f !== 'color' || colors.length);      // no colors to show: no color among the moves
 let painted = '';
 try { painted = sessionStorage.getItem(PAINT) || ''; } catch { /* the page works without it */ }
@@ -65,5 +66,6 @@ export const message = {
   // their answer, said back on the offer card
   get back() { return given ? line(all[given].back) : ''; },
   headStart: settings.headStart ? settings.price && settings.price.start || line(copy.headStart) : '',
-  boxOpened: settings.headStart ? line(copy.boxOpened) : ''
+  boxOpened: settings.headStart ? line(copy.boxOpened) : '',
+  onward: f => line((copy.onward || {})[f])
 };

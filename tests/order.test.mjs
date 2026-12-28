@@ -73,3 +73,17 @@ test('live 3D that comes late: what was put right stays right', { timeout: 10000
   await page.waitForFunction(() => window.S && document.documentElement.classList.contains('live') && S._.win.ready && S._.win.paint); await page.waitForTimeout(1500);
   assert.equal(await page.evaluate(() => +S._.T.v.bad.toFixed(2)), 0, 'no dirt'); assert.equal(await page.evaluate(() => [...document.querySelectorAll('.flag.on')].some(f => /Dirt/.test(f.textContent))), false); assert.equal(await page.evaluate(() => S._.win.paint.uPaint.value.getHexString()), copy.color.list.find(c => c.id === 'bronze').shade.slice(1).toLowerCase()); assert.deepEqual(trouble, []); await close();
 });
+
+test('live 3D: the box comes back in its own place, also with less motion', { timeout: 100000 }, async () => {
+  const { page, trouble, close } = await visit({ ...all, depth: true }); page.setDefaultTimeout(60000);
+  const got = await page.evaluate(async () => {
+    const { createStage } = await import(new URL('js/stage/index.js', location.href).href), out = [];
+    for (const reducedMotion of [false, true]) {
+      const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;width:80px;height:100px'; const canvas = document.createElement('canvas'); canvas.style.cssText = 'width:100%;height:100%'; box.append(canvas); document.body.append(box);
+      const s = await createStage({ canvas, manual: true, quality: 'low', reducedMotion }), _ = s._, at = () => ['yaw', 'pitch', 'dist'].map(k => +_.rig.at[k].toFixed(2)), go = async n => { for (let i = 0; i < n; i += 5) { _.advance(.05, 5); await new Promise(r => setTimeout(r)); } };
+      await s.loadBox(); s.showGift(); await go(10); const before = at(); await s.loadWindow(); s.showWindow(); await go(10); const held = s.hold('open'); await go(20); await held; s.rest(); s.showGift(); await go(30); out.push([before, at()]); s.dispose();
+    }
+    return out;
+  });
+  assert.equal(got.length, 2); for (const [before, after] of got) { assert.equal(before[1], 17); assert.deepEqual(after, before); } assert.deepEqual(trouble, []); await close();
+});

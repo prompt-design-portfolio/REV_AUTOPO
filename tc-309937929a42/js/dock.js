@@ -41,12 +41,21 @@ export function createDock(dock, { onFeature, onControl }) {
     }));
     // the one that is already on counts as a choice too
     row.addEventListener('click', e => { if (e.target.type === 'radio' && (message.color ? message.color.id : 'white') === e.target.value) onControl('color', e.target.value); });
+    // the browser says nothing when a key is pressed on the one that is on already
+    row.addEventListener('keydown', e => { if (e.target.type === 'radio' && e.target.checked && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); onControl('color', e.target.value); } });
     // the live window can show them on another kind of wall: the last one in the row, and square, because it is no color
     if (houseWords && houseTag && houses.length > 1) {
       const next = document.createElement('button'); next.type = 'button'; next.className = 'house'; next.setAttribute('aria-label', houseWords);
       next.innerHTML = '<i><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#i-house"/></svg></i><span></span>'; next.lastChild.textContent = houseTag; next.addEventListener('click', () => onControl('house')); row.append(next);
     }
     box.append(title, row); if (colorNote) box.append(note); return box;
+  }
+
+  // in place of the slider once a part has been moved all the way: one wide button for what comes next. Beside the colors it is one more line
+  function onward(f, go) {
+    const words = message.onward(f); control.querySelector('.onward')?.remove(); if (!words) return;
+    const b = document.createElement('button'), here = control.contains(document.activeElement); b.type = 'button'; b.className = 'go onward'; b.textContent = words; b.addEventListener('click', go);
+    if (control.classList.contains('paints')) control.append(b); else { control.classList.add('on'); control.replaceChildren(b); if (here) b.focus({ preventScroll: true }); }
   }
 
   const api = {
@@ -71,16 +80,17 @@ export function createDock(dock, { onFeature, onControl }) {
       api.quiet();
       const f = message.next(tried);
       if (!f) return;
-      tile(f).classList.add('next');
+      tile(f).classList.add('next'); onward(f, () => onFeature(f));
       timers = [setTimeout(() => tiles.classList.add('nudge'), 5000), setTimeout(() => shortcut.classList.add('show-me'), 12000)];
     },
+    unlock(go) { onward('unlock', go); },
     plain() { all.forEach(b => b.setAttribute('aria-label', NAMES[b.dataset.f])); },
     quiet() { timers.forEach(clearTimeout); timers = []; tiles.classList.remove('nudge'); shortcut.classList.remove('show-me'); all.forEach(b => b.classList.remove('next')); },
 
     /* the feature in hand */
     choose(f, value = 0) {
       const label = document.createElement('label'), bar = document.createElement('input');
-      chosen = f; dock.classList.add('using'); control.classList.toggle('paints', f === 'color');
+      chosen = f; dock.classList.add('using'); control.classList.remove('on'); control.classList.toggle('paints', f === 'color');
       all.forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
       if (f === 'color') { control.replaceChildren(paints()); return; }
       label.textContent = NAMES[f]; label.htmlFor = bar.id = 'amount';
@@ -96,7 +106,7 @@ export function createDock(dock, { onFeature, onControl }) {
       const bar = control.querySelector('input'); if (chosen !== f || !bar) return;
       const v = Math.round(value * 100); if (+bar.value !== v) bar.value = v; bar.style.setProperty('--at', v + '%');
     },
-    leave() { chosen = null; dock.classList.remove('using'); control.classList.remove('paints'); control.replaceChildren(); all.forEach(b => b.removeAttribute('aria-pressed')); }
+    leave() { chosen = null; dock.classList.remove('using'); control.classList.remove('paints', 'on'); control.replaceChildren(); all.forEach(b => b.removeAttribute('aria-pressed')); }
   };
   return api;
 }
