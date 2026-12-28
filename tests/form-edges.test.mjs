@@ -15,6 +15,16 @@ const run = (name, t, body) => t.test(name, body);
 
 test('hurried fingers and slow answers', { concurrency: 4 }, async t => {
   await Promise.all([
+    run('the second half of a double tap is not a tap on the form, but a tap after typing is', t, async () => {
+      const { page, sent, trouble, close } = await visit(all); await openBox(page); await page.waitForTimeout(1000);
+      // two taps in the same spot, a moment apart: the one that opens the form, and one on its button
+      const tap = (typed) => page.evaluate(typed => {
+        const $ = s => document.querySelector(s), at = { bubbles: true, cancelable: true, detail: 1, clientX: 180, clientY: 700 }, press = el => { el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new MouseEvent('click', at)); };
+        press($('#shortcut')); if (typed) for (const [id, v] of [['#f-name', 'Test Person'], ['#f-phone', '4105550123']]) { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); } press($('#send')); return $('#e-name').textContent + $('#e-phone').textContent;
+      }, typed);
+      assert.equal(await tap(false), '', 'no complaint about empty fields'); await page.click('#close'); await page.waitForTimeout(500);
+      await tap(true); await thanked(page); assert.equal(sent.length, 1); assert.deepEqual(trouble, []); await close();
+    }),
     ...[['small', true], ['short', true], ['usual', false], ['android', false], ['small', false]].map(([phone, live]) => run(`a double tap on the button does nothing on the thank-you screen: ${phone}, ${live ? 'live' : 'preview'}`, t, async () => {
       const { page, trouble, close } = await visit(live ? { ...all, phone } : { phone, calm: true }); await toForm(page); await type(page); await page.waitForTimeout(live ? 3500 : 300); await page.$eval('#send', b => b.scrollIntoView({ block: 'center' }));
       // each tap by the moment the finger came down, counted from the moment the screen was there: a busy computer is slower than a hand

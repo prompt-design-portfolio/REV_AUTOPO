@@ -65,6 +65,7 @@ all of it, and paste it over the current one.
 | `rick` | Rick's button, his film, and the part of it that plays first for each answer (`chapters`). Change `enabled` to `false` to take him away | No button |
 | `installVideo` | The film behind `Watch an installation` | No button |
 | `warranty` | The `Our warranty` button. Change it to `false` to take it away | No button |
+| `yours` | `Make it yours`: a grid and a color, offered after the unlock. Change it to `false` to take it away | Nothing is offered |
 | `headStart` | Shows the opened box as a finished first step beside the keys. Change it to `false` to start at zero | |
 | `versions` | Versions of the page to compare, each with one change | Everyone sees the normal page |
 
@@ -167,10 +168,21 @@ nothing was sent.
   sends those requests too, with the reason in `suspect`, because a phone that fills in forms by
   itself can look like one.
 
+## From one key to the next
+
+- **After a key** a wide green button takes the place of the slider and goes to the next move: `Next: try the locks`. After the third
+  key it says `Unlock my gift`. Nobody has to tap it: after the third key the page goes on by itself once the line has been
+  there long enough to read. On small phones there is no room for the button beside the colors, so the green tile leads there.
+- **The words are under `onward` in `js/copy.js`**, one for each move. A move without approved words shows no button, only the green tile.
+- **The price tag** drops in large and then makes itself small on phones, so that it does not hide the window. On the smallest
+  phones a label that would end up behind the tag is left out.
+- **The form** starts with the heading (`trust.heading`), then name, number, time, consent and the button. The small print, the next
+  steps and the reviews are below the button.
+
 ## Send this gift to a neighbor
 
 After a request is sent, the thank-you screen offers `Send this gift to a neighbor`. The same words stand under the window once
-the gift is unlocked, except on the smallest phones, where the window needs the room.
+the gift is unlocked, except on low screens (the smallest phones, a phone held sideways), where the window needs the room.
 
 - **A tap opens the phone's own list of ways to send**: a message, an email and so on. A computer, or an app without such a
   list, copies the message and the link instead. If even that is not allowed, the link shows, ready to copy by hand.
@@ -221,6 +233,22 @@ outside. It starts in white, with `White` picked, and a tap on `White` counts as
 - **The last color they picked goes along with the request**, by its name, and the caller reads it in the brief.
   It is what they liked on the screen, not an order. It is forgotten when the tab is closed.
 - **While no color name is approved**, a page that is live has no `Color` button, and six moves.
+
+## Make it yours
+
+Once the gift is unlocked, the panel offers `Make it yours` right under the price. One tap opens it, and `Skip this` takes it
+away. The green button stays in its place all the time, and the card with the price comes first, as before.
+
+- **What there is to pick:** a pattern (Colonial, Prairie, French or no grid), a style (Flat, Contoured or SDL) and one of the six
+  outside colors. The color is the same one as in the `Color` move: picked in one place, it is picked in the other.
+- **The bars are built to the size of the glass** in `js/stage/grids.js`. `PATTERNS` says where they run and `SHAPES` how they are
+  formed. The places follow what Thompson Creek's website says about each pattern. **Compare them with a real product drawing, French first.**
+- **What they picked goes along with the request**, by name, and the caller reads it in one line. Nothing is said if they picked
+  nothing. It is what they liked on the screen, not an order, and it is forgotten when the tab is closed.
+- **Phones without 3D** show every pattern, style and color from outside, on pictures made by `node tools/pictures.mjs yours`. Run it
+  again after a change to a color, a pattern or a style. The pictures of the moving parts keep the first grid, and a line says so.
+- **To take it away**, change `yours` in `js/config.js` to `false`. The words are under `yours` in `js/copy.js`. On a live page it
+  shows only once `title`, `skip`, `done`, `pattern`, `style`, one pattern and one style are approved.
 
 ## Hear from Rick, the installation film and the warranty
 

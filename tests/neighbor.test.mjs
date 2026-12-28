@@ -11,7 +11,8 @@ const none = () => { Object.defineProperty(Navigator.prototype, 'share', { confi
 const locked = () => { for (const k of ['share', 'clipboard']) Object.defineProperty(Navigator.prototype, k, { configurable: true, value: undefined }); };
 const request = async page => { await page.fill('#f-name', 'Test Person'); await page.fill('#f-phone', '4105550123'); await page.click('#send'); await page.waitForSelector('#thanks:visible', { timeout: 15000 }); await page.waitForTimeout(700); };
 const toThanks = async page => { await openBox(page); await page.click('#shortcut'); await request(page); };
-const unlocked = async page => { await openBox(page); await answer(page, 'drafts'); for (const m of ['seal', 'lock', 'color']) await earn(page, m); await page.waitForSelector('#reward:visible', { timeout: 14000 }); await page.waitForFunction(() => document.activeElement.id === 'claim', null, { timeout: 6000 }); await page.click('#later'); await page.waitForSelector('#pass .link:visible'); };
+const unlockedCard = async page => { await openBox(page); await answer(page, 'drafts'); for (const m of ['seal', 'lock', 'color']) await earn(page, m); await page.waitForSelector('#reward:visible', { timeout: 14000 }); await page.waitForFunction(() => document.activeElement.id === 'claim', null, { timeout: 6000 }); };
+const unlocked = async page => { await unlockedCard(page); await page.click('#later'); await page.waitForSelector('#pass .link:visible'); };
 
 test('sending the gift on', { concurrency: 4 }, async t => {
   await Promise.all([
@@ -31,6 +32,27 @@ test('sending the gift on', { concurrency: 4 }, async t => {
     run('under the window once it is unlocked, and not before', t, async () => {
       const { page, close } = await visit({ ...all, before: sharing }); await openBox(page); await answer(page, 'drafts'); assert.equal(await shows(page, '#pass'), false); assert.ok(await shows(page, '#pill'), 'Meet us stays where it was'); await close();
       const v = await visit({ ...all, before: sharing }); await unlocked(v.page); const r = await v.page.locator('#pass .link').boundingBox(); assert.ok(r.height >= 44 && r.y + r.height <= 844, JSON.stringify(r)); await v.page.click('#pass .link'); assert.equal(await v.page.evaluate(() => went.length), 1); await v.close();
+    }),
+    run('low screens keep the room for the window', t, async () => {
+      for (const phone of ['small', 'mail', 'sideways']) { const { page, close } = await visit({ ...all, phone, before: sharing }); await openBox(page); await answer(page, 'drafts'); for (const m of ['seal', 'lock', 'color']) await earn(page, m); await page.waitForSelector('#reward:visible', { timeout: 14000 }); await page.waitForFunction(() => document.activeElement.id === 'claim', null, { timeout: 6000 }); await page.click('#later'); await page.waitForSelector('#claim2:visible'); await page.waitForTimeout(600);
+        assert.equal(await shows(page, '#pass'), false, phone); const d = await page.locator('#dock').boundingBox(); assert.ok(d.y >= 0 && d.y + d.height <= page.viewportSize().height + 1, `${phone}: ${JSON.stringify(d)}`); await close(); }
+    }),
+    run('a double tap opens the list once, and says nothing wrong', t, async () => {
+      const { page, trouble, close } = await visit({ ...all, before: () => { window.went = 0; let open = false; Object.defineProperty(Navigator.prototype, 'share', { configurable: true, value: async () => { if (open) throw new DOMException('busy', 'InvalidStateError'); went++; open = true; await new Promise(r => setTimeout(r, 400)); open = false; } }); } });
+      await toThanks(page); await page.dblclick('.pass-on'); await page.waitForTimeout(700); assert.equal(await page.evaluate(() => went), 1); assert.equal(await shows(page, '#th-pass .pass-say'), false); assert.deepEqual(trouble, []); await close();
+    }),
+    run('a double tap on "Keep exploring" sends nothing', t, async () => {
+      const { page, close } = await visit({ ...all, before: sharing }); await unlockedCard(page);
+      // both taps within the page, so that a busy computer cannot come between them
+      const went = await page.evaluate(() => { const r = document.querySelector('#later').getBoundingClientRect(), at = { bubbles: true, cancelable: true, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; for (const to of ['#later', '#pass .link']) { const el = document.querySelector(to); el.dispatchEvent(new PointerEvent('pointerdown', at)); el.dispatchEvent(new MouseEvent('click', at)); } return window.went.length; });
+      assert.equal(went, 0); assert.equal(await shows(page, '#claim2'), true); await close();
+    }),
+    run('the offer ends while the page is open: nothing is sent on any more', t, async () => {
+      const { page, close } = await visit({ ...all, before: `{ const now = Date.now.bind(Date), start = now(); window.jump = 0; Date.now = () => now() + jump; }`, settings: { ...LIVE, offerExpires: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10) } });
+      await openBox(page); await page.click('#shortcut'); await page.evaluate(() => { window.jump = 5 * 86400000; }); await request(page); assert.equal(await shows(page, '#th-pass'), false); assert.equal(await shows(page, '#pass'), false); await close();
+    }),
+    run('"Copied" goes away with the next screen', t, async () => {
+      const { page, close } = await visit({ ...all, before: none }); await unlocked(page); await page.click('#pass .link'); await page.waitForSelector('#pass .pass-say:visible'); await page.click('#claim2'); await page.waitForTimeout(500); await page.click('#close'); await page.waitForTimeout(600); assert.equal(await shows(page, '#pass .pass-say'), false); await close();
     }),
     run('a test stays a test', t, async () => {
       const { page, close } = await visit({ ...all, link: '?c=TEST', before: sharing }); await toThanks(page); await page.click('.pass-on'); assert.match(await page.evaluate(() => went[0].url), /\?c=TEST&ch=ref$/); await close();

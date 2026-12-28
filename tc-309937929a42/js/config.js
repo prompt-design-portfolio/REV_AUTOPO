@@ -131,6 +131,10 @@ export default {
   // Its words are in js/warranty.js.
   warranty: true,
 
+  // MAKE IT YOURS. Once the gift is unlocked, people may try a grid and a color on the window, or skip it.
+  // Change to false (no quote marks) to take it away. Its words are under "yours" in js/copy.js.
+  yours: true,
+
   // VERSIONS, for comparing two printings of the card. A link with v=b in it, like ?c=K7M2QX&v=b, shows version b.
   // The link decides, never chance. Any short name in small letters will do. Test ONE thing at a time: fill in one of these
   // four in each version, and leave the rest out. A version that changes nothing counts as version a, the normal page.

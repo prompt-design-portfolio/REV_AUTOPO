@@ -42,12 +42,22 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   }
   const show = img => { if (img) { before = null; now = img; blend = 1; draw(); } };
   function fade(img, ms) {
-    if (!img || img === now) return wait(ms); before = now; now = img; blend = 0; const t0 = performance.now();
+    if (!img || img === now) return wait(ms); if (!ms) { show(img); return wait(0); } before = now; now = img; blend = 0; const t0 = performance.now();
     return new Promise(done => { const go = t => { blend = Math.min(1, (t - t0) / ms); draw(); if (blend < 1) requestAnimationFrame(go); else { before = null; done(); } }; requestAnimationFrame(go); });
   }
   const cues = (list, id) => list.forEach(([t, name]) => setTimeout(() => { if (run === id) emit('cue', { name }); }, t * 1000));
   const clearLabels = () => { labels.forEach(l => emit('label', { ...l, x: 0, y: 0, show: false })); labels = []; };
   const heard = listen((name, how) => emit('cue', { name, ...how }));
+  // The outside in their color, with the grid they picked: the window without bars, and the bars alone on top of it. Both are there for
+  // every color, so nothing is mixed up here. If a picture does not come, the page says that this is not their grid
+  let bars = ''; const made = new Map();
+  async function yard() {
+    const c = colour, b = bars, id = c + b; if (!b) { missing(false); return get('color-' + c); } if (made.has(id)) { missing(false); return made.get(id); }
+    const [bare, on] = await Promise.all([get('bare-' + c), b === 'none' ? true : get(`bars-${b}-${c}`)]); if (!bare || !on) { if (id === colour + bars) missing(true); return get('color-' + c); }
+    if (id === colour + bars) missing(false); if (on === true) { made.set(id, bare); return bare; }
+    const both = document.createElement('canvas'), pen = both.getContext('2d'); both.width = bare.naturalWidth; both.height = bare.naturalHeight; pen.drawImage(bare, 0, 0); pen.drawImage(on, 0, 0); made.set(id, both); return both;
+  }
+  const missing = yes => document.documentElement.classList.toggle('grid-missing', yes);
   let hand = null;      // the part being moved: { name, x, frames }
   const at = (h, x) => h.frames[Math.round(clamp(x) * (h.frames.length - 1))];
   function place() {
@@ -81,7 +91,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     async hold(name, x = 0) {
       const id = ++run, h = hand = { name, x, frames: null }; clearLabels();
       if (name === 'color') {
-        const p = await get('color-' + colour); if (run === id) await fade(p || await get('window'), 300); return;
+        const p = await yard(); if (run === id) await fade(p || await get('window'), 300); return;
       }
       const as = seenAs(name), frames = await many(as, set.features[name] || 0); if (run !== id) return; h.ill = as !== name && cures(story.id, name); if (run !== id) return;
       if (!frames.length || !frames.every(Boolean)) { await fade(await get('window'), 250); return; }      // the slider still works without its pictures
@@ -89,7 +99,9 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
       h.frames = frames; place(); show(at(h, h.x));
     },
     // the outside in another color: one picture for each, img/still/color-….webp
-    async paint(shade, name = 'white') { colour = name; if (hand?.name !== 'color') return; const id = ++run, p = await get('color-' + name); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
+    async paint(shade, name = 'white') { colour = name; if (hand?.name !== 'color') return; const id = ++run, p = await yard(); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
+    // the grid they picked: colonial, prairie, french or none, and its style. The pictures from inside keep the window's own grid, and the page says so
+    async grid(pattern = '', style = '') { bars = pattern && pattern !== 'none' ? `${pattern}-${style}` : pattern; if (hand?.name !== 'color') return; const id = ++run, p = await yard(); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 0 : 420); },
     // what is wrong with their window. Told before the first part is up, and again when it has been put right
     async trouble(id = '', mended = false, see = '') { story = { id, open: !!id && !mended, see }; if (id && !mended) for (const part of Object.keys(set.sees[id] || {})) if (cures(id, part)) many(id + '-' + part, set.features[part]); },
     drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); const t = performance.now(); emit('cue', { name: 'rub', part: hand.name, speed: Math.min(6, Math.abs(hand.x - from) * 1000 / Math.max(16, t - (hand.at || 0))) }); hand.at = t; if (hand.x >= .985 && cures(story.id, hand.name)) story.open = false; place(); show(at(hand, hand.x)); },

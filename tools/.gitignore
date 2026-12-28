@@ -1,0 +1,10 @@
+# This repository is public. What goes into these tools and what comes out stays on your own computer.
+*.[cC][sS][vV]
+*.[tT][xX][tT]
+*.json
+*.svg
+*.part
+out*/
+
+# Made-up rows for trying the tools
+!*/sample/sample-*.csv

@@ -40,6 +40,8 @@ export function createLabels(root, freeSpace) {
     for (const f of row) f.to = y = Math.max(f.y, y + STEP, (under ? tag.bottom + 4 : free.top) + 16);
     const over = y - (free.bottom - 16);
     if (over > 0) for (let i = row.length - 1, most = free.bottom - 16; i >= 0; i--, most -= STEP) row[i].to = Math.min(row[i].to, most);
+    // no room below the tag on a small phone: better gone than half behind it. The panel says it too
+    if (under) for (const f of row) if (f.to < tag.bottom + 16) for (const el of f.parts) el.classList.remove('on');
     for (const f of row) {
       f.flag.style.transform = `translate(${side > 0 ? edge : edge - f.w}px,${f.to - 14}px)`;
       for (const l of [f.under, f.line]) { l.setAttribute('x1', f.x); l.setAttribute('y1', f.y); l.setAttribute('x2', edge); l.setAttribute('y2', f.to); }

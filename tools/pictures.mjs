@@ -1,6 +1,6 @@
 // Makes the pictures for phones without 3D from the page's own 3D window: node tools/pictures.mjs [folder] [name ...]
 // Run it again when a color, a shade, a scene or the window itself changes, then look at the pictures in img/still/.
-// With names (window, opening, open, drafts-seal, color ...) it makes only those. The closed box, gift.webp, is not made here.
+// With names (window, opening, open, drafts-seal, color, yours ...) it makes only those. The closed box, gift.webp, is not made here.
 // Needs Playwright, as the tests do, and Python with Pillow.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +19,7 @@ const STEPS = { open: 11, tilt: 12, glass: 11, lock: 9, seal: 10, grid: 9 };
 const SEES = { drafts: ['seal', 'lock'], noise: ['seal', 'glass'], clean: ['tilt'], fogged: ['glass'] };
 // the opening has light in the air, so it keeps its room. SPREAD times as much of it as of the window, and it fades out far from the box
 const OPENING = 20, SPREAD = 1.4, FILM = 820;
-const jobs = [['window'], ...Object.keys(STEPS).map(f => [f, f]), ...Object.entries(SEES).flatMap(([id, parts]) => parts.map(f => [`${id}-${f}`, f, id])), ['color', 'color']].filter(([name]) => !only.length || only.includes(name));
+const jobs = [['window'], ...Object.keys(STEPS).map(f => [f, f]), ...Object.entries(SEES).flatMap(([id, parts]) => parts.map(f => [`${id}-${f}`, f, id])), ['color', 'color'], ['yours', 'color']].filter(([name]) => !only.length || only.includes(name));
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const file = path.join(folder, 'set.json'), set = JSON.parse(fs.readFileSync(file, 'utf8')); set.sees ||= {}; set.tags ||= {};
@@ -42,6 +42,13 @@ async function make(list) {
     }, { part, id, yard });
     if (id && cures(id, part) && await page.evaluate(() => !!tags.trouble)) set.tags[id] = (await page.evaluate(() => tags.trouble)).map(v => +v.toFixed(3));
     if (!part) await shot(name);
+    // Make it yours: for each color the window without bars, and every grid by itself. A grid is what is different from the window without one
+    else if (name === 'yours') for (const c of copy.color.list) {
+      for (const [p, s] of [['none', ''], ...copy.yours.patterns.filter(p => p.id !== 'none').flatMap(p => copy.yours.styles.map(s => [p.id, s.id]))]) {
+        await page.evaluate(async ([shade, p, s]) => { stage.paint(shade); stage.grid(p, s); await new Promise(r => setTimeout(r, 60)); go(.03, 40); }, [c.shade, p, s]); await shot(p === 'none' ? `bare-${c.id}` : `bars-${p}-${s}-${c.id}`);
+      }
+      await page.evaluate(() => stage.grid());
+    }
     else if (yard) for (const c of copy.color.list) { await page.evaluate(shade => { stage.paint(shade); go(.03, 60); }, c.shade); await shot(`color-${c.id}`); }
     else {
       for (let i = 0; i < STEPS[part]; i++) { await page.evaluate(x => { stage.drive(x); go(1 / 60, 75); }, i / (STEPS[part] - 1)); await shot(`${name}-${String(i).padStart(2, '0')}`); }
@@ -67,14 +74,17 @@ const half = jobs.filter((_, i) => i % 2), rest = jobs.filter((_, i) => i % 2 ==
 await browser.close(); await finish();
 execFileSync('python3', ['-I', '-c', `
 import sys, os
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 raw, out, wide, film = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 for f in sorted(os.listdir(raw)):
     im = Image.open(os.path.join(raw, f)).convert('RGBA')
     if f.startswith('gift-'):
         im.convert('RGB').resize((film, round(film * im.height / im.width)), Image.LANCZOS).save(os.path.join(out, f[:-4] + '.webp'), quality=44, method=6); continue
+    if f.startswith('bars-'):      # only the bars and their shadow, a pixel wider than they are. The rest is clear
+        bare = Image.open(os.path.join(raw, 'bare-' + f.rsplit('-', 1)[1])).convert('RGB'); far = ImageChops.difference(im.convert('RGB'), bare); r, g, b = far.split()
+        im.putalpha(ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > 5 else 0).filter(ImageFilter.MaxFilter(3)))
     im = im.resize((wide, round(wide * im.height / im.width)), Image.LANCZOS)
-    if '-color' in f or f.startswith('color-'):      # the wall fades out into the room on all sides
+    if '-color' in f or f.startswith(('color-', 'bare-')):      # the wall fades out into the room on all sides
         w, h = im.size; stops = [(0, 0), (.04, .08), (.17, 1), (.83, 1), (.96, .08), (1, 0)]
         def fade(n):
             row = []
@@ -85,7 +95,7 @@ for f in sorted(os.listdir(raw)):
             return row
         across = Image.new('L', (w, 1)); across.putdata(fade(w)); down = Image.new('L', (1, h)); down.putdata(fade(h))
         im.putalpha(ImageChops.multiply(im.getchannel('A'), ImageChops.multiply(across.resize((w, h)), down.resize((w, h)))))
-    im.save(os.path.join(out, f[:-4] + '.webp'), quality=53, alpha_quality=86, method=6)
+    im.save(os.path.join(out, f[:-4] + '.webp'), quality=50 if f.startswith('bars-') else 53, alpha_quality=60 if f.startswith('bars-') else 86, method=6)
 `, raw, folder, String(WIDE), String(FILM)]);
 fs.rmSync(raw, { recursive: true }); fs.writeFileSync(file, JSON.stringify(set));
 console.log('all pictures', fs.readdirSync(folder).filter(f => f.endsWith('.webp')).reduce((n, f) => n + fs.statSync(path.join(folder, f)).size, 0), 'bytes');
