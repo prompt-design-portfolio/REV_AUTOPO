@@ -54,12 +54,19 @@ test('the live house', async t => {
     });
     assert.deepEqual(s.move.slice(0, 5), [0, 0, false, true, false]); assert.ok(s.move[5] < 9); assert.equal(s.sash, true); assert.equal(s.again, 1, 'their color is on: out there they see the house again'); assert.deepEqual(s.dark, [0, 0, false, true, false], 'gone within the time of the dark'); assert.equal(s.after, 1); assert.deepEqual(s.rest, [0, 0, false, true, false]); assert.deepEqual(trouble, []); await page.close();
   });
+  await run('two picks before the house is there, and another move halfway: the last one counts, and nothing is left behind', t, async () => {
+    const { page, trouble } = await open(), s = await page.evaluate(async () => {
+      const o = {}; stage.hold('color'); await nap(30); go(.05, 20); stage.paint('#e8dcc0'); go(.05, 4); stage.paint('#3b3632'); go(.05, 20); await until(() => told.at(-1) === true); go(.05, 120); o.colors = [...new Set(stage._.whole.get('gray').state.map(s => s.now.getHexString()))];
+      stage.hold('lock'); go(.05, 6); stage.hold('open'); go(.05, 6); o.turned = stage._.T.v.flip; go(.05, 50); o.end = [stage._.T.v.whole, stage._.T.v.flip, stage._.whole.group.visible, stage._.room.wall.visible]; return o;
+    });
+    assert.deepEqual(s.colors, ['3b3632']); assert.equal(s.turned, 1, 'the window does not turn while the house can still be seen'); assert.deepEqual(s.end, [0, 0, false, true]); assert.deepEqual(trouble, []); await page.close();
+  });
   await run('with reduced motion the camera never travels, and no light runs along the house', t, async () => {
     const { page, trouble } = await open(true), s = await page.evaluate(async () => {
       stage.hold('color'); go(.05, 10); await until(() => stage._.whole?.ready('gray')); stage.paint('#3b3632'); go(.05, 10); await until(() => stage._.T.calls.length === 0); await nap(50); const seen = new Set(); for (let i = 0; i < 40; i++) { go(.02, 1); seen.add(stage._.rig.at.dist.toFixed(2)); }
-      return { far: stage._.T.v.whole, stops: seen.size, run: stage._.whole.u.uPaintRun.value > 90, time: stage._.whole.u.uTime.value };
+      const far = stage._.T.v.whole, runs = stage._.whole.u.uPaintRun.value > 90; stage.grid('prairie', 'flat'); await until(() => stage._.whole.get('gray').state[1].bars[2] === 2); go(.05, 20); stage.grid('prairie', 'sdl'); await until(() => told.at(-1) === false); const way = new Set(); for (let i = 0; i < 30; i++) { go(.02, 1); way.add(stage._.rig.at.dist.toFixed(2)); } return { far, close: stage._.T.v.whole, way: way.size, stops: seen.size, run: runs, time: stage._.whole.u.uTime.value };
     });
-    assert.equal(s.far, 1); assert.ok(s.stops <= 2, `${s.stops} places`); assert.equal(s.run, true); assert.equal(s.time, 0, 'leaves and clouds are still'); assert.deepEqual(trouble, []); await page.close();
+    assert.equal(s.far, 1); assert.equal(s.close, 0); assert.ok(s.way <= 2, `${s.way} places on the way in`); assert.ok(s.stops <= 2, `${s.stops} places`); assert.equal(s.run, true); assert.equal(s.time, 0, 'leaves and clouds are still'); assert.deepEqual(trouble, []); await page.close();
   });
 });
 

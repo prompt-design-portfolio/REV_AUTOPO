@@ -181,7 +181,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   function cure(name, now = reducedMotion) { if (!ailing || !cures(named, name)) return; ailing = false; T.clear(['bad']); if (now) T.set({ bad: left() }); else T.to('bad', left(), { dur: .5 }); }
   // paint the outside. Settles when the last of it is dry
   async function paint(hex) {
-    if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; chosen = true; quietFor = 0; const made = !!whole; whole?.paint(hex, now, out ? 0 : .95); if (active === 'color' && !out) stepBack(now ? .35 : .74, made || now ? '' : hex); p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
+    if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; chosen = true; quietFor = 0; const made = !!whole; whole?.paint(hex, now, out ? 0 : .95); if (active === 'color' && !out) stepBack(now ? .35 : .74, made || now ? '' : '#' + p.uPaint.value.getHexString()); p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
     if (now) { T.set({ coat: 1, coatGlow: 0 }); invalidate(); return; }
     T.set({ coat: 0, coatGlow: 1 }); T.to('coat', 1, { dur: .95, curve: ease.inOut2 }).to('coatGlow', 0, { at: .75, dur: .2 }); cue('grid', { rate: .9 }); invalidate();
     await new Promise(done => T.call(.95, () => { cue('grid', { rate: 1.12 }); shineOver(); done(); }, true));
@@ -200,15 +200,16 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   let whole = null, asked = null, out = false, chosen = false, stay = false, given = {};
   const yard = () => asked ||= import('./home.js').then(m => (whole = m.createWhole({ renderer, scene, rig, key, room, manual, invalidate, picture: scenery, shadows: () => SETTINGS[level] }))).then(async w => { w.paint('#' + win.paint.uPaint.value.getHexString(), true); w.grid(win.grids?.pattern || '', true); await w.make(house); return w; }).catch(e => { asked = null; throw e; });
   const BACK = 2.35, back = x => ease.inOut2(lerp(x, ease.inOut2(x), .35));
-  // the camera goes back until the whole house stands there. after: seconds from now, so that the color is on the window first
+  // the camera goes back until the whole house stands there. after: seconds from now, so that the color is on the window first. late: the color the other windows still have
   function stepBack(after = 0, late = '') { const mine = turn; T.call(after, async () => {
     try { await yard(); } catch { return; } if (stay || mine !== turn || active !== 'color' || out || mode !== 'window') return; quietFor = 0;
-    if (late) { whole.paint('#' + win.paint.uPaintWas.value.getHexString(), true); whole.paint(late, false, .95); }      // it was not there yet when they picked
+    if (late) { whole.paint(late, true); whole.paint('#' + win.paint.uPaint.value.getHexString(), false, .95); }      // it was not there yet when they picked
     whole.show(house); out = true; rig.release(); emit('whole', { on: true }); const go = dur => { rig.setInsets(whole.space(given), !dur); T.clear(['whole']); if (dur) T.to('whole', 1, { dur, curve: back }); else T.set({ whole: 1 }); rig.to(whole.shot(), dur, back); whole.lights(true, !dur); };
     if (reducedMotion) fade(.14, () => { if (mine === turn) go(0); }); else go(BACK); invalidate(); setTimeout(() => { if (out) whole.make(HOUSES[(HOUSES.findIndex(h => h.id === house) + 1) % HOUSES.length].id).catch(() => {}); }, manual ? 0 : 4500);      // the next one, before anybody asks
   }); }
   function goIn() { if (!out) return false; out = false; rig.setInsets(given); emit('whole', { on: false }); return true; }
-  function comeClose() { goIn(); T.clear(['whole']); T.to('whole', 0, { dur: 1.25, curve: ease.inOut2 }); rig.to(shots.color(), 1.25, ease.inOut2); }      // a style of grid can only be seen from close by
+  const inFirst = () => { goIn(); return T.v.whole > .15 && !reducedMotion ? IN : 0; };      // how long the camera takes to come close, also when it was on its way
+  function comeClose() { goIn(); if (reducedMotion) { fade(.12, () => { if (active === 'color') { T.set({ whole: 0 }); rig.to(shots.color(), 0); } }); return; } T.clear(['whole']); T.to('whole', 0, { dur: 1.25, curve: ease.inOut2 }); rig.to(shots.color(), 1.25, ease.inOut2); }      // a style of grid can only be seen from close by
   async function build(id) { house = id; if (out) { await whole.change(id, reducedMotion); if (house !== id || !out) return; win.house.build(id); if (reducedMotion) await fade(.12, () => {}); rig.setInsets(whole.space(given)); rig.to(whole.shot(), reducedMotion ? 0 : 1.05, ease.inOut2); quietFor = 0; invalidate(); return; } if (!win.ready) return; await furnish(); if (reducedMotion || T.v.wall < .5) { win.house.build(id); invalidate(); return; } T.clear(['wall']); T.to('wall', .16, { dur: .22, curve: ease.inOut2 }).to('wall', 1, { at: .24, dur: .6, curve: ease.out2 }); T.call(.23, () => win.house.build(house), true); invalidate(); }
 
   /* ---------- the window's parts ---------- */
@@ -312,7 +313,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (!win.ready) await loadWindow(); if (name === 'color') { cue('whoosh', { gain: .35 }); await furnish(); } quietFor = 0;
     if (mine !== turn) return;
     if (mode !== 'window' && !(op.on && op.hit !== null && !op.instead)) showWindow();      // the window has just come up: its last steps go on
-    T.drop(PARTS.concat('wipe')); labels.shown = 0; active = name; rig.release(); if (name === 'color') { yard().catch(() => {}); if (chosen && !out) stepBack(1.5); } const lead = name !== 'color' && goIn() && !reducedMotion ? IN : 0;
+    T.drop(PARTS.concat('wipe')); labels.shown = 0; active = name; rig.release(); if (name === 'color') { yard().catch(() => {}); if (chosen && !out) stepBack(1.5); } const lead = name !== 'color' ? inFirst() : 0;
     if (name === 'grid') T.set({ wipe: win.sweep[1], wipeGlow: 1 }); else T.v.wipe = 2;
     const goal = { ...REST, ...POSE[name](h.x) };
     if (reducedMotion) { h.wait = 0; await fade(.12, () => { if (hand === h) { T.set(goal); h.ready = true; labels.shown = words(name, h.x); rig.to(shots[name](), 0); } }); return; }
@@ -339,7 +340,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
   const letGo = () => { turn++; hand = active = null; labels.shown = 0; };
   function rest() { quietFor = 99;
     letGo(); if (!win.ready || mode !== 'window') return;
-    T.drop(PARTS.concat('wipe')); T.v.wipe = 2; rig.release(); const lead = goIn() ? IN : 0;
+    T.drop(PARTS.concat('wipe')); T.v.wipe = 2; rig.release(); const lead = inFirst();
     if (reducedMotion) fade(.12, () => { if (!hand) { T.set(REST); rig.to(shots.home(), 0); } }); else { home(.40, REST, lead); rig.to(shots.home(), .70 + lead, lead ? inward : ease.glide); }
     invalidate();
   }
@@ -485,7 +486,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     scene.environment = env[which].texture; T.set(which === 'night' ? { envLight: NIGHTFALL, dusk: 0, keyLight: 0 } : { envLight: DUSK, dusk: 1 });
   }
   function dim() {
-    const far = goIn() && !reducedMotion; letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bars: 1, barsGlow: 0, bad: 0, gleam: 1 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
+    const far = inFirst() > 0; letGo(); T.clear(); T.set({ change: 1, coat: 1, coatGlow: 0, bars: 1, barsGlow: 0, bad: 0, gleam: 1 }); ailing = false; if (reducedMotion) T.set(REST); else home(.42); T.v.wipe = 2; rig.release();
     T.to('dim', 1, { dur: .50, curve: ease.inOut2 }).to('dusk', 1, { at: .08, dur: .30 }).to('envLight', DUSK, { at: .08, dur: .32, curve: ease.inOut2 }).to('keyLight', 0, { at: .08, dur: .32, curve: ease.inOut2 }).to('halo', .66, { at: .20, dur: .45 });
     T.call(.42, () => { studio('night'); T.to('envLight', .95, { dur: .30, curve: ease.out2 }); }, true);
     if (far) { T.clear(['flip', 'wall', 'whole']); T.call(.43, homeward, true); }      // from the yard the camera flies in while it gets dark. The house goes, and the window faces the room, when nothing can be seen
@@ -569,7 +570,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
       all.forEach(o => (o.visible = true)); scene.environment = env.day.texture; paper.at(.2); renderer.render(scene, rig.cam);
       all.forEach((o, i) => (o.visible = was[i])); scene.environment = e; if (!op.on) paper.hide();
     }
-    if (out && !warm && T.v.whole > 0) { const far = whole.far(T.v.whole); if (far) win.root.visible = false; whole.draw(() => renderer.render(scene, rig.cam), !!given.covered && T.v.whole === 1 && !rig.move && !rig.shifting && !fading); win.root.visible = true; } else renderer.render(scene, rig.cam); emit('view');
+    if (whole && !warm && T.v.whole > 0) { const far = whole.far(T.v.whole); if (far) win.root.visible = false; whole.draw(() => renderer.render(scene, rig.cam), !!given.covered && T.v.whole === 1 && !rig.move && !rig.shifting && !fading); win.root.visible = true; } else renderer.render(scene, rig.cam); emit('view');
   }
   // Low Power Mode shows 30 pictures a second however little there is to draw, so fewer details would gain nothing.
   // The phone's own pace is timed before the stage draws anything: held back means that even its quickest gaps are long.
