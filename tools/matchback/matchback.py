@@ -19,7 +19,7 @@ from statistics import NormalDist
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
-from tool_kit import (CARD_EMAIL, CARD_ONLY, GROUPS, LEFT_OUT, NO_CONTACT, Problem,  # noqa: E402
+from tool_kit import (CARD_EMAIL, CARD_ONLY, GROUPS, LEFT_OUT, NO_CONTACT, Parser, Problem,  # noqa: E402
                       address_columns, count, find_column, groups_for, key_of, keys_for, need_column,
                       read_date, read_home, read_table, run, stop_if, write_table, write_text)
 
@@ -28,17 +28,23 @@ TOO_FEW = 10                                    # responding homes in the two gr
 SCAN, RESPONSE, KEPT, SALE = "Scan", "Response", "Kept appointment", "Sale"
 
 FILES = ("leads", "appointments", "sales", "scans")
+# In each list the first name that a file has is the one used. The gift page's own names, and those of
+# the Google Sheet that takes its requests, come from docs/lead-receiver.md, docs/measurement.md and
+# docs/email-receiver/receiver.gs.
 DATE_NAMES = {
-    "leads": ["lead date", "date", "submitted at", "created", "created date", "date created",
-              "created at", "inquiry date", "time"],
+    "leads": ["received", "received at", "lead date", "date", "submitted at", "sent by the phone at",
+              "created", "created date", "date created", "created at", "inquiry date", "time"],
     "appointments": ["appointment date", "appt date", "date", "appointment", "scheduled date"],
-    "sales": ["sale date", "sold date", "date sold", "contract date", "date", "close date"],
-    "scans": ["time", "date", "scanned at"],
+    "sales": ["sale date", "sold date", "date sold", "contract date", "date", "close date", "sold at"],
+    "scans": ["received", "received at", "time", "sent by the phone at", "date", "scanned at"],
 }
 KEPT_NAMES = ["kept", "appointment status", "status", "outcome", "result", "disposition"]
 SOLD_NAMES = ["sale status", "status", "outcome", "result"]
-CHANNEL_NAMES = ["ch", "channel"]
-ANSWER_NAMES = ["answer", "opening answer", "opening question", "first answer", "question 1"]
+CANCELLED_NAMES = ["cancelled at", "canceled at", "cancelled date", "canceled date", "cancellation date"]
+CARD_NAMES = ["card", "card code"]
+CHANNEL_NAMES = ["channel", "came from", "ch"]
+ROBOT_NAMES = ["suspect", "looks like a robot"]
+ANSWER_NAMES = ["concern", "would fix first", "answer", "opening answer", "opening question", "first answer", "question 1"]
 
 KEPT_WORDS = {"kept", "completed", "complete", "sat", "ran", "held", "attended", "demoed", "sold",
               "yes", "y", "true", "1"}
@@ -84,6 +90,34 @@ def reading(hits_a, homes_a, hits_b, homes_b):
     if hits_a + hits_b < TOO_FEW:
         text += " Too few to rely on: %d in the two groups together." % (hits_a + hits_b)
     return text
+
+
+# --------------------------------------------------------------------------
+# What the gift page sends
+# --------------------------------------------------------------------------
+
+TEST_CODE = "TEST"
+
+
+def clean_code(text):
+    """A code the way the page passes it on: only letters, digits and _ . - count. Printed in capitals."""
+    return re.sub(r"[^\w.-]", "", text).upper()
+
+
+def page_day(text):
+    """The day of a lead or a step. The page writes the time in UTC, and the day is wanted in Maryland."""
+    stamp = re.match(r"(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):\d\d(?:\.\d+)?Z\Z", text)
+    if not stamp:
+        return read_date(text)
+    read_date(text)                                            # a day that does not exist gets plain words
+    try:
+        moment = datetime.datetime(*map(int, stamp.groups()))
+    except ValueError:
+        raise ValueError("%r is not a time" % text)
+    sunday = lambda month, day: day + (6 - datetime.date(moment.year, month, day).weekday())   # noqa: E731
+    summer = (datetime.datetime(moment.year, 3, sunday(3, 8), 7) <= moment
+              < datetime.datetime(moment.year, 11, sunday(11, 1), 6))
+    return (moment - datetime.timedelta(hours=4 if summer else 5)).date()
 
 
 # --------------------------------------------------------------------------
@@ -146,8 +180,8 @@ class Homes:
         columns = address_columns(table.columns)
         rows, problems, strangers = {}, [], 0
         for row in table.rows:
-            code = row[column].upper()
-            if not code:
+            code = clean_code(row[column])
+            if code in ("", TEST_CODE):
                 continue
             try:
                 home = read_home(row, columns)
@@ -170,10 +204,15 @@ class Homes:
 # One export
 # --------------------------------------------------------------------------
 
+def _all_named(table, names):
+    """The columns that have one of these names, in the order of the names."""
+    have = {re.sub(r"[^a-z0-9]", "", column.lower()): column for column in table.columns}
+    return [have[n.replace(" ", "")] for n in names if n.replace(" ", "") in have]
+
+
 def _named(table, names):
     """The first of these column names that the file has, or None."""
-    have = {re.sub(r"[^a-z0-9]", "", column.lower()): column for column in table.columns}
-    return next((have[n.replace(" ", "")] for n in names if n.replace(" ", "") in have), None)
+    return next(iter(_all_named(table, names)), None)
 
 
 class Export:
@@ -182,9 +221,17 @@ class Export:
     def __init__(self, kind, path):
         self.kind, self.table = kind, read_table(path)
         self.name = os.path.basename(path)
-        self.code = find_column(self.table.columns, "code")
+        self.code = find_column(self.table.columns, "code") or _named(self.table, CARD_NAMES)
         self.address = address_columns(self.table.columns)
         self.channel = _named(self.table, CHANNEL_NAMES)
+        self.robot = _named(self.table, ROBOT_NAMES) if kind == "leads" else None
+        steps = _named(self.table, ["step"])
+        if kind != "scans" and steps:
+            raise Problem("%s holds the steps people took on the page, not %s. Give it with --scans."
+                          % (path, kind))
+        if kind == "scans" and not steps and _named(self.table, ["phone"]):
+            raise Problem("%s holds phone numbers, so it is not the file with the steps. In the Google Sheet,\n"
+                          "save the sheet called Steps for --scans, and the one called Leads for --leads." % path)
         self.fate = collections.Counter()
         self.notes = []                         # (row number, what to know, was it counted)
         self.matched = []                       # (row, household)
@@ -192,22 +239,40 @@ class Export:
             raise Problem("%s has no column for a code or an address, so nothing in it can be matched.\n"
                           "Name one \"Code\" or \"Address\". The columns in it are: %s"
                           % (path, ", ".join(self.table.columns)))
+        self.rows = [row for row in self.table.rows if not self.is_test(row)]
+        left = {row.number for row in self.rows}
+        self.notes += [(row.number, "a test (code TEST, or marked as a test). Left out", False)
+                       for row in self.table.rows if row.number not in left]
+        self.fate["test"] = len(self.table.rows) - len(self.rows)
+        self.has_addresses = bool(self.address["address"]) and any(
+            row[self.address["address"]] for row in self.rows)
+
+    def is_test(self, row):
+        """The code TEST, the page's own mark for a test, or the sample request the Google script sends."""
+        if self.code and clean_code(row[self.code]) == TEST_CODE:
+            return True
+        mark, visit = _named(self.table, ["test"]), _named(self.table, ["visit"])
+        return bool(mark and row[mark].lower() in ("yes", "true", "1", "y")
+                    or visit and re.match(r"test-\d+\Z", row[visit]))
 
     def channel_of(self, row):
-        return row[self.channel].lower() if self.channel else ""
+        """How they came, in the page's own short words."""
+        text = row[self.channel].lower() if self.channel else ""
+        return "ref" if "neighbor" in text or "neighbour" in text else text
 
     def inside(self, window):
         """The rows inside the dates that count."""
         if not window:
-            return self.table.rows
+            return self.rows
         column = _named(self.table, DATE_NAMES[self.kind])
         if not column:
             raise Problem("%s has no column with a date, which --mailed needs. Name it \"Date\".\n"
                           "The columns in it are: %s" % (self.table.path, ", ".join(self.table.columns)))
+        read = page_day if self.kind in ("leads", "scans") else read_date
         rows, problems = [], []
-        for row in self.table.rows:
+        for row in self.rows:
             try:
-                day = read_date(row[column]) if row[column] else None
+                day = read(row[column]) if row[column] else None
             except ValueError as error:
                 problems.append("row %d: %s" % (row.number, error))
                 continue
@@ -230,15 +295,18 @@ class Export:
                 continue
             if note:
                 self.notes.append((row.number, note, bool(key)))
+            if key and self.robot and row[self.robot] not in ("", "[]"):
+                self.notes.append((row.number, "may have been sent by a robot (%s). Check that it is a person"
+                                   % row[self.robot], True))
             if key:
                 self.matched.append((row, key))
             else:
-                self.fate["no match"] += 1
+                self.fate["friend" if self.channel_of(row) == "ref" else "no match"] += 1
 
     def _find(self, row, homes):
         """(household or None, something to know or None). The code first, then the address."""
-        code = row[self.code].upper() if self.code else ""
-        friend = code and self.channel_of(row) == "ref"
+        code = clean_code(row[self.code]) if self.code else ""
+        friend = self.channel_of(row) == "ref"
         try:
             home = read_home(row, self.address)
             by_address, why = homes.find(home)
@@ -255,13 +323,16 @@ class Export:
                 return by_code, "the address is not the one code %s was mailed to. Counted by the code" % code
             return by_code, None
         if friend:
-            return by_address, None if by_address else (
-                "came through a link that the home with code %s shared, and is not a home in the pilot "
-                "by its address (%s)" % (code, why))
+            # The neighbor's link has no code. If a row has one all the same, it is not the neighbor's.
+            if by_address and by_address != homes.codes.get(code):
+                return by_address, "a neighbor shared the page with this home. Counted by its own address"
+            return None, "a neighbor shared the page with them, so this does not count for the home that " \
+                         "shared it" + ("" if by_address or why == "no address" else ", and " + why)
         if by_address:
             return by_address, ("code %s is not known. Matched by address" % code) if code else None
         if not code:
-            return None, "no code and no address" if why == "no address" else why
+            return None, why if why != "no address" else "no code and no address" + (
+                ". If you know the address, add it in a column named Address" if self.kind != "scans" else "")
         known = "belongs to a home that is not in the assignment file" if code in homes.codes else "is not known"
         return None, "code %s %s%s" % (code, known, "" if why == "no address" else ", and " + why)
 
@@ -273,13 +344,16 @@ def yes_rows(export, names, yes, no, chosen, option, what, required):
         if required:
             raise Problem("%s has no column that says whether the appointment was kept. Name it \"Status\".\n"
                           "The columns in it are: %s" % (export.table.path, ", ".join(export.table.columns)))
-        return export.matched, []
+        cancelled = _named(export.table, CANCELLED_NAMES)
+        good = [(row, key) for row, key in export.matched if not (cancelled and row[cancelled])]
+        gone = len(export.matched) - len(good)
+        return good, [("Cancelled", gone)] if gone else []
     plain = lambda text: " ".join(re.findall(r"[a-z0-9]+", text.lower()))   # noqa: E731
     if chosen:
         yes, no = {plain(word) for word in chosen.split(",") if plain(word)}, None
     unknown, others = collections.OrderedDict(), collections.Counter()
     good = []
-    for row in export.table.rows:
+    for row in export.rows:
         if no is not None and plain(row[column]) not in yes | no:
             unknown.setdefault(row[column], row.number)
     if unknown:
@@ -305,7 +379,7 @@ def pct(rate):
     return "%.2f%%" % (rate * 100)
 
 
-def rate_lines(measure, hits, homes, groups):
+def rate_lines(hits, homes, groups, blind):
     lines = []
     for group in groups:
         size = homes.size[group]
@@ -314,6 +388,9 @@ def rate_lines(measure, hits, homes, groups):
                      % (group, "{:,}".format(hits[group]), "{:,}".format(size),
                         pct(hits[group] / size), pct(low), pct(high)))
     pairs = [(group, NO_CONTACT) for group in groups if group != NO_CONTACT and NO_CONTACT in groups]
+    if blind:
+        pairs = []
+        lines += ["  NOT COMPARED WITH NO CONTACT: " + BLIND]
     if CARD_ONLY in groups and CARD_EMAIL in groups:
         pairs.append((CARD_EMAIL, CARD_ONLY))
     for one, other in pairs:
@@ -324,6 +401,9 @@ def rate_lines(measure, hits, homes, groups):
                      (numbers[0] / numbers[1] - numbers[2] / numbers[3]) * 100, low * 100, high * 100),
                   "    " + reading(*numbers)]
     return lines
+
+
+BLIND = "no row in these files has an address, and a no-contact home has no code"
 
 
 def answer_lines(answers, kept, sold):
@@ -349,11 +429,12 @@ def answer_lines(answers, kept, sold):
 
 def file_line(export, counted, word):
     """Where every row of a file went. The numbers add up to the number of rows."""
-    parts = ["%d %s" % (counted, word)]
+    parts = [count(counted, *word)]
     fate = export.fate
-    for name, one, many in (("repeat", "more row for a home already counted", "more rows for homes already counted"),
+    for name, one, many in (("test", "test left out", "tests left out"),
+                            ("repeat", "more row for a home already counted", "more rows for homes already counted"),
                             ("other status", "row with another status", "rows with another status"),
-                            ("friend", "row from a link that was shared", "rows from links that were shared"),
+                            ("friend", "row shared by a neighbor", "rows shared by a neighbor"),
                             ("not in pilot", "row for homes that were not in the pilot",
                              "rows for homes that were not in the pilot"),
                             ("no match", "row matches no home", "rows match no home"),
@@ -386,14 +467,41 @@ def read_window(options):
     return first, first + datetime.timedelta(days=options.days)
 
 
+def read_answers(exports, chosen):
+    """({home: what it would fix first}, was there a column). A later request replaces an earlier one, but
+    an empty answer replaces nothing, as docs/lead-receiver.md asks."""
+    found, any_column = [], False
+    for export in exports:
+        columns = _all_named(export.table, [re.sub(r"[^a-z0-9]", "", chosen.lower())] if chosen else ANSWER_NAMES)
+        any_column = any_column or bool(columns)
+        dates = _named(export.table, DATE_NAMES["leads"])
+        for row, key in export.matched:
+            text = next((row[column] for column in columns if row[column]), "")
+            try:
+                day = page_day(row[dates]) if dates else datetime.date.min
+            except ValueError:
+                day = datetime.date.min
+            found.append((day, key, text))
+    if chosen and exports and not any_column:
+        raise Problem("No leads file has a column named %s. The columns are: %s"
+                      % (chosen, ", ".join(name for export in exports for name in export.table.columns)))
+    answers = {}
+    for _, key, text in sorted(found, key=lambda one: one[0]):  # rows of the same day stay in the file's order
+        answers[key] = text or answers.get(key, "")
+    return answers, any_column
+
+
 def main():
-    parser = argparse.ArgumentParser(
+    parser = Parser(
+        "python3 matchback.py --assignment assignment.csv --codes code-book.csv --leads leads.csv "
+        "--mailed 2027-03-01",
         description="Matches leads, appointments and sales to the homes in the pilot and compares the groups.")
     parser.add_argument("--assignment", required=True, metavar="FILE", help="the file the split tool made")
-    parser.add_argument("--codes", nargs="+", default=[], metavar="FILE",
+    parser.add_argument("--codes", nargs="+", action="extend", default=[], metavar="FILE",
                         help="code-book.csv or cards.csv from the gift-qr tool")
     for kind in FILES:
-        parser.add_argument("--" + kind, metavar="FILE", help="the %s export" % kind)
+        parser.add_argument("--" + kind, nargs="+", action="extend", default=[], metavar="FILE",
+                            help="one or more files with %s" % kind)
     parser.add_argument("--mailed", metavar="DATE", help="the day of the mailing. Only rows from then on count")
     parser.add_argument("--days", type=int, default=90, help="how many days after the mailing count (default: 90)")
     parser.add_argument("--kept", metavar="WORDS", help="the words that mean an appointment was kept, "
@@ -409,13 +517,15 @@ def main():
 
     paths = {kind: getattr(options, kind) for kind in FILES}
     if not any(paths[kind] for kind in ("leads", "appointments", "sales")):
-        raise Problem("Give at least one of --leads, --appointments and --sales.")
+        raise Problem("Give at least one of --leads, --appointments and --sales, for example:\n"
+                      "  --leads leads.csv")
     window = read_window(options)
     table = read_table(options.assignment)
     homes = Homes(table)
     groups = [group for group in GROUPS if homes.size[group]]
     if not groups:
-        raise Problem("No home in %s is in one of the three groups." % table.path)
+        raise Problem("No home in %s is in one of the three groups. Use the file the split tool made."
+                      % table.path)
     warnings, strangers = [], 0
     if find_column(table.columns, "code"):
         homes.add_codes(table)
@@ -432,67 +542,78 @@ def main():
         warnings.append("No codes were given, so rows were matched by address only. Add --codes with the "
                         "code book to match scans.")
 
-    exports = {kind: Export(kind, path) for kind, path in paths.items() if path}
-    for export in exports.values():
+    exports = {kind: [Export(kind, path) for path in paths[kind]] for kind in FILES if paths[kind]}
+    everything = [export for kind in exports for export in exports[kind]]
+    names = collections.Counter(export.name for export in everything)
+    for export in everything:
+        if names[export.name] > 1:
+            export.name = export.table.path                    # two files with one name in two folders
         export.match(homes, window)
 
     # Which homes did what. A home counts once, however many rows it has.
     did = {}
     files, statuses = [], []
 
-    def tally(export, rows, word):
-        found = {key for _, key in rows}
-        export.fate["repeat"] += len(rows) - len(found)
-        files.append(file_line(export, len(found), word))
+    def tally(rows_of, word):
+        """rows_of: [(file, the rows in it that count)]. A home that is in two files counts in the first."""
+        found = set()
+        for export, rows in rows_of:
+            new = {key for _, key in rows} - found
+            export.fate["repeat"] += len(rows) - len(new)
+            files.append(file_line(export, len(new), word))
+            found |= new
         return found
 
-    answers, answer_column = collections.OrderedDict(), None
-    if "leads" in exports:
-        export = exports["leads"]
-        if options.answer_column:
-            answer_column = _named(export.table, [re.sub(r"[^a-z0-9]", "", options.answer_column.lower())])
-            if not answer_column:
-                raise Problem("%s has no column named %s. The columns in it are: %s"
-                              % (export.table.path, options.answer_column, ", ".join(export.table.columns)))
-        else:
-            answer_column = _named(export.table, ANSWER_NAMES)
-        if answer_column:
-            for row, key in export.matched:
-                answers[key] = answers.get(key) or row[answer_column]
-        leads = tally(export, export.matched, "homes")
-    else:
-        leads = set()
+    leads = tally([(export, export.matched) for export in exports.get("leads", [])], ("home", "homes"))
+    answers, answer_column = read_answers(exports.get("leads", []), options.answer_column)
     responded = set(leads)
     for kind, measure, names, yes, no, chosen, option, what, word in (
             ("appointments", KEPT, KEPT_NAMES, KEPT_WORDS, NOT_KEPT_WORDS, options.kept, "--kept", "kept",
-             "homes kept one"),
+             ("home kept one", "homes kept one")),
             ("sales", SALE, SOLD_NAMES, SOLD_WORDS, NOT_SOLD_WORDS, options.sold, "--sold", "sold",
-             "homes bought")):
+             ("home bought", "homes bought"))):
         if kind in exports:
-            export = exports[kind]
-            rows, others = yes_rows(export, names, yes, no, chosen, option, what, kind == "appointments")
-            export.fate["other status"] += len(export.matched) - len(rows)
-            did[measure] = tally(export, rows, word)
-            responded |= {key for _, key in export.matched}
-            if others:
-                statuses.append("  Not counted as %s in %s: %s" % (what, export.name, ", ".join(
-                    "%s (%d)" % pair for pair in others)))
+            rows_of = []
+            for export in exports[kind]:
+                rows, others = yes_rows(export, names, yes, no, chosen, option, what, kind == "appointments")
+                export.fate["other status"] += len(export.matched) - len(rows)
+                rows_of.append((export, rows))
+                responded |= {key for _, key in export.matched}
+                if others:
+                    statuses.append("  Not counted as %s in %s: %s" % (what, export.name, ", ".join(
+                        "%s (%d)" % pair for pair in others)))
+            did[measure] = tally(rows_of, word)
     did[RESPONSE] = responded
+
+    # A no-contact home has no code. Without addresses it can never be found, and any lift would be made up.
+    def blind(kind):
+        return kind in exports and not any(export.has_addresses for export in exports[kind])
+    unseen = {KEPT: blind("appointments"), SALE: blind("sales"), RESPONSE: blind("leads") or (
+        "leads" not in exports and all(blind(kind) for kind in exports if kind != "scans"))}
+    if NO_CONTACT not in groups:
+        unseen = {}
+    for measure, what in ((RESPONSE, "--leads"), (KEPT, "--appointments"), (SALE, "--sales")):
+        if unseen.get(measure) and measure in did:
+            warnings.append("%s cannot be compared with no contact, because %s.\n    Give %s a file with "
+                            "addresses as well: every one the company got, with or without a card."
+                            % (measure, BLIND, what))
 
     by_card, by_email = set(), set()
     if "scans" in exports:
-        export = exports["scans"]
-        own = [(row, key) for row, key in export.matched if export.channel_of(row) != "ref"]
-        export.fate["friend"] += len(export.matched) - len(own)
-        for row, key in own:
-            (by_email if export.channel_of(row) == "email" else by_card).add(key)
-        did[SCAN] = tally(export, own, "homes opened the page")
-        # One visit makes many rows, so rows about the same thing become one line.
-        together = collections.OrderedDict()
-        for number, note, counted in export.notes:
-            together.setdefault((note, counted), []).append(number)
-        export.notes = [(numbers[0], note + (" (%d rows)" % len(numbers) if len(numbers) > 1 else ""), counted)
-                        for (note, counted), numbers in together.items()]
+        rows_of = []
+        for export in exports["scans"]:
+            own = [(row, key) for row, key in export.matched if export.channel_of(row) != "ref"]
+            export.fate["friend"] += len(export.matched) - len(own)
+            for row, key in own:
+                (by_email if export.channel_of(row) == "email" else by_card).add(key)
+            rows_of.append((export, own))
+            # One visit makes many rows, so rows about the same thing become one line.
+            together = collections.OrderedDict()
+            for number, note, counted in export.notes:
+                together.setdefault((note, counted), []).append(number)
+            export.notes = [(numbers[0], note + (" (%d rows)" % len(numbers) if len(numbers) > 1 else ""),
+                             counted) for (note, counted), numbers in together.items()]
+        did[SCAN] = tally(rows_of, ("home opened the page", "homes opened the page"))
 
     measures = [m for m in (SCAN, RESPONSE, KEPT, SALE) if m in did]
     hits = {m: collections.Counter(homes.group[key] for key in did[m]) for m in measures}
@@ -512,7 +633,7 @@ def main():
     titles = {RESPONSE: "RESPONSE (a lead, an appointment or a sale)", KEPT: "KEPT APPOINTMENTS", SALE: "SALES"}
     for measure in (RESPONSE, KEPT, SALE):
         if measure in did:
-            say += ["", titles[measure]] + rate_lines(measure, hits[measure], homes, groups)
+            say += ["", titles[measure]] + rate_lines(hits[measure], homes, groups, unseen.get(measure))
     if NO_CONTACT not in groups:
         say += ["", "There is no \"no contact\" group in the assignment file, so the lift cannot be worked out."]
     else:
@@ -553,7 +674,11 @@ def main():
     if late and "leads" in exports:
         say.append("  %s an appointment or a sale but no lead. Counted as a response."
                    % count(late, "home has", "homes have"))
-    notes = [(export, note) for export in exports.values() for note in sorted(export.notes)]
+    tests = sum(export.fate["test"] for export in everything)
+    if tests:
+        say.append("  %s left out: the code TEST, or marked as a test."
+                   % count(tests, "test row was", "test rows were"))
+    notes = [(export, note) for export in everything for note in sorted(export.notes)]
     if notes:
         say.append("  %s in rows-to-check.csv, with the reason."
                    % count(len(notes), "line is", "lines are"))
@@ -575,7 +700,7 @@ def main():
             if measure != SCAN and group != NO_CONTACT and NO_CONTACT in groups:
                 numbers = number, size, hits[measure][NO_CONTACT], homes.size[NO_CONTACT]
                 low, high = difference(*numbers)
-                line.update({"Lift in points": "%.2f" % ((number / size - numbers[2] / numbers[3]) * 100),
+                line.update({"What it means": "Not compared: %s" % BLIND} if unseen.get(measure) else {"Lift in points": "%.2f" % ((number / size - numbers[2] / numbers[3]) * 100),
                              "Lift low": "%.2f" % (low * 100), "Lift high": "%.2f" % (high * 100),
                              "What it means": reading(*numbers)})
             results.append(line)

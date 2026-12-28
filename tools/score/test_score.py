@@ -129,6 +129,17 @@ class Score(unittest.TestCase):
                 self.assertIn(words, self.said)
                 self.assertFalse(os.path.exists(self.out))
 
+    def test_its_own_list_is_never_written_over(self):
+        self.out = os.path.join(self.folder, "homes.csv")
+        self.assertIsNone(self.run_tool("Address,Zip,Year Built,Last Sale Date,Permit Type\n1 Example Lane,00001,,,\n"))
+        self.assertIn("--out", self.said)
+
+    def test_tier_shares_a_hair_under_100_still_give_every_home_a_tier(self):
+        path = self.file("hair.ini", SIMPLE.replace("C = 40", "C = 39.991"))
+        lines = "".join("%d Example Lane,00001,1975,,%s\n" % (n, "Window" if n == 15000 else "") for n in range(1, 15001))
+        rows = self.run_tool("Address,Zip,Year Built,Last Sale Date,Permit Type\n" + lines, settings=path)
+        self.assertEqual(rows[-1]["Score tier"], "C")
+
     def test_missing_column(self):
         self.assertIsNone(self.run_tool("Address,Zip,Year Built,Permit Type\n1 Example Lane,00001,1975,\n"))
         self.assertIn("last sale date", self.said)

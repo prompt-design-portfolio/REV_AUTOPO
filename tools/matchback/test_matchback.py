@@ -9,7 +9,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from matchback import difference, reading, wilson
+from matchback import difference, page_day, reading, wilson
 
 
 class PublishedValues(unittest.TestCase):
@@ -125,7 +125,8 @@ class Tool(unittest.TestCase):
         self.assertIn("ZIP", reasons["leads.csv", "6"])
         self.assertIn("different ZIP", reasons["leads.csv", "7"])
         self.assertIn("not in pilot", reasons["leads.csv", "8"])
-        self.assertIn("5 rows match no home", self.said)
+        self.assertIn("4 rows match no home", self.said)
+        self.assertIn("1 test left out", self.said)
         self.assertIn("1 row for homes that were not in the pilot", self.said)
 
     def test_code_and_address_disagree(self):
@@ -137,10 +138,13 @@ class Tool(unittest.TestCase):
         self.assertIn("address", self.reasons()["leads.csv", "3"])
 
     def test_a_friends_link_is_not_the_home_that_shared_it(self):
-        found = self.run_tool(leads="Code,Ch,Address,Zip\nCODE1,ref,,\nCODE2,ref,21 Example Lane,00001\n")
+        found = self.run_tool(leads="Code,Ch,Address,Zip\nCODE1,ref,,\nCODE2,ref,21 Example Lane,00001\n"
+                                    ",ref,,\nCODE3,ref,3 Example Lane,00001\n")
         self.assertEqual(found["Response", "card only"]["Count"], "0")
         self.assertEqual(found["Response", "no contact"]["Count"], "1")
-        self.assertIn("shared", self.reasons()["leads.csv", "2"])
+        for row in "245":
+            self.assertIn("does not count for the home that shared it", self.reasons()["leads.csv", row])
+        self.assertIn("3 rows shared by a neighbor", self.said)
 
     def test_appointments_and_sales(self):
         found = self.run_tool(
@@ -196,7 +200,7 @@ class Tool(unittest.TestCase):
         self.assertIn("2 rows", self.reasons()["scans.csv", "8"])
 
     def test_results_by_answer(self):
-        self.run_tool(leads="Code,Answer\nCODE1,Drafty\nCODE1,Noisy\nCODE2,drafty\nCODE3,\n,\n",
+        self.run_tool(leads="Code,Answer\nCODE1,Noisy\nCODE1,Drafty\nCODE1,\nCODE2,drafty\nCODE3,\n,\n",
                       appointments="Code,Status\nCODE1,Kept\n")
         part = self.said.split("BY ANSWER")[1]
         self.assertRegex(part, r"Drafty +2 +1 of 2")
@@ -207,6 +211,87 @@ class Tool(unittest.TestCase):
         self.run_tool("--answer-column", "Why now", leads="Code,Why now\nCODE1,Drafty\n")
         self.assertIn("BY ANSWER", self.said)
         self.assertIsNone(self.fresh("--answer-column", "Nope", leads="Code,Why now\nCODE1,Drafty\n"))
+
+    def test_the_names_the_page_sends(self):
+        found = self.run_tool(
+            "--mailed", "2026-01-10",
+            leads="name,phone,code,test,submittedAt,concern,answer,channel\n"
+                  "x,x,CODE1,false,2026-01-15T14:03:22.418Z,drafts,old name,mail\n"
+                  "x,x,CODE2,false,2026-01-15T14:03:22.418Z,,noise,email\n"       # the older name still works
+                  "x,x,,false,2026-01-15T14:03:22.418Z,drafts,,ref\n"
+                  "x,x,,true,2026-01-15T14:03:22.418Z,drafts,,mail\n"
+                  "x,x,test,false,2026-01-15T14:03:22.418Z,drafts,,mail\n",
+            scans="step,code,visit,time,variant,channel,drop,concern,plain\n"
+                  "arrived,CODE1,a,2026-01-15T14:03:22.418Z,a,mail,spring1,,false\n"
+                  "arrived,CODE11,b,2026-01-15T14:03:22.418Z,a,email,spring1,,false\n"
+                  "arrived,Test,c,2026-01-15T14:03:22.418Z,a,mail,spring1,,false\n"
+                  "arrived,,d,2026-01-15T14:03:22.418Z,a,ref,spring1,,false\n")
+        self.assertEqual(found["Response", "card only"]["Count"], "2")
+        self.assertEqual(found["Scan", "card only"]["Count"], "1")
+        self.assertEqual({row["Pilot code"]: row["Opening answer"] for row in self.table("homes.csv")
+                          if row["Opening answer"]}, {"CODE1": "drafts", "CODE2": "noise"})
+        self.assertIn("leads.csv, 5 rows: 2 homes, 2 tests left out, 1 row shared by a neighbor", self.said)
+        self.assertIn("scans.csv, 4 rows: 2 homes opened the page, 1 test left out, 1 row shared by a neighbor",
+                      self.said)
+        self.assertIn("3 test rows were left out", self.said)
+        self.assertIn("1 homes: 0 from the card, 1 from the email", self.said)
+
+    def test_the_google_sheet_saved_as_csv(self):
+        def lead(received, concern, channel, card, robot="", visit="0b9f7c1e", test="no"):
+            return ('%s,yes,Sample Person,(410) 555-0123,,We will call.,"Would fix first: x.\nCall: any, time.",'
+                    '2026-02-14,Half price per window,Terms,%s,%s,spring1,%s,%s,%s,Consent,'
+                    '2026-01-15T14:03:22.418Z,"{""name"":""x""}",%s\n'
+                    % (received, concern, channel, card, robot, visit, test))
+        found = self.run_tool(
+            "--mailed", "2026-01-10",
+            leads=SHEET_LEADS + lead("1/15/2026 9:03:22", "drafts", "mail", "CODE1")
+            + lead("1/20/2026 9:03:22", "", "mail", "CODE1")
+            + lead("1/16/2026 9:03:22", "noise", "email", "CODE11", "too fast")
+            + lead("1/16/2026 9:03:22", "noise", "ref", "")
+            + lead("1/16/2026 9:03:22", "noise", "mail", "TEST", test="yes")
+            + lead("1/16/2026 9:03:22", "", "", "", visit="test-1767900000000")      # what tryIt() sends
+            + lead("1/9/2026 9:03:22", "noise", "mail", "CODE3")
+            + lead("1/16/2026 9:03:22", "noise", "id", ""),
+            scans=SHEET_STEPS + "1/15/2026 9:00:00,arrived,0b9f7c1e,CODE1,mail,spring1,a,,no,no,x\n"
+            "1/15/2026 9:00:00,arrived,0b9f7c1f,TEST,mail,spring1,a,,no,yes,x\n")
+        self.assertIn("8 rows: 2 homes, 2 tests left out, 1 more row for a home already counted, 1 row shared "
+                      "by a neighbor, 1 row matches no home, 1 row outside the dates", self.said)
+        self.assertRegex(self.said, r"drafts +1 ")
+        self.assertIn("robot", self.reasons()["leads.csv", "4"])
+        self.assertIn("column named Address", self.reasons()["leads.csv", "9"])
+        # the sheet has no addresses, so a no-contact home could never be found: no lift may be shown
+        for group in ("card only", "card plus email"):
+            self.assertEqual(found["Response", group]["Lift in points"], "")
+            self.assertIn("Not compared", found["Response", group]["What it means"])
+        self.assertIn("Response cannot be compared with no contact", self.said)
+
+    def test_two_lead_files_count_a_home_once(self):
+        path = os.path.join(self.folder, "office.csv")
+        with open(path, "w") as handle:
+            handle.write("Address,Zip\n1 Example Lane,00001\n21 Example Lane,00001\n")
+        found = self.run_tool("--leads", path, leads="Code\nCODE1\nCODE2\n")
+        self.assertEqual([found["Response", g]["Count"] for g in GROUPS], ["2", "0", "1"])
+        self.assertNotEqual(found["Response", "card only"]["Lift in points"], "")
+
+    def test_the_two_sheets_mixed_up(self):
+        steps, leads = SHEET_STEPS + "1/15/2026,arrived,v,CODE1,mail,,a,,no,no,x\n", "Card,Phone\nCODE1,x\n"
+        self.assertIsNone(self.run_tool(leads=steps))
+        self.assertIn("--scans", self.said)
+        self.assertIsNone(self.run_tool(leads=leads, scans=leads))
+        self.assertIn("Steps", self.said)
+
+    def test_a_sale_with_a_cancelled_date_does_not_count(self):
+        found = self.run_tool(sales="Code,soldAt,cancelledAt\nCODE1,2026-01-15,\nCODE2,2026-01-15,2026-01-17\n")
+        self.assertEqual(found["Sale", "card only"]["Count"], "1")
+
+    def test_the_day_of_a_lead_is_the_day_in_maryland(self):
+        for text, day in (("2026-01-15T04:59:59.000Z", "2026-01-14"), ("2026-01-15T05:00:00.000Z", "2026-01-15"),
+                          ("2026-07-15T03:59:59.000Z", "2026-07-14"), ("2026-07-15T04:00:00.000Z", "2026-07-15"),
+                          ("2026-03-08T04:59:00.000Z", "2026-03-07"), ("2026-03-09T04:00:00.000Z", "2026-03-09"),
+                          ("2026-11-01T04:00:00.000Z", "2026-11-01"), ("2026-11-02T04:59:00.000Z", "2026-11-01"),
+                          ("1/15/2026 23:59:00", "2026-01-15")):
+            with self.subTest(text):
+                self.assertEqual(page_day(text).isoformat(), day)
 
     def fresh(self, *more, **files):
         self.out = os.path.join(self.folder, "other")
@@ -244,6 +329,12 @@ class Tool(unittest.TestCase):
         self.assertIn("--codes", self.said)
 
 
+# The first rows of the two sheets, word for word from docs/email-receiver/receiver.gs
+SHEET_LEADS = ("Received,Emailed,Name,Phone,Best time,They were told,Brief,Honor offer through,Offer,Terms,"
+               "Would fix first,Came from,Mailing,Card,Looks like a robot,Visit,Consent text,"
+               "Sent by the phone at,Everything,Test\n")
+SHEET_STEPS = ("Received,Step,Visit,Card,Came from,Mailing,Version,Would fix first,Without 3D,Test,"
+               "Sent by the phone at\n")
 GROUPS = ["card only", "card plus email", "no contact"]
 
 if __name__ == "__main__":

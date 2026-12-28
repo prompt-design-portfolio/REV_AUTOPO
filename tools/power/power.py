@@ -16,7 +16,7 @@ from statistics import NormalDist
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
-from tool_kit import CARD_EMAIL, CARD_ONLY, NO_CONTACT, Problem, run  # noqa: E402
+from tool_kit import CARD_EMAIL, CARD_ONLY, NO_CONTACT, Parser, Problem, run  # noqa: E402
 
 
 def homes_needed(one, two, power=0.80, confidence=0.95, exact=False):
@@ -44,7 +44,8 @@ def percent(text):
 
 
 def main():
-    parser = argparse.ArgumentParser(
+    parser = Parser(
+        "python3 power.py --no-contact 0.3 --card-only 1.5 --card-email 1.86",
         description="How many homes each group needs. Rates are in percent: 1.5 means 1.5%%.")
     parser.add_argument("--no-contact", type=percent, metavar="RATE", help="expected rate with no contact")
     parser.add_argument("--card-only", type=percent, metavar="RATE", help="expected rate with a card")
@@ -64,7 +65,8 @@ def main():
     pairs = list(itertools.combinations(rates, 2))
     for (one, rate_one), (two, rate_two) in pairs:
         if rate_one == rate_two:
-            raise Problem("The rates for %s and %s are the same (%g%%), so there is no difference to find."
+            raise Problem("The rates for %s and %s are the same (%g%%), so there is no difference to find.\n"
+                          "Change one of them."
                           % (one, two, rate_one))
 
     print("Homes needed in EACH group, at %g%% power and %g%% confidence (two-sided):\n"

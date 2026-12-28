@@ -4,6 +4,7 @@ Every tool must read an address the same way. That is why this is one file and n
 a copy in each folder. Needs Python 3.8 or newer and nothing else.
 """
 
+import argparse
 import collections
 import csv
 import datetime
@@ -16,6 +17,20 @@ import unicodedata
 
 class Problem(Exception):
     """Something the person running a tool has to fix. Shown without a traceback."""
+
+
+class Parser(argparse.ArgumentParser):
+    """Reads what was typed. A mistake in it gets plain words and a command that works."""
+
+    def __init__(self, example, **settings):
+        super().__init__(**settings)
+        self.example = example
+
+    def error(self, message):
+        sys.exit("\nNothing was made. Something in the command is missing or mistyped:\n  %s\n\n"
+                 "A command that works looks like this, all on one line:\n  %s\n\n"
+                 "A file name with spaces in it needs quotation marks around it. The README beside this\n"
+                 "tool explains each part.\n" % (message, self.example))
 
 
 def run(main):
@@ -31,7 +46,10 @@ def run(main):
         sys.exit("\nCould not write %s. If it is open in Excel, close it and try again.\n"
                  % error.filename)
     except OSError as error:
-        sys.exit("\nCould not read or write a file: %s\n" % error)
+        sys.exit("\nCould not read or write %s: %s.\nCheck that the folder exists and that the disk is "
+                 "not full, then try again.\n" % (error.filename or "a file", error.strerror or error))
+    except KeyboardInterrupt:
+        sys.exit("\nStopped before it was done. Type the same command to start again.\n")
 
 
 def stop_if(problems, path, limit=20):
@@ -69,8 +87,14 @@ def _decode(path):
     try:
         with open(path, "rb") as handle:
             raw = handle.read()
+    except FileNotFoundError:
+        raise Problem("There is no file %s.\nCheck the spelling, and that the window is in the right folder. "
+                      "It is now in:\n  %s" % (path, os.getcwd()))
     except OSError as error:
-        raise Problem("Could not open %s: %s" % (path, error.strerror))
+        if os.path.isdir(path):
+            raise Problem("%s is a folder. Type the name of the CSV file inside it." % path)
+        raise Problem("Could not open %s: %s.\nIf it is open in Excel, close it and try again."
+                      % (path, error.strerror))
     if raw[:2] == b"PK" or raw[:4] == b"\xd0\xcf\x11\xe0":
         raise Problem("%s is an Excel workbook. Open it in Excel, choose File, Save As,\n"
                       "and pick the type \"CSV UTF-8 (Comma delimited)\"." % path)
@@ -90,7 +114,7 @@ def read_table(path):
     """Reads a CSV file saved by Excel or a CRM. Raises Problem and names the row if it is broken."""
     text = _decode(path)
     if not text.strip():
-        raise Problem("%s is empty." % path)
+        raise Problem("%s is empty. Save it again from Excel as CSV, and check that it has rows." % path)
     skipped = 0
     named = re.match(r"sep=(.)\r?\n?", text, re.I)
     if named:
@@ -103,7 +127,8 @@ def read_table(path):
     lines = []
     try:
         for cells in reader:
-            lines.append([cell.strip() for cell in cells])
+            # ="00001" is how some programs stop Excel from dropping the zeros
+            lines.append([re.sub(r'\A="?([^"]*)"?\Z', r"\1", cell.strip()) for cell in cells])
     except csv.Error:
         raise Problem("%s: a quotation mark is out of place somewhere from row %d on. Look for a cell\n"
                       "with one \" in it, take the mark out and save the file again."
@@ -113,7 +138,12 @@ def read_table(path):
     while header and not header[-1]:
         header.pop()
     if not header:
-        raise Problem("%s: the first row must hold the column names." % path)
+        raise Problem("%s: the first row must hold the column names. Delete any empty rows above them."
+                      % path)
+    if len(header) == 1 and any(sum(map(bool, cells)) > 1 for cells in lines[1:]):
+        raise Problem("%s: the first row must hold the column names, but it only says %r.\nIf that is a "
+                      "title, delete the rows above the column names and save the file again."
+                      % (path, header[0]))
     names, seen = [], {}
     for position, name in enumerate(header, 1):
         name = name or "Column %d" % position
@@ -137,7 +167,8 @@ def read_table(path):
         rows.append(row)
     stop_if(problems, path)
     if not rows:
-        raise Problem("%s has column names but no rows under them." % path)
+        raise Problem("%s has column names but no rows under them. Check that you saved the right file."
+                      % path)
     return Table(path, names, rows)
 
 
@@ -206,7 +237,7 @@ def find_column(columns, field):
 def need_column(table, field):
     found = find_column(table.columns, field)
     if not found:
-        raise Problem("%s has no column for the %s. Name that column \"%s\".\nThe columns in it are: %s"
+        raise Problem("%s has no column for the %s. Open the file and name that column \"%s\".\nThe columns in it are: %s"
                       % (table.path, field, field.capitalize(), ", ".join(table.columns)))
     return found
 
@@ -225,10 +256,16 @@ MONTHS = {name: number for number, name in enumerate(
 
 def read_date(text):
     """A date as Excel, a county or a CRM writes it. US order: month first. Raises ValueError."""
-    text = text.strip()
+    try:
+        return _date(text.strip())
+    except (ValueError, OverflowError):
+        raise ValueError("%r is not a date. Write it like 2019-03-04, or month first like 3/4/2019" % text)
+
+
+def _date(text):
     if re.match(r"\d{5}(\.\d+)?\Z", text):                    # Excel's own day number
         return datetime.date(1899, 12, 30) + datetime.timedelta(days=int(float(text)))
-    match = re.match(r"(\d{4})-(\d{1,2})-(\d{1,2})(?![\d-])|(\d{4})(\d\d)(\d\d)\Z", text)
+    match = re.match(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?![\d/-])|(\d{4})(\d\d)(\d\d)\Z", text)
     if match:
         year, month, day = [int(part) for part in match.groups() if part]
         return datetime.date(year, month, day)
@@ -242,10 +279,10 @@ def read_date(text):
     else:
         match = re.match(r"([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})(?!\d)", text)
         if not match:
-            raise ValueError("%r is not a date. Write it like 2019-03-04 or 3/4/2019" % text)
+            raise ValueError
         month, day, year = match.groups()
     if month.lower() not in MONTHS:
-        raise ValueError("%r is not a date. Write it like 2019-03-04 or 3/4/2019" % text)
+        raise ValueError
     return datetime.date(_full_year(year), MONTHS[month.lower()], int(day))
 
 
@@ -339,7 +376,7 @@ def read_home(row, columns):
         for field, text in zip(("city", "state", "zip"), whole.groups()[1:]):
             parts[field] = parts[field] or text
     street, unit = _street_and_unit(parts["address"])
-    own_unit = "".join(word for word in _words(parts["unit"]) if word not in UNIT_WORDS)
+    own_unit = "".join(word for word in _words(re.sub(r"\.0\Z", "", parts["unit"])) if word not in UNIT_WORDS)
     if unit and own_unit and unit != own_unit:
         raise ValueError("has two different unit numbers, one in the address and one in its own column")
     unit = unit or own_unit
@@ -358,6 +395,8 @@ def key_of(home):
     """One text per household. Raises ValueError if the address is not complete enough."""
     if not home.street:
         raise ValueError("has no street address")
+    if not re.search(r"\d", home.street):
+        raise ValueError("has no house number. Add it, or take the row out")
     if home.zip:
         return "%s|%s" % (home.street, home.zip)
     if home.city:

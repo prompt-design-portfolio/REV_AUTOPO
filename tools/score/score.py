@@ -8,7 +8,6 @@ The score decides who is compared with whom, never what anyone is offered.
 See README.md. Needs Python 3.8 or newer and nothing else.
 """
 
-import argparse
 import configparser
 import datetime
 import hashlib
@@ -18,8 +17,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
-from tool_kit import (EXCEL_ERROR, Problem, count, keys_for, need_column, read_date, read_table,  # noqa: E402
-                      run, stop_if, write_table)
+from tool_kit import (EXCEL_ERROR, Parser, Problem, count, keys_for, need_column, read_date,  # noqa: E402
+                      read_table, run, stop_if, write_table)
 
 FACTS = ["year built", "last sale date", "permit type"]
 SECTIONS = ["weights", "year built", "years since last sale", "permit type", "tiers"]
@@ -55,7 +54,8 @@ def read_settings(path):
     except OSError as error:
         raise Problem("Could not open the settings %s: %s" % (path, error.strerror))
     except (configparser.Error, UnicodeDecodeError) as error:
-        raise Problem("The settings file %s cannot be read: %s" % (path, error))
+        raise Problem("The settings file %s cannot be read:\n  %s\nUndo your last change to it, or take a "
+                      "fresh copy of the file from GitHub." % (path, error))
 
     def wrong(text):
         return Problem("Nothing was made. In the settings file %s, %s" % (path, text))
@@ -157,6 +157,8 @@ def years_since_sale(text, today):
             sold = read_date(text)
         except ValueError as error:
             raise ValueError("the last sale date: %s" % error)
+    if sold <= datetime.date(1900, 1, 1):                      # how many lists write "not known"
+        return None
     if sold > today:
         raise ValueError("the last sale date %s is after %s" % (text, today))
     return today.year - sold.year - ((today.month, today.day) < (sold.month, sold.day))
@@ -189,7 +191,7 @@ def score_row(row, columns, settings, today):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Ranks homes from the year built, the last sale "
+    parser = Parser("python3 score.py homes.csv", description="Ranks homes from the year built, the last sale "
                                                  "date and the permit type, and nothing else.")
     parser.add_argument("homes", help="the CSV file of homes")
     parser.add_argument("--out", default=os.path.join(HERE, "out", "scored.csv"), metavar="FILE",
@@ -204,6 +206,8 @@ def main():
     except ValueError as error:
         raise Problem("--as-of: %s" % error)
 
+    if os.path.abspath(options.out) == os.path.abspath(options.homes):
+        raise Problem("--out names your own list of homes. Give the new file another name.")
     settings = read_settings(options.settings)
     table = read_table(options.homes)
     columns = {fact: need_column(table, fact) for fact in FACTS}
@@ -234,9 +238,10 @@ def main():
             continue
         rank[key], upto = place + 1, 0
         for name, share in settings["tiers"].items():
+            if share:
+                tier[key] = name                               # the last one, if the shares fall a hair short of 100
             upto += share
             if share and place / len(order) * 100 < upto:
-                tier[key] = name
                 break
 
     place = {key: number for number, key in enumerate(order)}

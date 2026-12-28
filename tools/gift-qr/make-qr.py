@@ -10,11 +10,14 @@ Each QR code follows ISO/IEC 18004: byte mode, error correction level M,
 versions 1 to 10, with the best of the eight masks chosen by penalty score.
 """
 
-import argparse
 import os
 import re
 import sys
 from urllib.parse import parse_qsl, urlsplit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "shared"))
+from tool_kit import Parser, Problem, run  # noqa: E402
 
 NAVY = "#002d61"
 WHITE = "#ffffff"
@@ -22,8 +25,6 @@ QUIET_ZONE = 4            # modules of white on every side, required by the stan
 PRINT_INCHES = 1.25       # size the picture opens at, white border included
 MAX_CODE_LENGTH = 40
 CODE_PATTERN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\Z")
-
-HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 # --------------------------------------------------------------------------
@@ -379,25 +380,24 @@ def to_svg(grid, title):
 # Checking what was typed
 # --------------------------------------------------------------------------
 
-class Problem(Exception):
-    """Something the person running the script has to fix. Shown without a traceback."""
-
-
 def check_base_link(link):
     """Returns the link ready for a code to be added, or raises Problem."""
     link = link.strip()
     if not re.match(r"[!-~]+\Z", link):
-        raise Problem("The link has a space or an unusual character in it: %r" % link)
+        raise Problem("The link has a space or an unusual character in it. Copy it again from the "
+                      "address bar: %r" % link)
     try:
         parts = urlsplit(link)
         host = parts.hostname
         parts.port
     except ValueError:
-        raise Problem("This is not a complete web address: %s" % link)
+        raise Problem("This is not a complete web address: %s\nIt should look like "
+                      "https://example.com/gift/" % link)
     if parts.scheme.lower() != "https":
         raise Problem("The link must start with https:// . This one does not: %s" % link)
     if not host or not re.match(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\Z", host) or "." not in host:
-        raise Problem("This is not a complete web address: %s" % link)
+        raise Problem("This is not a complete web address: %s\nIt should look like "
+                      "https://example.com/gift/" % link)
     if "@" in parts.netloc:
         raise Problem("The link must not hold a user name or password.")
     if "#" in link:
@@ -434,7 +434,8 @@ def read_codes(path):
         with open(path, encoding="utf-8-sig") as handle:
             lines = handle.read().splitlines()
     except OSError as error:
-        raise Problem("Could not open %s: %s" % (path, error.strerror))
+        raise Problem("Could not open %s: %s.\nCheck the spelling, and that the window is in the folder "
+                      "with the file. It is now in:\n  %s" % (path, error.strerror, os.getcwd()))
     except UnicodeDecodeError:
         raise Problem("%s is not a plain text file. Save it as plain text (UTF-8), "
                       "one code per line." % path)
@@ -488,7 +489,8 @@ def write_svg(path, prefix, code):
 
 
 def main():
-    parser = argparse.ArgumentParser(
+    parser = Parser(
+        "python3 make-qr.py https://example.com/gift/ codes.txt",
         description="Makes one print-quality QR code (SVG) for each gift code.")
     parser.add_argument("link", help="the page's address, for example https://example.com/gift/")
     parser.add_argument("codes", nargs="?", help="a text file with one gift code per line")
@@ -551,9 +553,4 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Problem as problem:
-        sys.exit("\n%s\n" % problem)
-    except OSError as error:
-        sys.exit("\nCould not write the files: %s\n" % error)
+    run(main)

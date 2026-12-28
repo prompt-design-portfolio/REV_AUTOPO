@@ -136,6 +136,7 @@ class Cards(Base):
     def test_a_damaged_code_book_stops(self):
         for text, words in (("Code,Address,Zip\nAA,1 Example Lane,00001\naa,2 Example Lane,00001\n", "rows 2 and 3"),
                             ("Code,Address,Zip\nAA,1 Example Lane,00001\nBB,1 Example Ln,00001\n", "rows 2 and 3"),
+                            ("Code,Address,Zip\ntest,1 Example Lane,00001\n", "row 2"),
                             ("Code,Address,Zip\nA A,1 Example Lane,00001\n", "row 2")):
             with self.subTest(text):
                 with open(self.book, "w") as handle:

@@ -89,8 +89,8 @@ class Dates(unittest.TestCase):
 
     def test_two_digit_years_and_nonsense(self):
         self.assertEqual(read_date("3/4/87"), datetime.date(1987, 3, 4))
-        for text in ("soon", "13/45/2019", "2019-02-30", "#######"):
-            with self.subTest(text), self.assertRaises(ValueError):
+        for text in ("soon", "25/12/2019", "13/45/2019", "2019-02-30", "#######"):
+            with self.subTest(text), self.assertRaisesRegex(ValueError, "month first"):
                 read_date(text)
 
 
@@ -139,12 +139,38 @@ class Addresses(unittest.TestCase):
             with self.subTest(row), self.assertRaises(ValueError):
                 self.key(**row)
 
+    def test_a_unit_that_excel_made_a_decimal_number(self):
+        self.assertEqual(self.key(Address="12 Example Ln", Unit="3.0", Zip="00001"),
+                         self.key(Address="12 Example Ln", Unit="3", Zip="00001"))
+
+    def test_a_street_without_a_house_number_is_not_a_home(self):
+        with self.assertRaisesRegex(ValueError, "house number"):
+            self.key(Address="Example Lane", Zip="00001")
+
     def test_same_street_in_two_zips(self):
         self.assertNotEqual(self.key(Address="1 Example Ln", Zip="00001"),
                             self.key(Address="1 Example Ln", Zip="00002"))
 
     def test_same_words(self):
         self.assertEqual(same_words("Prince Example's  County"), same_words("prince example\u2019s"))
+
+
+class Quirks(unittest.TestCase):
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "file.csv")
+            with open(path, "w", encoding="utf-8", newline="") as handle:
+                handle.write(text)
+            return read_table(path)
+
+    def test_a_title_above_the_column_names(self):
+        for text in ("Homes, July\n", "Homes for July,,\n\n"):
+            with self.subTest(text), self.assertRaises(Problem) as caught:
+                self.read('"%s"' % text.strip() + "\nAddress,Zip\n1 Example Lane,00001\n")
+            self.assertIn("title", str(caught.exception))
+
+    def test_a_zip_written_as_a_formula_to_keep_its_zeros(self):
+        self.assertEqual(self.read('Address,Zip\n1 Example Lane,="00001"\n').rows[0]["Zip"], "00001")
 
 
 if __name__ == "__main__":

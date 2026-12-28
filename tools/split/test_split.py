@@ -159,6 +159,9 @@ class Split(unittest.TestCase):
         self.run_tool("Address,City,Zip,County,Score tier\n1 Example Lane,Sampletown,00001,North,A\n"
                       "1 Example Lane,Sampletown,00002,North,A\n", (1, 1, 0))
         self.assertIn("rows 2 and 3", self.said)
+        self.run_tool("Address,City,Zip,County,Score tier\n1 Example Lane,Sampletown,00001,North,A\n"
+                      "1 Example Lane,Sampletown,,North,A\n", (1, 1, 0))
+        self.assertIn("rows 2 and 3", self.said)
 
     def test_record_says_how_to_do_it_again(self):
         self.run_tool(HEAD + "".join(homes(100)), (30, 25, 20), "--seed", "41")

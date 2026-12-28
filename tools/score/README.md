@@ -7,7 +7,8 @@ house: **year built, last sale date and permit type**.
 anything about a person. If your file has such columns, the tool lists them and says that
 it did not use them.
 
-**The score never changes the offer.** Every home gets the same one.
+**The score never changes the offer.** Every home gets the same one: half price per
+window, good for 30 days after somebody asks for it.
 
 First time? Read "Set up once" in the README one folder up.
 

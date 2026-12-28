@@ -7,7 +7,6 @@ Writes cards.csv and one QR code per home, and keeps a code book so that a home 
 same code next time. See README.md. Needs Python 3.8 or newer and nothing else.
 """
 
-import argparse
 import importlib.util
 import os
 import re
@@ -17,7 +16,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
-from tool_kit import (CARD_EMAIL, CARD_ONLY, LEFT_OUT, NO_CONTACT, Problem,  # noqa: E402
+from tool_kit import (CARD_EMAIL, CARD_ONLY, LEFT_OUT, NO_CONTACT, Parser, Problem,  # noqa: E402
                       address_columns, count, find_column, groups_for, keys_for, need_column, read_table,
                       run, stop_if, write_table)
 
@@ -50,7 +49,8 @@ def read_book(path):
     codes, code_rows, home_rows, problems = {}, {}, {}, []
     for key, row in zip(keys_for(table), table.rows):
         code = row[column]
-        wrong = make_qr.check_code(code)
+        wrong = "is kept for trying things out, never for a home" if code.upper() == "TEST" else \
+            make_qr.check_code(code)
         if wrong:
             problems.append("row %d: the code %r %s" % (row.number, code, wrong))
             continue
@@ -75,7 +75,8 @@ def check_label(text, name):
 
 
 def main():
-    parser = argparse.ArgumentParser(
+    parser = Parser(
+        "python3 make-cards.py https://example.com/ assignment.csv --drop drop1",
         description="Makes one secret code, QR code, card link and email link for each home.")
     parser.add_argument("link", help="the page's address, for example https://example.com/")
     parser.add_argument("homes", help="the CSV file of homes, best the assignment file from the split tool")
@@ -94,10 +95,7 @@ def main():
     # Check everything before making anything.
     check_label(options.drop, "drop")
     check_label(options.version, "version")
-    try:
-        prefix = make_qr.check_base_link(options.link)
-    except make_qr.Problem as problem:
-        raise Problem(str(problem))
+    prefix = make_qr.check_base_link(options.link)
     for name, _ in parse_qsl(urlsplit(options.link).query, keep_blank_values=True):
         if name in ("ch", "d", "v"):
             raise Problem("Leave %s= out of the address. This tool adds it: use --drop for the drop and "

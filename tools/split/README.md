@@ -39,5 +39,7 @@ Not sure how many homes you need? Use the `power` tool.
   Example Street #3` and `12 N. Example St Apt 3` are the same address.
 - If there are more homes than places, the rest are marked `not in pilot`. They are picked at
   random too. Do not mail them.
+- **One home with two ZIP codes**, or a ZIP on one row and none on the other, counts as two homes. The
+  tool lists such rows. Fix them and split again before you mail.
 - **Homes without an email.** If some homes in card plus email have no email address, the tool
   counts them. For a fair test of the email, split only homes that have one.

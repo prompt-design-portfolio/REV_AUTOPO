@@ -24,6 +24,14 @@ It answers:
   card only 1.5% against card plus email 1.86%            20,006
 ```
 
+The numbers behind the plan, checked with a second method:
+
+| Comparison | Homes in each group |
+| --- | --- |
+| 0.3% against 1.5%: does a card work at all? | 972, so about 970 |
+| 1.5% against 1.86%: does an email add a little? | 20,006, so about 20,000 |
+| 1.5% against 2.0%: does an email add half a point? | 10,795, so about 10,800 |
+
 Each number is for **each** group. So 972 means 972 homes with a card and 972 without.
 
 ## What this means

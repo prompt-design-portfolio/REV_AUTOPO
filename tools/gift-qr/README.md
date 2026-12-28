@@ -45,7 +45,8 @@ safe, private place, and use the same one for every drop.
 get no code and no card. Homes in `card only` get no email link. Two rows for the same home make
 one card.
 
-**About the codes.** They are random and have nothing to do with the address. Letters and digits
+**About the codes.** They are random, never repeat in a code book, and have nothing to do with the
+address. Letters and digits
 that look alike are left out, such as 0 and O.
 
 ## QR codes for a list of codes

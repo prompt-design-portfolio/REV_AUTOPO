@@ -17,9 +17,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
-from tool_kit import (CARD_EMAIL, CARD_ONLY, GROUPS, LEFT_OUT, NO_CONTACT, Problem,  # noqa: E402
-                      address_columns, count, find_column, keys_for, need_column, read_home, read_table,
-                      run, same_words, stop_if, table_text, write_text)
+from tool_kit import (CARD_EMAIL, CARD_ONLY, GROUPS, LEFT_OUT, NO_CONTACT, Parser,  # noqa: E402
+                      Problem, address_columns, count, find_column, keys_for, need_column, read_home,
+                      read_table, run, same_words, stop_if, table_text, write_text)
 
 DEFAULT_SEED = "2026"
 
@@ -116,12 +116,12 @@ def _balance(homes, groups, spelling, names):
 
 
 def _same_street_two_zips(table):
-    """Rows with one street and city but two ZIP codes. One of the two is often a typing mistake."""
+    """Rows with one street and city but two ZIP codes, or one ZIP and none. Often it is one home."""
     columns = address_columns(table.columns)
     found = collections.defaultdict(dict)
     for row in table.rows:
         home = read_home(row, columns)
-        if home.city and home.zip:
+        if home.city:
             found[home.street, home.city, home.state].setdefault(home.zip, row.number)
     return [sorted(rows.values()) for rows in found.values() if len(rows) > 1]
 
@@ -137,7 +137,8 @@ def _size(text):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Puts homes at random into the groups of the pilot.")
+    parser = Parser("python3 split.py scored.csv --card-only 1000 --card-email 1000 --no-contact 1000",
+                    description="Puts homes at random into the groups of the pilot.")
     parser.add_argument("homes", help="the CSV file of homes, with a county and a score tier")
     parser.add_argument("--card-only", type=_size, required=True, metavar="HOMES",
                         help="how many homes get a card")
@@ -217,8 +218,8 @@ def main():
                   % (without, sizes[CARD_EMAIL], CARD_EMAIL))
     pairs = _same_street_two_zips(table)
     if pairs:
-        print("\nCheck: these rows have the same street and city but different ZIP codes, so they\n"
-              "count as different homes. If one ZIP is a typing mistake, fix it and split again:")
+        print("\nCheck: these rows have the same street and city but not the same ZIP code, so they\n"
+              "count as different homes. If a ZIP is missing or mistyped, fix it and split again:")
         for numbers in pairs[:20]:
             print("  rows %s" % " and ".join(map(str, numbers)))
         if len(pairs) > 20:

@@ -20,6 +20,10 @@ class Formula(unittest.TestCase):
             with self.subTest(two):
                 self.assertAlmostEqual(homes_needed(one / 100, two / 100), expected, delta=expected * 0.005)
 
+    def test_the_three_figures_to_the_home(self):
+        self.assertEqual([homes_needed(a, b) for a, b in ((.003, .015), (.015, .0186), (.015, .02))],
+                         [972, 20006, 10795])
+
     def test_order_does_not_matter(self):
         self.assertEqual(homes_needed(0.015, 0.003), homes_needed(0.003, 0.015))
 
