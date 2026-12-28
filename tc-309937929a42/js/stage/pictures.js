@@ -14,7 +14,7 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   frame.innerHTML = '<div class="still-room still-day"></div><canvas></canvas><div class="still-dark"></div>';
   canvas.replaceWith(frame);
   const view = frame.querySelector('canvas'), ctx = view.getContext('2d'), day = frame.querySelector('.still-day'), dark = frame.querySelector('.still-dark');
-  let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [];
+  let set = { w: 780, h: 1000, open: 0, features: {}, paths: {}, labels: {} }, inset = { top: 0, right: 0, bottom: 0, left: 0 }, now = null, before = null, blend = 1, mode = 'none', run = 0, labels = [], colour = 'white';
   const cache = new Map();
   const get = name => { if (!cache.has(name)) cache.set(name, new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = here(name + '.webp'); })); return cache.get(name); };
   try { set = { ...set, ...(await (await fetch(here('set.json'))).json()) }; } catch { /* the words and the game still work without pictures */ }
@@ -69,11 +69,14 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     skipOpen() { skipping?.(); },
     async hold(name, x = 0) {
       const id = ++run, h = hand = { name, x, frames: null }; clearLabels();
+      if (name === 'color') { const p = await get('color-' + colour); if (run === id) await fade(p || await get('window'), 300); return; }
       const frames = await many(name, set.features[name] || 0); if (run !== id) return;
       if (!frames.length || !frames.every(Boolean)) { await fade(await get('window'), 250); return; }      // the slider still works without its pictures
       await fade(at({ frames }, h.x), 250); if (run !== id) return;
       h.frames = frames; place(); show(at(h, h.x));
     },
+    // the outside in another color: one picture for each, img/still/color-….webp
+    async paint(shade, name = 'white') { colour = name; if (hand?.name !== 'color') return; const id = ++run, p = await get('color-' + name); if (run !== id || !p) return; emit('cue', { name: 'grid' }); await fade(p, reducedMotion ? 200 : 450); },
     drive(x) { if (!hand) return; const from = hand.x; hand.x = clamp(x); if (!hand.frames) return; heard(hand.name, from, hand.x); place(); show(at(hand, hand.x)); },
     path() { if (!hand || !hand.frames || !set.paths[hand.name]) return null; const b = box(); return set.paths[hand.name].map(([u, v]) => ({ x: b.x + u * b.w, y: b.y + v * b.h })); },
     async rest() { const id = ++run; hand = null; clearLabels(); const w = await get('window'); if (run === id) await fade(w, 250); },

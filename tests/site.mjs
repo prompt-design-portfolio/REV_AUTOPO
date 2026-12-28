@@ -56,7 +56,7 @@ export async function visit({ phone = 'usual', settings = {}, copy = {}, words =
   for (const [file, change] of [['config', settings], ['copy', copy]]) await page.route(`**/js/${file}.js`, r => r.fulfill({ contentType: 'text/javascript', body: `
     import base from './${file}.js?real';
     const mark = ${JSON.stringify(words === 'marked' && file === 'copy' ? 'TO BE CONFIRMED: ' : '')}, asItIs = ${words === 'marked' && file === 'config'};
-    const go = (v, k) => typeof v === 'string' ? (asItIs || !v || k === 'move' || k === 'promise' || k === 'about' ? v : mark + v.replace(/^to be confirmed:\\s*/i, '')) : Array.isArray(v) ? v.map(x => go(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k)])) : v;
+    const go = (v, k) => typeof v === 'string' ? (asItIs || !v || ['move', 'promise', 'about', 'id', 'shade'].includes(k) ? v : mark + v.replace(/^to be confirmed:\\s*/i, '')) : Array.isArray(v) ? v.map(x => go(x)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x, k)])) : v;
     export default { ...go(base), ...${JSON.stringify(change)} };` }));
   await page.route('https://leads.example/**', r => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };
@@ -72,7 +72,8 @@ export async function visit({ phone = 'usual', settings = {}, copy = {}, words =
 export const shows = (page, where) => page.locator(where).first().isVisible();
 export async function openBox(page) { await page.click('#open'); await page.waitForSelector('#ask:visible, #control input', { timeout: 20000 }); await page.waitForTimeout(750); }   // the tag takes no taps while it falls
 export async function answer(page, id) { await page.click(`#ask [data-answer="${id}"]`); await page.waitForSelector('#control input', { timeout: 10000 }); await page.waitForTimeout(600); }   // for half a second a second tap on the same spot counts as a double tap
-export const slide = page => page.$eval('#amount', bar => { bar.value = 100; bar.dispatchEvent(new Event('input', { bubbles: true })); });
+// all the way: the slider to its end, or for the color a tap on one
+export const slide = async page => { if (await page.$('#amount')) await page.$eval('#amount', bar => { bar.value = 100; bar.dispatchEvent(new Event('input', { bubbles: true })); }); else await page.$eval('.dabs input[value=bronze]', dab => dab.click()); };
 export const say = page => page.$eval('#say', el => el.textContent.trim().replace(/\s+/g, ' '));
 export const inHand = page => page.$eval('.tile[aria-pressed=true]', el => el.dataset.f);
 export const keys = page => page.locator('#rail .slot.has').count();

@@ -76,11 +76,17 @@ to be confirmed counts as empty**, so a draft consent sentence can never turn th
 ## The question and the three promises
 
 Once the box is open, a gift tag asks `What would you fix first about your windows?` The answer
-decides three things: which three parts of the window are suggested, in which order, and what is
-said when each key is earned.
+decides four things: what is wrong with the window until the first move puts it right, which three
+moves are suggested, in which order, and what is said before and after each move.
 
-- **Every key is a promise**: Comfort, Beauty or Peace of mind, one each. The line belongs to the
-  answer and not to the part, so it fits whichever part someone chooses to move.
+- **Their trouble shows on the window.** Cold air blows in, dirt lies on the glass, the paint peels, the
+  glass is fogged, or noise comes in from the street. The first suggested move puts it right in front of their
+  eyes. The words beside it are `see`. Phones without live 3D get the words of the moves and no effects.
+- **Every move talks about their answer.** Each answer has three `keys` in `js/copy.js`: `move`, the
+  part; `promise`; `ask`, said before it is moved; and `line`, said when its key is earned. The other
+  four moves have one line each under `also`, for people who choose their own way.
+- **Every key is a promise**: Comfort, Beauty or Peace of mind, one each. A move out of turn brings the
+  promise that suits that part, unless they have it already. Then the key comes with its line alone.
 - **Everyone gets the same offer**, whatever they answer. `Just looking` is an answer too, and
   `Get my free estimate` still skips it all.
 - **The answer stays on the phone only until the tab is closed.** Someone who comes back later is
@@ -89,7 +95,8 @@ said when each key is earned.
   The question itself shows once its heading and at least two of the answers are approved, not
   counting `Just looking`.
 - **Words to check with care:** `50 years` is true of the 7900 double-hung on this page, so every
-  line says `this window`. The answer about noise makes no claim about noise.
+  line says `this window`. The answer about noise makes no claim about noise, and on the window a
+  little of the noise stays after the sash is closed.
 
 After changing a line, run `node --test tests/` from the main folder if you can. It checks that
 no line is too long, makes a promise we must not make, or pushes the panel out of place.
@@ -179,9 +186,22 @@ in `config.js`.
 The opened box counts as the first step, and shows beside the three keyholes. Tapping a button
 earns no key. It brings that part of the window up close, and the customer moves it all the way, with the round handle on the window or with the slider under
 the buttons: slide the sash up, pull it in to tilt, slide across both locks, pull the glass
-apart, close the sash onto its seal, or swipe across to add the grid. Any three of the six
-unlock the gift. The third promise stays up for about three and a half seconds before the lights
+apart, close the sash onto its seal, swipe across to add the grid, or pick a color for the outside. Any
+three of the seven unlock the gift. The third promise stays up for about three and a half seconds before the lights
 go down, and a tap goes on at once. `Get my free estimate` still goes straight to the form.
+
+## The color of the outside
+
+`Color` goes out into the yard and shows the window in the wall of a house. One tap on a color paints the
+outside. The inside stays white. `House` changes the wall: gray siding, brick, white or tan.
+
+- **The colors are under `color` in `js/copy.js`**: a name, and the shade on the screen. The shades are
+  matched by eye, so the line under them says that they are approximate. Compare them with real samples.
+- **A new color or another shade** needs a new picture for phones without 3D. Run
+  `node tools/color-pictures.mjs` from the main folder and look at what it makes in `img/still/`.
+- **The last color they picked goes along with the request**, by its name, and the caller reads it in the brief.
+  It is what they liked on the screen, not an order. It is forgotten when the tab is closed.
+- **While no color name is approved**, a page that is live has no `Color` button, and six moves.
 
 ## Hear from Rick, the installation film and the warranty
 

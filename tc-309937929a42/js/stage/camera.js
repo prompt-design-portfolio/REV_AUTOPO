@@ -59,8 +59,8 @@ export class CameraRig {
   }
   release(now = false) { this.orbitGoal = { yaw: 0, pitch: 0, zoom: 1 }; if (now) this.orbit = { yaw: 0, pitch: 0, zoom: 1 }; }
   drag(dx, dy) {
-    const w = this.size[0];
-    this.orbitGoal.yaw = clamp(this.orbitGoal.yaw - dx / w * 110, -58, 58);
+    const w = this.size[0], [left, right] = this.shot && this.shot.turn || [-58, 58];      // how far around it a hand may go
+    this.orbitGoal.yaw = clamp(this.orbitGoal.yaw - dx / w * 110, left, right);
     this.orbitGoal.pitch = clamp(this.orbitGoal.pitch + dy / w * 70, -16, 30);
     this.idle = 0;
   }

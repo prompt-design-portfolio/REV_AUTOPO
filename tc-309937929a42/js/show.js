@@ -15,6 +15,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
   const on = (name, fn) => { (heard[name] = heard[name] || []).push(fn); };
   const say = (name, detail = {}) => (heard[name] || []).forEach(fn => fn(detail));
 
+  const wish = {};      // the trouble shown on the window, the color of its outside and the house around it: told again to a picture that comes later
   let held = null;      // the part in the customer's hand and how far it is, for whichever picture is showing
   let live = null, using = null, insets = { top: 0, right: 0, bottom: 0, left: 0 };
   let boxIn = false, windowIn = false, busy = 0, screen = 'gift', endWait = null, paused = false, dark = false;
@@ -45,6 +46,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
   function goLive() {
     using = live; live.setInsets(insets);
     root.classList.add('live'); root.classList.toggle('pictures', live.kind === 'pictures');
+    if (wish.trouble) call('trouble', ...wish.trouble); if (wish.build) call('build', wish.build); if (wish.paint) call('paint', ...wish.paint);
     if (held) call('hold', held.f, held.x);
     if (paused) call('pause');
   }
@@ -78,7 +80,7 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     listen(made); made.setInsets(insets);
     await Promise.all([made.loadBox(), made.loadWindow()]); await lull();
     live = made; boxIn = windowIn = true;
-    for (const id of ['outer', 'lowe', 'space', 'inner', 'seal']) say('label', { id, show: false });      // the words belonged to the old window
+    for (const id of ['outer', 'lowe', 'space', 'inner', 'seal', 'trouble']) say('label', { id, show: false });      // the words belonged to the old window
     if (screen === 'gift') made.showGift(); else made.showWindow({ instant: true });
     if (dark) made.dim();
     goLive(); gotBox(); gotWindow();
@@ -143,6 +145,10 @@ export function createShow({ canvas, scene, root, reduced, debug, plain }) {
     setInsets(i) { insets = i; call('setInsets', i); },
     // one part at a time: hold it at x, move it, let it go. path() is the handle's way over the screen, if there is one yet
     hold(f, x = 0) { held = { f, x }; call('hold', f, x); }, drive(x) { if (held) { held.x = x; call('drive', x); } }, rest() { if (held) { held = null; call('rest'); } },
+    // what is wrong with the window they have now: id is their answer, mended is true once it is put right, see is the words beside it
+    trouble(id, mended, see) { wish.trouble = [id, mended, see]; call('trouble', id, mended, see); },
+    // settles when the paint is on, or after a while if nobody can see it
+    paint(shade, id) { wish.paint = [shade, id]; return within(call('paint', shade, id), 2500); }, build(id) { wish.build = id; call('build', id); },
     grab(yes) { grabbed = yes; },
     path() { return call('path') || null; }, partAt(x, y) { return call('partAt', x, y) || null; },
     dim() { dark = true; held = null; call('dim'); }, burst() { call('burst'); }, daylight() { dark = false; call('daylight'); swap(); },

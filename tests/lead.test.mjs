@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { brief, lead } from '../tc-309937929a42/js/lead.js';
 import { createReceiver } from '../docs/sample-receiver/receiver.mjs';
 
-const seen = { concern: 'drafts', concernLabel: 'Drafts and cold rooms', tried: ['seal', 'lock', 'grid'], promises: ['comfort', 'peace', 'beauty'], visit: 'v-1', seconds: 96, rick: true, rickEnd: true, whole: false, film: false, warranty: true };
+const seen = { concern: 'drafts', concernLabel: 'Drafts and cold rooms', tried: ['seal', 'lock', 'color'], color: 'Bronze', promises: ['comfort', 'peace', 'beauty'], visit: 'v-1', seconds: 96, rick: true, rickEnd: true, whole: false, film: false, warranty: true };
 const input = { typed: { name: 'Sample Person', phone: '4105550123', bestTime: 'Morning', suspect: [] }, seen, link: { code: 'TEST', channel: 'mail', drop: 'spring1', variant: 'a', test: false }, shown: { version: '2.3', consent: 'Consent words.', offer: 'Half price per window. Offer ends January 31, 2090.', terms: 'Terms.', opener: 'You said drafts come first. Which room is the coldest?' }, now: new Date('2030-01-15T14:03:22.418Z') };
 
 test('everything the plan asks for is sent, under the same names as in docs/lead-receiver.md', () => {
@@ -16,7 +16,7 @@ test('everything the plan asks for is sent, under the same names as in docs/lead
 });
 test('the brief is three or four plain lines, and ends with the opener', () => {
   assert.deepEqual(lead(input).brief, [
-    "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Grid. Looked at Rick's story and the warranty.",
+    "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Color. Liked the outside in Bronze. Looked at Rick's story and the warranty.",
     'Call: morning. From: Postcard, mailing spring1, card TEST.',
     'Offer: Half price per window. Offer ends January 31, 2090. Terms.',
     'Open with: "You said drafts come first. Which room is the coldest?"'

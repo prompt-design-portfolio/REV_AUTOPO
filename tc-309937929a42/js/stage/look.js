@@ -1,6 +1,6 @@
 // How things look: the two rooms (navy gift stage, daylight window stage), the light, and every material.
 import {
-  Color, Vector2, Vector3, Vector4, Matrix4, Scene, Group, Mesh, PlaneGeometry, BoxGeometry, BufferGeometry, Float32BufferAttribute,
+  Color, Vector2, Vector3, Vector4, Matrix4, Scene, Group, Mesh, PlaneGeometry, BoxGeometry, BufferGeometry, BufferAttribute, Float32BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, ShaderMaterial, ShadowMaterial, PMREMGenerator,
   DirectionalLight, AdditiveBlending, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, DoubleSide, BackSide, FrontSide
 } from '../../vendor/three.js';
@@ -250,24 +250,57 @@ function gridBars(ao) {
   return m;
 }
 
+// The outside of the window can be painted: a band of light carries the new color across it. The inside stays white.
+// Worn paint, for somebody whose windows are old, is drawn by the same few lines and goes as the new color or the fresh frame comes.
+export function markRest(mesh, split) {      // where each point is while nothing has moved, and how far in the outside goes
+  mesh.updateWorldMatrix(true, false); const p = mesh.geometry.attributes.position, v = new Vector3(), at = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(mesh.matrixWorld); at.set([v.x, v.y, v.z, split], i * 4); }
+  mesh.geometry.setAttribute('rest', new BufferAttribute(at, 4));
+}
+export const coat = () => ({ uPaint: { value: c('#f2f1ed') }, uPaintWas: { value: c('#f2f1ed') }, uSweep: { value: 9 }, uSweepGlow: { value: 0 }, uAge: { value: 0 }, uFresh: { value: 0 } });
+function paintable(m, u) {
+  const own = { value: m.color.clone() }, before = m.onBeforeCompile; m.customProgramCacheKey = () => 'painted ' + before.toString();
+  m.onBeforeCompile = (sh, r) => {
+    before.call(m, sh, r); Object.assign(sh.uniforms, u, { uOwn: own });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rest; varying vec4 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec4 vRest; uniform vec3 uPaint; uniform vec3 uPaintWas; uniform vec3 uOwn; uniform float uSweep; uniform float uSweepGlow; uniform float uAge; uniform float uFresh; float sweepD = 9.0; float outsideK = 0.0;
+      float hashP(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      float cloudP(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hashP(i), hashP(i + vec2(1.0, 0.0)), f.x), mix(hashP(i + vec2(0.0, 1.0)), hashP(i + 1.0), f.x), f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        outsideK = 1.0 - smoothstep(-.0006, .0006, vRest.z - vRest.w); sweepD = vRest.y * .6 - vRest.x * .8 - uSweep;
+        vec3 lightK = diffuseColor.rgb / uOwn; float coated = 1.0 - smoothstep(-.006, .006, sweepD);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPaintWas, uPaint, coated) * lightK, outsideK);
+        if (uAge > .002) {
+          float worn = uAge * smoothstep(-.03, .03, vRest.y / 1.224 + (cloudP(vRest.xy * 22.0) - .5) * .10 - uFresh * 1.2 + .1) * (1.0 - coated * outsideK * step(uSweep, 8.0));
+          vec2 g = vec2(vRest.x + vRest.z * 1.7, vRest.y); float n = cloudP(g * vec2(64.0, 24.0)) * .46 + cloudP(g * vec2(150.0, 70.0) + 3.0) * .34 + cloudP(g * vec2(330.0, 210.0)) * .20 + .10 * (1.0 - smoothstep(0.0, .35, vRest.y)) + .05 * cloudP(g * 5.0), chip = smoothstep(.70, .715, n), lip = smoothstep(.675, .70, n) - chip, crack = smoothstep(.030, .0, abs(cloudP(g * vec2(95.0, 9.0)) - .5)) * step(.5, cloudP(g * 13.0));
+          vec3 wood = mix(vec3(.36, .31, .25), vec3(.47, .42, .35), cloudP(g * vec2(300.0, 60.0)));
+          vec3 old = mix(uOwn * vec3(.80, .76, .64) * (.80 + .22 * cloudP(g * 9.0)) * (1.0 - .22 * crack), wood, chip) * (1.0 - .30 * lip);
+          diffuseColor.rgb = mix(diffuseColor.rgb, old * lightK, worn);
+        }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.95, 1.0, .86) * uSweepGlow * outsideK * (exp(-sweepD * sweepD / .0016) * .9 + exp(-sweepD * sweepD / .016) * .16);');
+  };
+  return m;
+}
+
 // the soft seal: darker and barely lit while it is being shown, so that its round shape can be seen
 function bulb() {
   const rest = c('#d9d8d2'), shown = c('#a9b79a'), m = new MeshStandardMaterial({ color: rest.clone(), roughness: .8, emissive: c('#8dc640'), emissiveIntensity: 0 });
   m.userData.show = k => { m.color.lerpColors(rest, shown, k); m.emissiveIntensity = k * .15; };
   return m;
 }
-export function windowMaterials({ ao }) {
+export function windowMaterials({ ao, paint = coat() }) {
   const a = ao ? { aoMap: ao, aoMapIntensity: 1 } : {};
   return {
-    vinyl: near(new MeshStandardMaterial({ color: c('#f2f1ed'), roughness: .36, envMapIntensity: 1, ...a }), .84, 1.02, 0, .62),
-    vinyl_bead: near(new MeshStandardMaterial({ color: c('#eeede8'), roughness: .32, ...a }), .84, 1.02, 0, .62),
+    vinyl: paintable(near(new MeshStandardMaterial({ color: c('#f2f1ed'), roughness: .36, envMapIntensity: 1, ...a }), .84, 1.02, 0, .62), paint),
+    vinyl_bead: paintable(near(new MeshStandardMaterial({ color: c('#eeede8'), roughness: .32, ...a }), .84, 1.02, 0, .62), paint),
     gasket: new MeshStandardMaterial({ color: c('#5a6064'), roughness: .7, ...a }),
     pile: new MeshStandardMaterial({ color: c('#dcdcd8'), roughness: .95, ...a }),
     metal_track: new MeshStandardMaterial({ color: c('#a5a8a8'), roughness: .5, metalness: .25, ...a }),
     metal_spacer: new MeshStandardMaterial({ color: c('#c9cdce'), roughness: .45, metalness: .35 }),
     hardware: new MeshStandardMaterial({ color: c('#d6d9da'), roughness: .24, ...a }),
     seal: bulb(),
-    grid: gridBars({}),
+    grid: paintable(gridBars({}), paint),
     glass: glass(),
     lowe: coating()
   };
