@@ -43,21 +43,21 @@
 #app.back #home{visibility:hidden}      /* they cannot be used behind the form */
 html:not(.live) #home,.pictures:not(.homes) #home{display:none}      /* the houses belong to the live window and to its pictures */
 /* ---- see it on a home: at the lower edge of the picture, white and second to the green button ---- */
-#home{position:absolute;inset:0;z-index:12;pointer-events:none}
-#home button{position:absolute;display:flex;align-items:center;gap:9px;min-height:46px;min-width:46px;padding:5px 18px 5px 11px;border-radius:24px;font:700 15px/1.15 var(--head);white-space:nowrap;pointer-events:auto;transition:background .3s,color .3s,box-shadow .3s}
+#home{position:absolute;z-index:12;display:flex;justify-content:center;pointer-events:none}
+.h-bar{flex:none;width:max-content;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);border-radius:27px;transition:background .3s,box-shadow .3s}
+#home.out .h-bar{gap:3px;padding:4px;background:rgba(0,33,73,.86);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 6px 18px rgba(0,20,50,.3)}      /* on the house: two equal halves of one bar */
+#home button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;min-width:46px;padding:0 20px 0 14px;border-radius:23px;font:700 15px/1 var(--head);white-space:nowrap;pointer-events:auto;transition:background .3s,color .3s,box-shadow .3s}
 #home button[hidden]{display:none}
-#home .h-main{color:#fff;background:rgba(0,33,73,.80);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 5px 14px rgba(0,20,50,.24)}
-#home:is(.lit,.out) .h-main{color:var(--navy);background:#fff;box-shadow:0 0 0 1px rgba(0,45,97,.10),0 6px 18px rgba(0,20,50,.34)}
-#home .h-back{color:#fff;font-weight:600;background:rgba(0,33,73,.80);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#home .h-main{color:#fff;background:rgba(0,33,73,.86);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 5px 14px rgba(0,20,50,.24)}
+#home.lit .h-main{color:var(--navy);background:#fff;box-shadow:0 0 0 1px rgba(0,45,97,.10),0 6px 18px rgba(0,20,50,.34)}
+#home.out .h-main{color:var(--navy);background:#fff;box-shadow:none}
+#home .h-back{color:#fff;font-weight:600;background:none}#home.out button{font-size:14px;gap:7px;padding:0 14px 0 11px}
 #home button:active{transform:translateY(1px)}#home button:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 3px var(--navy)}
-#home svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#home .h-back svg{width:22px;height:22px}
+#home svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#home .h-back svg{width:20px;height:20px}#home.out .h-main svg{width:22px;height:22px}
 #home.lit .h-main{animation:h-in .42s var(--ease)}#home.lit .h-main::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 3px #fff,0 0 22px 8px rgba(255,255,255,.75);opacity:0;animation:h-ring 1.3s .12s ease-out}
 @keyframes h-in{0%{transform:scale(.94)}55%{transform:scale(1.045)}100%{transform:none}}@keyframes h-ring{0%{opacity:0;transform:none}18%{opacity:.95}100%{opacity:0;transform:scale(1.13,1.42)}}
-#home.near button{font-size:13.5px;gap:6px;padding:5px 12px 5px 9px}#home.near svg,#home.near .h-back svg{width:20px;height:20px}      /* both buttons in one row on a phone */
-#home.two button{white-space:normal;text-align:left;text-wrap:balance;max-width:150px}
-#home.low button{white-space:normal;text-align:left;text-wrap:balance;font-size:13px;gap:6px;padding:4px 12px 4px 9px}#home.low .h-main{width:126px}
-#home.low button{-webkit-text-size-adjust:100%;text-size-adjust:100%}#home.tiny .h-main{width:auto;padding:4px 11px;justify-content:center}
-#home.low .h-back{padding:4px 12px;justify-content:center}#home.low .h-back span,#home.tiny .h-main span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#home.plain button{-webkit-text-size-adjust:100%;text-size-adjust:100%}#home.snug.snug button{font-size:13px;gap:5px;padding:0 9px 0 7px}#home.snug.out svg{width:18px;height:18px}#home.close .h-bar{grid-auto-columns:auto}#home.close.out .h-main{padding:0 13px}#home.close.out:not(.arrow) .h-main svg{display:none}
+#home.side .h-bar{grid-auto-flow:row;grid-template-columns:1fr}#home.side.out button{justify-content:flex-start;padding:0 14px 0 13px;gap:8px}#home.arrow.arrow .h-back{padding:0}#home.arrow .h-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#home.arrow.arrow .h-main{font-size:14px;gap:7px;padding:0 16px 0 12px}
 @media (prefers-reduced-motion:reduce){#home.lit .h-main,#home.lit .h-main::after{animation:none}}
 
 /* ---- Rick, beside the window ---- */
@@ -154,8 +154,10 @@ html:not(.live) #home,.pictures:not(.homes) #home{display:none}      /* the hous
 
 /* ---- the gift as a price: a paper tag on the window during the game, and the cut on the card ---- */
 #price{position:absolute;z-index:13;right:calc(var(--sr) + 16px);top:calc(var(--st) + var(--banner) + 86px);pointer-events:none;transform-origin:50% -90px;transition:opacity .3s}
-#price{transition:opacity .3s,scale .45s var(--ease),translate .45s var(--ease)}@media (min-width:640px),(max-height:699px){.outside #price{scale:.72;translate:14px 8px}}      /* seen from the yard, the window is the thing to look at */
+#price{transition:opacity .3s,scale .45s var(--ease),translate .45s var(--ease)}@media (min-width:640px),(max-height:699px){.outside #price{--k:.72;--dx:14px;--dy:8px;scale:var(--k);translate:var(--dx) var(--dy)}}      /* seen from the yard, the window is the thing to look at */
 @media (max-width:639px) and (min-height:700px){#price.less{right:calc(var(--sr) + 14px);top:calc(var(--st) + var(--banner) + 74px)}.less .p-tag{padding:24px 10px 9px;border-radius:10px}.less .p-tag .eyelet{top:7px;scale:.8}.less .p-tag span{font-size:12px}.less .p-tag b{display:inline;font-size:18px}.less .p-tag .p-each{display:inline}}      /* on a phone, once it has been read */
+/* on the house the price tag is drawn up on its cord, so that the house stands in the middle. It comes down again at the window */
+.at-home.at-home #price{translate:0 calc(-100% - 160px);opacity:0;visibility:hidden;transition:translate .45s var(--ease),opacity .3s .1s,visibility 0s .45s}
 #price .cord{bottom:calc(100% - 24px);width:34px;margin-left:-17px;height:100vh}
 .p-tag{position:relative;overflow:hidden;white-space:nowrap;padding:33px 14px 12px;border-radius:12px;color:var(--navy);text-align:center;background:linear-gradient(180deg,var(--green) 6px,transparent 6px,transparent calc(100% - 6px),var(--green) calc(100% - 6px)),linear-gradient(168deg,#fff 30%,#f4f7f0);box-shadow:0 2px 0 #b9c7ab,0 10px 22px rgba(0,16,42,.36)}
 .p-tag .eyelet{top:10px;width:20px;height:20px;margin-left:-10px;background:radial-gradient(circle,#00193a 0 4.5px,#4c7618 5px 5.6px,#cdeb98 6px 7px,#8dc640 7.3px 8.6px,#5a8a20 9.2px)}
@@ -237,6 +239,7 @@ html:not(.live) #home,.pictures:not(.homes) #home{display:none}      /* the hous
 #say:focus{outline:none;box-shadow:none}   /* a place to read from, not a control */
 .say strong{display:block;font:700 16px/1.3 var(--head);color:#fff}
 .say .big{display:block;font:700 19px/1.3 var(--head);color:#fff}
+#dock:has(>.control.paints) .say{min-height:46px}
 .say.in>p{animation:sayin .3s var(--ease)}
 @keyframes sayin{from{opacity:0;transform:translateY(6px)}}
 

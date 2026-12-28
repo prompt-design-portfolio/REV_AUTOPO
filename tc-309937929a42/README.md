@@ -226,14 +226,15 @@ go down, and a tap goes on at once. `Get my free estimate` still goes straight t
 `Color` turns the window around and shows it from outside. One tap on a color paints it, and earns the key. It starts in white, with
 `White` picked, and a tap on `White` counts as a choice too. The inside stays white.
 
-- **`See it on a home`** stands at the lower edge of the picture and lights up after the first pick. A tap brings the house: the wall forms
+- **`See it on a home`** stands in the middle under the window, just above the keys, and lights up after the first pick. A tap brings the house: the wall forms
   around the window, the camera goes back until the whole house stands there, and the color runs across all its windows. Nothing comes by itself, and
   whoever goes on without it loses nothing. The words are `home` and `house` under `color` in `js/copy.js`. Without `home` there is no button.
 - **On the house** a color or a grid of `Make it yours` shows at once, `Change the house` goes to the next home, and `Back to the window`
-  leads back. On the smallest phones that one is only an arrow. After the third key, looking at the house gives a few seconds more before the price.
+  leads back. The two are the halves of one bar, on one line, in the same place. On very short screens the picture is on the left and the
+  buttons are on the right, one above the other (`lay` in `js/onhome.js`). The price tag is drawn up while the house is there. After the third key, looking at the house gives a few seconds more before the price.
 - **The four homes are drawn by code**, without a photo or a model of a real place: `js/stage/homes.js` has their shapes and colors in
   meters, `js/stage/home.js` how they are drawn. They are made when somebody goes outside for the first time, a little in every frame.
-- **Phones without 3D** see the same homes on pictures in `img/home/`, about 40 KB for each home. After a change to a home, run
+- **Phones without 3D** see the same homes on pictures in `img/home/`, about 70 KB for each home. After a change to a home, run
   `node tools/pictures.mjs homes` from the main folder and look at what it makes.
 
 - **The colors are under `color` in `js/copy.js`**: a name, and the shade on the screen. The shades are

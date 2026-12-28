@@ -2,43 +2,46 @@
 // house. There it changes the house, and a quieter one leads back to the window. The words are in js/copy.js, under color.
 import { homeWords, houseWords, houses } from './message.js';
 
-const GAP = 8, HOUSE = '<i><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#i-house"/></svg></i>', BACK = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5.500 4.500 12 11 18.500"/></svg></i>';
+const GAP = 8, EDGE = 8, LOW = 114, NARROW = 90, SMALLER = ['plain', 'snug', 'close', 'arrow'], HOUSE = '<i><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#i-house"/></svg></i>', BACK = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5.500 4.500 12 11 18.500"/></svg></i>';
 
 export function createHome({ after, back, onSee, onBack, onChange }) {
   if (!homeWords || !houses.length) return null;      // not approved: no button, and the colors work without it
-  const box = document.createElement('div'), make = (name, art) => { const b = document.createElement('button'); b.type = 'button'; b.className = name; b.innerHTML = art + '<span></span>'; return b; }, main = make('h-main', HOUSE), quiet = make('h-back', BACK);
-  box.id = 'home'; box.hidden = true; quiet.lastChild.textContent = back; box.append(quiet, main); after.after(box);
+  const box = document.createElement('div'), bar = document.createElement('div'), make = (name, art) => { const b = document.createElement('button'); b.type = 'button'; b.className = name; b.innerHTML = art + '<span></span>'; return b; }, main = make('h-main', HOUSE), quiet = make('h-back', BACK);
+  box.id = 'home'; box.hidden = true; quiet.lastChild.textContent = back; bar.className = 'h-bar'; bar.append(quiet, main); box.append(bar); after.after(box);
+  const one = () => main.offsetHeight + (out ? 8 : 0);      // the height of one row
+  let shared = null;      // whether picture and buttons stand side by side. A pick changes the panel by a line: that alone does not move the button
   let out = false, shown = false, broken = false;
   function write() { main.lastChild.textContent = out ? houseWords : homeWords; main.hidden = out && !houseWords; quiet.hidden = !out; box.classList.toggle('out', out); }
   main.addEventListener('click', () => (out ? onChange() : onSee())); quiet.addEventListener('click', () => { onBack(); main.focus({ preventScroll: true }); });
   write();
   return {
     // how high the free space has to be, so that there is room for the button and for the window beside or above it
-    room(tag) { return shown ? main.offsetHeight + Math.max(56, (tag || 0) + 10) : 0; },
+    room(tag) { return shown ? one() + GAP * 2 + Math.max(84, (tag || 0) + 4) : 0; },
     show(yes) { if (!yes) broken = false; shown = yes && !broken; box.hidden = !shown; if (!yes) box.classList.remove('lit'); },
     // the house did not come: no button until the colors are taken up again. Says whether the finger or the keyboard was on it
     gone() { const on = box.contains(document.activeElement); broken = true; box.hidden = true; return on; },
     // they have picked something: now is the time to look at it on a home. One soft ring of light, once
     light() { if (!out) box.classList.add('lit'); },
     set out(yes) { if (out !== yes) { out = yes; if (yes) box.classList.remove('lit'); write(); } },
-    // Where it stands, and what is left of the free space for the window or the house. It lies on neither of them, nor on the price tag:
-    // under the picture where there is room for that, and on low screens in two lines beside it
+    // One place for both: in the middle under the window or the house, just above the keys, on one line. It never moves to a corner.
+    // When it is too wide, its letters keep their usual size, then it closes up, and on the smallest phones the way back is only an arrow.
+    // Where that would leave the window next to no height, the screen is shared: the picture on the left, and on the right the price tag
+    // with the button under it, or both buttons one above the other. Returns what is left of the free space for the window or the house
     lay(space) {
-      if (!shown || !box.offsetParent) return space; const w = innerWidth - space.left - space.right, h = innerHeight - space.top - space.bottom, tag = space.tag, floor = innerHeight - space.bottom;
-      let low = h < (out ? 175 : 290); const wide = () => quiet.offsetWidth + (main.hidden ? 0 : GAP + main.offsetWidth) > w - GAP * 2;
-      box.classList.remove('near', 'two', 'low', 'tiny'); if (out && !low) for (const smaller of ['near', 'two']) if (wide()) box.classList.add(smaller);      // both in one row, as large as there is room for
-      if (out && !low && wide()) { box.classList.remove('near', 'two'); low = true; } box.classList.toggle('low', low);
-      // hardly any room, on a small phone with large text: the house needs it more than the words on its buttons
-      const under = () => !tag || !tag.width || floor - Math.max(main.offsetHeight, quiet.offsetHeight) - 2 > tag.bottom + 2, both = () => (under() ? Math.max(main.offsetWidth, tag ? tag.width : 0) : main.offsetWidth + GAP + tag.width);
-      if (out && low && w - quiet.offsetWidth - both() - GAP * 4 < 100) box.classList.add('tiny'); const width = main.offsetWidth, tall = Math.max(main.offsetHeight, quiet.offsetHeight), put = (b, x) => { b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(floor - tall - 2) + 'px'; };
-      if (!low) {
-        const both = out ? quiet.offsetWidth + (main.hidden ? 0 : GAP + width) : width, x = space.left + (w - both) / 2; put(quiet, x); put(main, out ? x + quiet.offsetWidth + GAP : x);
-        return { ...space, bottom: space.bottom + tall + GAP };
+      if (!shown || !box.offsetParent) return space; const { tag } = space, left = space.left + EDGE, end = innerWidth - space.right - EDGE, floor = innerHeight - space.bottom; let right = end;
+      const put = (x, y, wide) => Object.assign(box.style, { left: Math.round(x) + 'px', top: Math.round(y) + 'px', width: Math.round(wide) + 'px' });
+      const row = () => { box.classList.remove(...SMALLER, 'side'); for (const smaller of SMALLER) { if (bar.offsetWidth <= right - left) break; box.classList.add(smaller); } }; row();
+      const rest = floor - one() - GAP * 1.5 - space.top; shared = rest < LOW + (shared ? 24 : shared === false ? -12 : 0)
+      if (shared) {
+        box.classList.remove(...SMALLER); box.classList.add('side', 'plain', 'snug'); const wide = bar.offsetWidth, tall = bar.offsetHeight, over = Math.max(space.top, tag && tag.width ? tag.bottom + 4 : 0), free = floor - over - tall;
+        if (free >= 0 && end - left - wide > NARROW) { put(end - wide, over + free / 2, wide); return { ...space, right: space.right + EDGE + wide + GAP / 2 }; }
+        row();
       }
-      const right = under(), side = width + GAP * 2;
-      if (out) { put(quiet, space.left + GAP); put(main, right ? innerWidth - space.right - width - GAP : space.left + GAP * 2 + quiet.offsetWidth); return { ...space, left: space.left + quiet.offsetWidth + GAP * 2 + (right ? 0 : width + GAP), right: space.right + (right && !main.hidden ? side : 0) }; }
-      put(main, right ? innerWidth - space.right - width - GAP : space.left + GAP); const half = h * .36, short = Math.max(0, half + side - w / 2) * 2;      // the window stands in the middle, and only moves aside as far as it has to
-      return { ...space, [right ? 'right' : 'left']: space[right ? 'right' : 'left'] + Math.min(short, w * .45) };
+      const wide = bar.offsetWidth, tall = bar.offsetHeight, top = floor - tall - GAP / 2;
+      if (tag && tag.width && top < tag.bottom + 4 && (left + right + wide) / 2 > tag.left - GAP && tag.left - GAP - left >= wide) right = tag.left - GAP;      // beside the price tag, where it hangs that low
+      put(left, top, right - left); const less = { ...space, bottom: space.bottom + tall + GAP * 1.5 };
+      if (out || !tag || !tag.width) return less;      // the window stands in the middle too, and moves aside only as far as the price tag comes over it
+      const w = innerWidth - space.left - space.right, half = Math.min(w / 2, (innerHeight - less.bottom - space.top) * .25 + GAP), aside = space.left + w / 2 + half - tag.left; return aside > 0 && w / 2 - aside >= half ? { ...less, right: space.right + aside * 2 } : less;
     }
   };
 }

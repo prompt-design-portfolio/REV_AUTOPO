@@ -71,7 +71,9 @@ const hands = createHands({ scene, show, onMove: (f, v) => { people.close(); doc
 const tag = question && createQuestion({ box: $('ask'), question, reduced, onAnswer: answered });
 // where something hangs once it is still, whatever it does at the moment
 const where = e => { const at = e.offsetParent ? e.offsetParent.getBoundingClientRect() : { left: 0, top: 0 }, left = at.left + e.offsetLeft, top = at.top + e.offsetTop; return { left, top, right: left + e.offsetWidth, bottom: top + e.offsetHeight, width: e.offsetWidth }; };
-const labels = createLabels($('labels'), () => { const i = windowSpace(); return { top: i.top, left: i.left, right: innerWidth - i.right, bottom: innerHeight - i.bottom, tag: $('price').hidden ? null : where($('price')) }; });
+// the price tag, also while it still swings to its place, with the smaller size and the other place it has in css/app.css (.outside #price)
+const hangs = () => { const e = $('price'); if (e.hidden) return null; const r = where(e), s = getComputedStyle(e), n = v => parseFloat(s.getPropertyValue(v)) || 0, k = n('--k') || 1, width = r.width * k, left = (r.left + r.right - width) / 2 + n('--dx'), top = r.top - 90 * (1 - k) + n('--dy'); return { left, top, right: left + width, bottom: top + (r.bottom - r.top) * k, width }; };
+const labels = createLabels($('labels'), () => { const i = windowSpace(); return { top: i.top, left: i.left, right: innerWidth - i.right, bottom: innerHeight - i.bottom, tag: hangs() }; });
 const unlock = createUnlock({ dock: dockEl, lock, fx: $('fx'), reward, card: $('card'), shine: $('shine'), show, audio, buzz, reduced });
 const price = settings.price && !settings.ended ? createPrice({ price: settings.price, tag: $('price'), card: $('card'), small: document.querySelectorAll('.tag strong'), reduced, audio, buzz, onSize: () => labels.again() }) : null;
 const form = createForm({
@@ -96,7 +98,7 @@ let home = { lay: space => space, show() {}, light() {}, out: false, room: () =>
 const makeHome = () => homely ||= import('./onhome.js').then(m => { home = m.createHome({ after: scene, back: line((copy.people || {}).back) || 'Keep exploring the window', onChange() { same(); nextHouse(); },
   onSee() { same(); audio.play('whoosh', { gain: .35 }); buzz(12); asked = performance.now(); if (longer) longer(LOOK); show.see(true); }, onBack() { same(); audio.play('tap'); asked = -LOOK; if (longer) longer(); show.see(false); } }) || home; refit(); }).catch(() => {});
 const refit = () => { if (hands.part === 'color' && !form.isOpen && ['game', 'last', 'explore', 'ended', 'done'].includes(phase)) fitScene(); };
-show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; dock.look(on); outside(); if (on) { if (longer) longer(LOOK); step('house_seen'); announce(houses[wall].name); } refit(); });      // the house forms around the window, or goes again
+show.on('whole', ({ on }) => { if (street === on) return; street = home.out = on; root.classList.toggle('at-home', on); dock.look(on); outside(); if (on) { if (longer) longer(LOOK); step('house_seen'); announce(houses[wall].name); } refit(); });      // the house forms around the window, or goes again
 
 // A house that did not come: from another one it goes on to the next, and without any the button goes, so that nobody taps on nothing
 show.on('nohouse', ({ id }) => { lost.add(id); if (street && lost.size < houses.length) { nextHouse(true); return; } lost.clear(); show.see(false); asked = -LOOK; if (longer) longer(); if (home.gone()) $('say').focus({ preventScroll: true }); refit(); });
@@ -135,7 +137,7 @@ function giftSpace() {
 function windowSpace() {
   const box = dockEl.getBoundingClientRect(), top = $('top').getBoundingClientRect().bottom + 4;
   if (!box.width) return { top, right: 0, bottom: 240, left: 0 };
-  const tag = $('price').hidden ? null : $('price').querySelector('.p-tag').getBoundingClientRect();      // the whole house keeps clear of it. The window alone goes behind it
+  const tag = street ? null : hangs();      // on the house it is out of the way
   return wide() ? { top, right: innerWidth - box.left + 8, bottom: 12, left: 12, tag } : { top, right: 0, bottom: innerHeight - box.top + 6, left: 0, tag, covered: box.width >= innerWidth };      // covered: nothing can be seen beside the panel
 }
 // Large text: the panel gives up one thing after the other until the window can be seen above it, or until it fits beside it.
@@ -145,7 +147,7 @@ const GIVES = ['less-names', 'less-air', 'less-ways', 'less-proof', 'less-price'
 function fitPanel() {
   dockEl.classList.remove(...GIVES, 'rolls'); if (!['game', 'explore', 'done', 'ended'].includes(phase) || !dockEl.offsetHeight) return;
   const beside = wide(), roof = $('top').getBoundingClientRect().bottom, sky = $('banner').hidden ? 0 : $('banner').offsetHeight, price = $('offer');
-  const need = home.room($('price').hidden ? 0 : $('price').querySelector('.p-tag').getBoundingClientRect().bottom - roof);      // See it on a home fits below the price tag
+  const need = home.room(street ? 0 : (hangs() || { bottom: roof }).bottom - roof);      // See it on a home fits below the price tag
   const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= Math.max(ROOM, need); };
   // names that would run into each other go back to their usual size, also when there is room enough
   const across = [...dockEl.querySelectorAll('.dabs span,.tile span')].filter(e => e.offsetParent && e.offsetHeight).map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });

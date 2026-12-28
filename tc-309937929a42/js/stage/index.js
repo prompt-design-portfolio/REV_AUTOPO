@@ -207,14 +207,14 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (out || active !== 'color') return; try { await furnish(); await (await yard()).make(house); } catch (e) { console.warn(e); if (mine === turn && active === 'color' && !out) emit('nohouse', { id: house }); return; } if (mine !== turn || active !== 'color' || out || mode !== 'window') return;
     quietFor = 0; win.house.build(house); whole.show(house); out = true; rig.release(); emit('whole', { on: true });
     // the wall forms around the window first, then the camera goes back and the house stands behind it. The color runs over the other windows on the way
-    const go = still => { whole.paint(hue(win.paint.uPaint.value), still, .95); whole.grid(win.grids?.pattern || '', still, .95); whole.lights(true, still); rig.setInsets(whole.space(given), still); T.clear(['whole', 'wall']); if (still) T.set({ whole: 1, wall: 1 }); else T.to('wall', 1, { dur: FORM, curve: ease.inOut2 }).to('whole', 1, { at: FORM * .72, dur: BACK - FORM * .72, curve: back }); rig.to(whole.shot(), still ? 0 : BACK, back); };
+    const go = still => { whole.paint(hue(win.paint.uPaint.value), still, .95); whole.grid(win.grids?.pattern || '', still, .95); whole.lights(true, still); rig.setInsets(given, still); T.clear(['whole', 'wall']); if (still) T.set({ whole: 1, wall: 1 }); else T.to('wall', 1, { dur: FORM, curve: ease.inOut2 }).to('whole', 1, { at: FORM * .72, dur: BACK - FORM * .72, curve: back }); rig.to(whole.shot(), still ? 0 : BACK, back); };
     if (reducedMotion) fade(.14, () => { if (mine === turn && out) go(true); }); else go(false); invalidate();
     setTimeout(() => { if (out) whole.make(HOUSES[(HOUSES.findIndex(h => h.id === house) + 1) % HOUSES.length].id).catch(() => {}); }, manual ? 0 : 4500);      // the next one, before anybody asks
   }
   function goIn() { if (!out) return false; out = false; rig.setInsets(given); emit('whole', { on: false }); return true; }
   const inFirst = () => { goIn(); return T.v.whole > .15 && !reducedMotion ? IN : 0; };      // how long the camera takes to come close, also when it was on its way
   function goBack() { const lead = inFirst(); T.drop(['whole', 'wall']); rig.release(); if (reducedMotion) { fade(.12, () => { if (active === 'color' && !out) { T.set({ whole: 0, wall: 0 }); rig.to(shots.color(), 0); } }); return; } home(.4, POSE.color(), lead); rig.to(shots.color(), .55 + lead, inward); invalidate(); }
-  async function build(id) { const was = house; house = id; if (!out) return; try { await whole.change(id, reducedMotion); } catch (e) { console.warn(e); if (house === id) { house = was; if (out) emit('nohouse', { id }); } return; } if (house !== id || !out) return; win.house.build(id); if (reducedMotion) await fade(.12, () => {}); rig.setInsets(whole.space(given), reducedMotion); rig.to(whole.shot(), reducedMotion ? 0 : 1.05, ease.inOut2); quietFor = 0; invalidate(); }
+  async function build(id) { const was = house; house = id; if (!out) return; try { await whole.change(id, reducedMotion); } catch (e) { console.warn(e); if (house === id) { house = was; if (out) emit('nohouse', { id }); } return; } if (house !== id || !out) return; win.house.build(id); if (reducedMotion) await fade(.12, () => {}); rig.setInsets(given, reducedMotion); rig.to(whole.shot(), reducedMotion ? 0 : 1.05, ease.inOut2); quietFor = 0; invalidate(); }
 
   /* ---------- the window's parts ---------- */
   const T = new Tracks({
@@ -657,7 +657,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
 
   return {
     kind: '3d', loadBox, loadWindow, showGift, showWindow, open, skipOpen, hold, drive, rest, path, partAt, trouble, paint, grid, build, see, dim, burst, daylight,
-    setInsets(i, now = mode === 'none' || reducedMotion) { given = i; if (reducedMotion && mode === 'opening') op.space = i; else rig.setInsets(out ? whole.space(i) : i, now); invalidate(); },
+    setInsets(i, now = mode === 'none' || reducedMotion) { given = i; if (reducedMotion && mode === 'opening') op.space = i; else rig.setInsets(i, now); invalidate(); },
     nudge(dx, dy) { rig.drag(dx, dy); rig.idle = 0; invalidate(); },
     pause() { stopped = true; cancelAnimationFrame(raf); raf = 0; last = 0; }, resume() { stopped = false; invalidate(); },
     reset() { showGift(); },

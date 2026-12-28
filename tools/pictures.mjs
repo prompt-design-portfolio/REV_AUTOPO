@@ -77,13 +77,13 @@ async function opening() {
   set.open = OPENING; set.spread = SPREAD; await page.close(); console.log('opening');
 }
 // The whole house: for each home one picture with white windows without bars, and thin layers that say where the frames and the bars are. The
-// page paints those in their color (js/stage/pictures.js). What is paint is found by comparing white windows with dark ones
+// page paints those in their color (js/stage/pictures.js). There is garden at both sides, for screens that are wider than the house. What is paint is found by comparing white windows with dark ones
 async function homes() {
-  const page = await browser.newPage({ viewport: { width: 640, height: 520 }, deviceScaleFactor: 2 }); page.setDefaultTimeout(120000); page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
+  const page = await browser.newPage({ viewport: { width: 1040, height: 520 }, deviceScaleFactor: 2 }); page.setDefaultTimeout(120000); page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
   await page.route('**/make.html', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><style>html,body{margin:0;height:100%;background:#4a5438}canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="c"></canvas>' })); await page.goto(ADDRESS + 'make.html');
   await page.evaluate(async folder => {
     const { createStage } = await import(folder + 'js/stage/index.js'), s = window.stage = await createStage({ canvas: document.getElementById('c'), quality: 'high', manual: true }); window.nap = ms => new Promise(r => setTimeout(r, ms)); window.go = (dt, n) => s._.advance(dt, n);
-    await s.loadWindow(); s.setInsets({ left: 58, right: 58, top: 62, bottom: 58 }, true); s.showWindow(); go(.03, 30); s.hold('color'); while (!s._.whole?.ready('gray')) await nap(100); await s.see(true); go(.05, 90);
+    await s.loadWindow(); s.setInsets({ left: 258, right: 258, top: 62, bottom: 58 }, true); s.showWindow(); go(.03, 30); s.hold('color'); while (!s._.whole?.ready('gray')) await nap(100); await s.see(true); go(.05, 90);
   }, ADDRESS);
   set.homes = {};
   for (const id of Object.keys(copy.color.houses)) {
@@ -99,17 +99,17 @@ await browser.close(); await finish();
 execFileSync('python3', ['-I', '-c', `
 import sys, os
 from PIL import Image, ImageChops, ImageFilter, ImageStat
-raw, out, wide, film = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+raw, out, wide, film, yard = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), 1496
 def paint(name):      # how much of each point is paint: all of it, where dark paint makes it as dark as it can
     white, dark = [Image.open(os.path.join(raw, name + k + '.png')).convert('RGB') for k in ('_white', '_dark')]; w, d = white.convert('L'), dark.convert('L'); far = ImageChops.subtract(w, d)
     return white, Image.merge('L', [Image.frombytes('L', w.size, bytes(0 if f < 6 else min(255, int(f * 255 / (max(1, v) * .80))) for f, v in zip(far.tobytes(), w.tobytes())))])
 def layer(white, mask, name):
     im = Image.new('RGB', white.size, tuple(int(v) for v in ImageStat.Stat(white, mask).mean)); mask = mask.point(lambda v: 0 if v < 16 else v); im.putalpha(mask)      # one color, as light as white paint is there on the whole
-    im.resize((920, round(920 * im.height / im.width)), Image.LANCZOS).save(os.path.join(out, '..', 'home', name + '.webp'), quality=20, alpha_quality=45, method=6)
+    im.resize((yard, round(yard * im.height / im.width)), Image.LANCZOS).save(os.path.join(out, '..', 'home', name + '.webp'), quality=20, alpha_quality=45, method=6)
 os.makedirs(os.path.join(out, '..', 'home'), exist_ok=True)
 for f in sorted(os.listdir(raw)):
     if not f.startswith('home_') or not f.endswith('_none_white.png'): continue
-    id = f.split('_')[1]; white, frames = paint(f'home_{id}_none'); white.resize((920, round(920 * white.height / white.width)), Image.LANCZOS).save(os.path.join(out, '..', 'home', id + '.webp'), quality=36, method=6); layer(white, frames, id + '-frames')
+    id = f.split('_')[1]; white, frames = paint(f'home_{id}_none'); white.resize((yard, round(yard * white.height / white.width)), Image.LANCZOS).save(os.path.join(out, '..', 'home', id + '.webp'), quality=36, method=6); layer(white, frames, id + '-frames')
     for p in ('own', 'colonial', 'prairie', 'french'): im, mask = paint(f'home_{id}_{p}'); layer(im, ImageChops.subtract(mask, frames), f'{id}-{p}')
 for f in sorted(os.listdir(raw)):
     if f.startswith('home_'): continue

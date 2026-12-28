@@ -49,8 +49,11 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
   function put(i) {
     if (!i.house) { const b = box(); ctx.drawImage(i, b.x, b.y, b.w, b.h); return; } let b = street1(i);
     if (glide) { const k = clamp((performance.now() - glide.t0) / 450), e = k * k * (3 - 2 * k); b = Object.fromEntries(Object.keys(b).map(n => [n, glide.from[n] + (b[n] - glide.from[n]) * e])); if (k >= 1) glide = null; } stood = b;
-    const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); [[0, '#a3c6e4'], [.34, '#c3d6df'], [.50, '#77896f'], [.62, '#6f8b52'], [1, '#75904f']].forEach(s => g.addColorStop(...s)); ctx.fillStyle = g; ctx.fillRect(0, 0, frame.clientWidth, frame.clientHeight);      // sky and lawn go on past the picture
-    ctx.drawImage(i, b.x, b.y, b.w, b.h);
+    // where the screen is wider than the picture, the trees and the lawn at its sides are drawn once more, mirrored, so that nothing ends
+    const W = frame.clientWidth, H = frame.clientHeight, side = .24, wide = b.w * side; const strip = (from, part, x, turn) => {
+      const w = b.w * part, a = i.sky.width; ctx.save(); ctx.translate(turn ? x + w : x, 0); if (turn) ctx.scale(-1, 1);
+      ctx.drawImage(i.sky, a * from, 0, a * part, 1, 0, 0, w, Math.max(0, b.y) + b.h * .1); ctx.drawImage(i.lawn, 0, b.y + b.h * .9, w, Math.max(b.h * .1, H - b.y - b.h * .9)); ctx.drawImage(i, i.width * from, 0, i.width * part, i.height, 0, b.y, w, b.h); ctx.restore(); };
+    for (let x = b.x, turn = true; x > 0; x -= wide, turn = !turn) strip(0, side, x - wide + .5, turn); for (let x = b.x + b.w, turn = true; x < W; x += wide, turn = !turn) strip(1 - side, side, x - .5, turn); strip(0, 1, b.x, false);
   }
   const show = img => { if (img) { before = null; now = img; blend = 1; draw(); } };
   function fade(img, ms) {
@@ -77,13 +80,15 @@ export async function createPictures({ canvas, reducedMotion = false } = {}) {
     const all = document.createElement('canvas'), w = all.width = bare.naturalWidth, h = all.height = bare.naturalHeight, pen = all.getContext('2d'), side = document.createElement('canvas'), ink = side.getContext('2d'); side.width = w; side.height = h; pen.drawImage(bare, 0, 0);
     const lay = (mask, light, how) => { ink.globalCompositeOperation = 'source-over'; ink.clearRect(0, 0, w, h); ink.drawImage(mask, 0, 0); ink.globalCompositeOperation = 'source-in'; if (light) { ink.drawImage(mask, 0, 0); ink.globalCompositeOperation = 'multiply'; } ink.fillStyle = tone; ink.fillRect(0, 0, w, h); if (light) { ink.globalCompositeOperation = 'destination-in'; ink.drawImage(mask, 0, 0); } pen.globalCompositeOperation = how; pen.drawImage(side, 0, 0); };
     if (on !== true) lay(on, true, 'source-over'); if (tone !== '#f2f1ed') lay(frames, false, 'multiply');
-    pen.globalCompositeOperation = 'destination-in'; for (const [x, y] of [[w, 0], [0, h]]) { const g = pen.createLinearGradient(0, 0, x, y); g.addColorStop(0, 'transparent'); g.addColorStop(.10, '#000'); g.addColorStop(.90, '#000'); g.addColorStop(1, 'transparent'); pen.fillStyle = g; pen.fillRect(0, 0, w, h); }
+    pen.globalCompositeOperation = 'destination-in'; const g = pen.createLinearGradient(0, 0, 0, h); for (const [k, a] of [[0, 0], [.02, .1], [.04, .5], [.06, .9], [.08, 1]]) { g.addColorStop(k, `rgba(0,0,0,${a})`); g.addColorStop(1 - k, `rgba(0,0,0,${a})`); } pen.fillStyle = g; pen.fillRect(0, 0, w, h);
+    // the sky at the top and the lawn at the bottom, very soft: they go on above and below the picture (put)
+    const small = (w1, ...from) => { const c = document.createElement('canvas'); c.width = w1; c.height = 1; const soft = c.getContext('2d'); soft.imageSmoothingQuality = 'high'; soft.drawImage(bare, ...from, 0, 0, w1, 1); return c; };
+    all.sky = small(12, 0, 0, w, h * .06); all.lawn = small(1, 0, h * .94, w * .3, h * .06);
     all.house = set.homes[id]; return all;
   }
   // the house itself fills the free part of the screen, beside the price tag or below it. Its garden may go on behind the panel
   function street1({ house: [x0, y0, x1, y1], width, height }) {
-    const { tag } = inset, fit = i => { const [fw, fh] = room(i), k = Math.min(fw * .97 / ((x1 - x0) * width), fh * .95 / ((y1 - y0) * height)); return { x: i.left + fw / 2 - (x0 + x1) / 2 * width * k, y: i.top + fh / 2 - (y0 + y1) / 2 * height * k, w: width * k, h: height * k }; };
-    if (!tag || !tag.width || tag.left >= frame.clientWidth - inset.right || tag.bottom <= inset.top) return fit(inset); const a = fit({ ...inset, top: Math.max(inset.top, tag.bottom + 2) }), b = fit({ ...inset, right: Math.max(inset.right, frame.clientWidth - tag.left + 4) }); return a.w > b.w * .86 && frame.clientHeight - tag.bottom - inset.bottom >= 90 ? a : b;
+    const [fw, fh] = room(inset), k = Math.min(fw * .97 / ((x1 - x0) * width), fh * .95 / ((y1 - y0) * height)); return { x: inset.left + fw / 2 - (x0 + x1) / 2 * width * k, y: inset.top + fh / 2 - (y0 + y1) / 2 * height * k, w: width * k, h: height * k };
   }
   const goOut = yes => { if (street !== yes) { street = yes; emit('whole', { on: yes }); } };
   async function seeHouse(ms) { const id = ++run, img = await whole(); if (run !== id || hand?.name !== 'color') return; if (img) { stands = home; goOut(true); await fade(img, ms); return; } const missing = home; home = stands; emit('nohouse', { id: missing }); }

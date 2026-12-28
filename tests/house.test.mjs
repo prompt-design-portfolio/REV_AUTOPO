@@ -204,25 +204,29 @@ test('the button on every screen: large enough, on the screen, and never on the 
       const out = [], hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1, box = q => { const e = document.querySelector(q); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
       const all = [...document.querySelectorAll('#home button:not([hidden])')].map(b => [b.textContent, b.getBoundingClientRect(), b]);
       for (const [name, r, b] of all) {
-        if (r.width < 44 || r.height < 44) out.push(`${name} is ${r.width} x ${r.height}`); if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(name + ' is off the screen'); if (!b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) out.push(name + ' cannot be tapped'); if (r.height > 62) out.push(name + ' is too tall');
+        if (r.width < 44 || r.height < 44) out.push(`${name} is ${r.width} x ${r.height}`); if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(name + ' is off the screen'); if (!b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) out.push(name + ' cannot be tapped'); if (r.height > 47) out.push(name + ' is not on one line');
         for (const q of ['.p-tag', '.surface', '#rail', '.plate', '#pill']) { const o = box(q); if (o && hit(r, o)) out.push(`${name} on ${q}`); }
         // what is drawn there: the middle of the picture must be free of it
         const c = document.querySelector('.still-stage canvas'), k = c.width / c.clientWidth, pen = c.getContext('2d'), d = pen.getImageData(r.left * k, r.top * k, r.width * k, r.height * k).data; let solid = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) solid++; if (!document.querySelector('#home.out') && solid / (d.length / 4) > .02) out.push(`${name} on the window`);
       }
       if (all.length > 1 && hit(all[0][1], all[1][1])) out.push('the two buttons on each other'); if (!all.length) out.push('no button'); return out;
     });
-    assert.deepEqual(await bad(), [], 'at first'); await pick(page, 'black'); await page.waitForTimeout(1500); assert.deepEqual(await bad(), [], 'after a pick'); await see(page); await outside(page); await page.waitForTimeout(700); assert.deepEqual(await bad(), [], 'on the house'); assert.deepEqual(trouble, []); await close();
+    // the button keeps its place and its size after a pick, and on the house there are two of one size, in the same place
+    const place = () => page.evaluate(() => { const box = q => document.querySelector(q).getBoundingClientRect(), all = [...document.querySelectorAll('#home button:not([hidden])')].map(b => b.getBoundingClientRect()), bar = box('.h-bar'), dock = box('#dock'), keys = box('#rail'), beside = dock.width < innerWidth * .8 && dock.top < innerHeight * .4, right = beside ? dock.left : innerWidth; return { side: !!document.querySelector('#home.side'), middle: Math.abs((bar.left + bar.right) / 2 - (beside ? (12 + right - 8) / 2 : right / 2)), margin: Math.min(bar.left, right - bar.right), gap: (beside ? innerHeight - 12 : keys.top) - bar.bottom, wide: all.map(r => Math.round(r.width)), tall: all.map(r => Math.round(r.height)), tops: all.map(r => Math.round(r.top)), lefts: all.map(r => Math.round(r.left)) }; });
+    const [narrow, words] = [['small', 'narrow', 'short'].includes(phone), {}]; assert.deepEqual(await bad(), [], 'at first'); words.first = await place(); await pick(page, 'black'); await page.waitForTimeout(1500); assert.deepEqual(await bad(), [], 'after a pick'); words.picked = await place(); await see(page); await outside(page); await page.waitForTimeout(700); assert.deepEqual(await bad(), [], 'on the house'); words.house = await place();
+    const { first, picked, house } = words, says = JSON.stringify(words); assert.equal(first.side, picked.side, says); assert.deepEqual([first.wide, first.tall], [picked.wide, picked.tall], says); assert.ok(house.margin >= 7, says); if (!narrow) assert.ok(!first.side && !house.side, says);
+    for (const p of [first, picked, house]) { if (p.side) assert.ok(Math.abs(p.margin - 8) < 1.5, says); else assert.ok(p.middle < 1.5 && p.gap >= 3 && p.gap < 12, says); } if (house.side) { assert.equal(house.wide[0], house.wide[1], says); assert.equal(house.lefts[0], house.lefts[1], says); } else { assert.equal(house.tops[0], house.tops[1], says); if (!narrow) assert.ok(Math.abs(house.wide[0] - house.wide[1]) <= 1, says); } assert.deepEqual(trouble, []); await close();
   })));
 });
 
-test('the whole house is always seen: all four homes, with some air around them, clear of the price tag, the panel and the buttons', { concurrency: 3 }, async t => {
+test('the whole house is always seen: all four homes, with some air around them, clear of the panel and the buttons, and the price tag out of the way', { concurrency: 3 }, async t => {
   // the page says how much of the screen is free, and the live stage puts each home into it
   const deep = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); t.after(() => deep.close());
   const pictures = read('js/stage/pictures.js').replace('setInsets(i) {', 'setInsets(i) { window.free = JSON.parse(JSON.stringify(i));'); assert.match(pictures, /window\.free/);
   await Promise.all([[1366, 768], [1024, 768], [1440, 900], [844, 390], [768, 1024], [390, 844], [360, 640], [320, 568]].map(([width, height]) => run(`${width} x ${height}`, t, async () => {
     PHONES[`w${width}`] = { viewport: { width, height }, ...(width < 1000 ? { isMobile: true, hasTouch: true } : {}), deviceScaleFactor: 1 };
     const { page, close } = await visit({ ...all, words: 'real', phone: `w${width}`, link: '?plain=1', files: { 'js/stage/pictures.js': pictures } }); await openBox(page); await answer(page, 'looks'); await page.waitForTimeout(3200); await see(page); await outside(page); await page.waitForTimeout(400);
-    const { free, buttons } = await page.evaluate(() => ({ free: window.free, buttons: [...document.querySelectorAll('#home button:not([hidden])')].map(b => { const { left, top, right, bottom } = b.getBoundingClientRect(); return { left, top, right, bottom }; }) })); await close(); assert.ok(free.tag, 'the price tag hangs there'); assert.ok(buttons.length === 2);
+    const { free, buttons, tag } = await page.evaluate(() => ({ free: window.free, tag: document.querySelector('.p-tag').checkVisibility({ visibilityProperty: true }), buttons: [...document.querySelectorAll('#home button:not([hidden])')].map(b => { const { left, top, right, bottom } = b.getBoundingClientRect(); return { left, top, right, bottom }; }) })); await close(); assert.ok(!free.tag && !tag, 'the price tag is drawn up'); assert.ok(buttons.length === 2);
     const live = await deep.newPage({ viewport: { width, height } }); live.setDefaultTimeout(60000); await live.route('**/bare.html', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><style>canvas{position:fixed;inset:0;width:100%;height:100%}</style><canvas id="c"></canvas>' })); await live.goto(ADDRESS + 'bare.html');
     const seen = await live.evaluate(async ({ folder, free, homes }) => {
       const { createStage } = await import(folder + 'js/stage/index.js'), s = await createStage({ canvas: document.getElementById('c'), quality: 'low', manual: true, reducedMotion: true }), nap = ms => new Promise(r => setTimeout(r, ms)), out = {}; await s.loadWindow(); s._.renderer.render = () => {};      // only where things stand is of interest here, and drawing takes long without a graphics chip
@@ -235,7 +239,7 @@ test('the whole house is always seen: all four homes, with some air around them,
       return out;
     }, { folder: ADDRESS, free, homes: HOMES }); await live.close();
     const over = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, right = width - free.right, bottom = height - free.bottom;
-    for (const id of HOMES) { const h = seen[id], says = `${id} ${JSON.stringify(h)} in ${free.left}, ${free.top}, ${right}, ${bottom}`; assert.ok(h.left > free.left + 1 && h.right < right - 1 && h.top > free.top - 1 && h.bottom < bottom + 1, says); assert.ok(!over(h, free.tag), 'behind the price tag: ' + says); for (const b of buttons) assert.ok(!over(h, b), 'behind a button: ' + says); assert.ok(h.right - h.left > 90, 'too small: ' + says); }
+    for (const id of HOMES) { const h = seen[id], says = `${id} ${JSON.stringify(h)} in ${free.left}, ${free.top}, ${right}, ${bottom}`; assert.ok(h.left > free.left + 1 && h.right < right - 1 && h.top > free.top - 1 && h.bottom < bottom + 1, says); for (const b of buttons) assert.ok(!over(h, b), 'behind a button: ' + says); assert.ok(h.right - h.left > 90, 'too small: ' + says); }
   })));
 });
 
@@ -254,5 +258,5 @@ test('large text: the button stays, in one piece, and lies on nothing', { concur
 test('its size: the code, and the pictures for phones without 3D', () => {
   const zipped = ['js/stage/home.js', 'js/stage/homes.js'].reduce((n, f) => n + zlib.gzipSync(read(f)).length, 0); assert.ok(zipped < 40000, `${zipped} bytes`);
   const dir = new URL(`../${FOLDER}/img/home/`, import.meta.url), size = f => fs.statSync(new URL(f + '.webp', dir)).size, total = fs.readdirSync(dir).reduce((n, f) => n + fs.statSync(new URL(f, dir)).size, 0); assert.ok(total < 600000, `${total} bytes`);
-  for (const id of HOMES) { assert.ok(size(id) < 41000, `${id} ${size(id)}`); for (const p of ['frames', 'own', 'colonial', 'prairie', 'french']) assert.ok(size(`${id}-${p}`) < 10000, `${id} ${p}`); }
+  for (const id of HOMES) { assert.ok(size(id) < 62000, `${id} ${size(id)}`); for (const p of ['frames', 'own', 'colonial', 'prairie', 'french']) assert.ok(size(`${id}-${p}`) < 10000, `${id} ${p}`); }
 });
