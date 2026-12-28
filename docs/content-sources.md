@@ -32,7 +32,18 @@ One row for each fact about the company that the page can show. Everything marke
 | Button | Meet Rick, our owner | Build plan. His film is labeled "Rick Wuest, President" | Company | To be confirmed: owner, president, or both |
 | Rick's captions | `video/rick-story.vtt` | Written from the sound of the film | Company film | Not yet checked by a person |
 
+## Customer reviews
+
+Three five-star reviews from the Google listing, copied from screenshots that Corey sent on December 28, 2026. They are word for word, with `…` where something is left out. Customers appear with their first name and one letter.
+
+| Review | What is left out | Why |
+| --- | --- | --- |
+| Craig P. | Two sentences about how careful the crew was, and the last two | Length |
+| Bill E. | That the windows are guaranteed for life, and that he would like to see the factory | The warranty on this window is 50 years, so the page cannot repeat "for life" |
+| Kristen B. | Who should and should not buy them | Length. "Very expensive" stays in: leaving it out would change what the review says |
+
+The photos are the customers' own, from the same reviews. **They stay in preview until each customer has agreed to it.**
+
 ## Still empty
 
-- **Customer reviews.** Corey wants the ones on the Google listing. Google shows them only to people who are signed in, so somebody has to copy them. Until then, or from there: copy two or three window reviews word for word from [the reviews page](https://www.thompsoncreek.com/about-us/reviews/) into `quotes` in `js/copy.js`, with the first name, last initial and town as shown there, and the source. Never shorten one in a way that changes what it says.
 - **Average rating and the site it comes from.** The website names neither. The Google listing of the Lanham office said 4.5 on December 28, 2026.

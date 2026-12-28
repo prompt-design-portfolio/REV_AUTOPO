@@ -19,8 +19,8 @@ export default {
   // To get them by email first, follow docs/email-receiver/README.md. Never type an email address here: this file is public.
   leadEndpoint: "",
 
-  // Where step counts go (how many people opened the box, earned a key, and so on).
-  // Leave empty for no counting at all.
+  // Where step counts go (how many people opened the box, earned a key, and so on). docs/measurement.md explains them.
+  // The small Google script for leads takes them too: put the same address here. Leave empty for no counting at all.
   eventsEndpoint: "",
 
   // Thompson Creek's phone number, the way it should be read. Shown under the form as "Or call us".
@@ -55,7 +55,7 @@ export default {
   },
 
   // The version of this page. It goes along with every request. Raise it with each change that is published.
-  pageVersion: "2.4",
+  pageVersion: "2.5",
 
   // The conditions of the offer, in one or two short sentences. Aim for 20 words, never over 30.
   offerTerms: "Minimum of four windows.",
@@ -131,11 +131,15 @@ export default {
   // Its words are in js/warranty.js.
   warranty: true,
 
-  // VERSION B, for comparing two printings of the postcard.
-  // A card whose link ends in ?v=b shows the words below instead of the normal ones.
-  // Anything left empty shows the normal (version A) words.
-  variantB: {
-    line: "",     // the line under the heading. Normal: This one's on us. Tap the box to open your gift.
-    button: ""    // the first button. Normal: Open your gift
+  // VERSIONS, for comparing two printings of the card. A link with v=b in it, like ?c=K7M2QX&v=b, shows version b.
+  // The link decides, never chance. Any short name in small letters will do. Test ONE thing at a time: fill in one of these
+  // four in each version, and leave the rest out. A version that changes nothing counts as version a, the normal page.
+  //   line:      the line under the heading. Normal: This one's on us. Tap the box to open your gift.
+  //   button:    the first button. Normal: Open your gift
+  //   question:  another question on the gift tag, or false (no quote marks) for no question at all
+  //   headStart: true or false (no quote marks), the opposite of headStart above
+  // The offer is never part of a version. Everyone gets the same one.
+  versions: {
+    b: { line: "" }
   }
 };

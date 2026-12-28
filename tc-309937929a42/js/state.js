@@ -45,12 +45,21 @@ function lastDay(text) {
   return d;
 }
 
-// From the printed link: ?c= is an opaque label, passed along and never looked up, and ?d= is the mailing the card belongs to.
+// From the printed link: ?c= is an opaque label, passed along and never looked up, ?d= is the mailing the card belongs to,
+// ?v= is the version of the page to show, and ?plain=1 asks for pictures instead of live 3D.
 const link = new URLSearchParams(location.search), clean = name => (link.get(name) || '').replace(/[^\w.-]/g, '').slice(0, 64);
-export const code = clean('c'), drop = clean('d');
+export let code = clean('c');
+export const drop = clean('d'), plain = link.get('plain') === '1';
+// ?c=TEST goes all the way like any other card, and the request says that it is a test
+export const isTest = () => /^test$/i.test(code);
 // how they came: ch=email, id (Informed Delivery) or ref (a neighbor shared it). The printed card has none of these, only its code
 const CHANNELS = ['mail', 'email', 'id', 'ref', 'direct'];
-export const channel = CHANNELS.includes(clean('ch')) ? clean('ch') : code ? 'mail' : 'direct';
+export let channel = CHANNELS.includes(clean('ch')) ? clean('ch') : code ? 'mail' : 'direct';
+// a code typed in by hand, from a card that was not scanned. Printed codes are in capitals. False if there is nothing in it
+export function useCode(text) {
+  const typed = String(text).replace(/[^\w.-]/g, '').slice(0, 64).toUpperCase(); if (!/[A-Z0-9]/.test(typed)) return false;
+  code = typed; if (channel === 'direct') channel = 'mail'; return true;
+}
 
 // a card shows the end date of its own mailing. A mailing that is not listed, or not approved yet, uses the general one
 const drops = new Map(Object.entries(config.drops || {})), general = lastDay(approved(config.offerExpires));
@@ -61,6 +70,12 @@ const live = !!(approved(config.leadEndpoint) && approved(config.consentText) &&
 // what may be shown: approved lines always, and in preview the ones still to be confirmed as well
 export const line = v => (live ? approved(v) : words(v).replace(MARK, '').trim());
 const shownEnd = lastDay(line(drops.get(drop))) || lastDay(line(config.offerExpires)), forDays = !shownEnd && !ends && days && line(limit.line) ? days : 0;
+
+// ?v=b shows version b from js/config.js. A version that is not there, or that changes nothing, is the normal page: version a
+const wanted = clean('v').toLowerCase(), versions = config.versions || {}, own = wanted !== 'a' && Object.prototype.hasOwnProperty.call(versions, wanted) && versions[wanted] || {}, normal = config.headStart !== false;
+export const version = { line: line(own.line), button: line(own.button), question: own.question === false ? false : line(own.question), headStart: typeof own.headStart === 'boolean' ? own.headStart : normal };
+export const changes = [version.line, version.button, version.question === false || version.question, version.headStart !== normal].filter(Boolean).length;
+export const variant = changes ? wanted : 'a';
 
 // The gift as a price: both amounts, the words that explain them and the line that says for which window, or nothing at all
 const priceWords = copy.price || {}, amount = v => { const n = +line(String(v ?? '')).replace(/[$,\s]/g, ''); return n > 0 && isFinite(n) ? Math.round(n) : 0; }, dollars = n => '$' + n.toLocaleString('en-US');
@@ -90,7 +105,7 @@ export const settings = {
   endsLine: shownEnd ? `Offer ends ${shownEnd.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).replace(/ /g, '\u00a0')}.` : forDays ? line(limit.line).replace('{days}', forDays) : '',
   days: forDays, claimed: forDays ? line(limit.claimed).replace('{days}', forDays) : '',
   ended: over(),
-  headStart: config.headStart !== false,
+  headStart: version.headStart,
   // the extras beside the window. Each is there only if its setting is
   rick: config.rick && config.rick.enabled !== false && line(config.rick.clip) ? { label: line(config.rick.label), buttonText: line(config.rick.buttonText) || 'Hear from Rick', clip: line(config.rick.clip), captions: line(config.rick.captions), chapters: config.rick.chapters || {} } : null,
   installVideo: line(config.installVideo), warranty: config.warranty === true
@@ -99,8 +114,3 @@ export const settings = {
 // how many lines someone still has to approve, for the bar at the top of the preview
 const count = v => (typeof v === 'string' ? +DRAFT.test(v) : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + count(x), 0) : 0);
 export const unconfirmed = live ? 0 : count(config) + count(copy);
-
-// ?v=b asks for version B
-const b = config.variantB || {}, useB = (link.get('v') || '').toLowerCase() === 'b' && !!(line(b.line) || line(b.button));
-export const variant = useB ? 'b' : 'a';
-export const versionB = useB ? { line: line(b.line), button: line(b.button) } : null;

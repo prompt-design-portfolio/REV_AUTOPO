@@ -1,6 +1,6 @@
 // The whole visit, from the box to the thank-you. Each part of the screen has its own file;
 // this one decides what happens next.
-import { progress, remember, forget, settings, unconfirmed, versionB, copy, line, over } from './state.js';
+import { progress, remember, forget, settings, unconfirmed, version, variant, changes, plain, copy, line, over } from './state.js';
 import { message, question } from './message.js';
 import { step, recount } from './events.js';
 import { createShow } from './show.js';
@@ -15,6 +15,7 @@ import { proof } from './proof.js';
 import { createPrice } from './price.js';
 import { createUnlock } from './unlock.js';
 import { createForm } from './form.js';
+import { createGiftCode } from './giftcode.js';
 
 const $ = id => document.getElementById(id), root = document.documentElement;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -36,10 +37,11 @@ const soundReady = import('./audio.js').then(m => { sounds = m.audio || m.defaul
 
 /* ---- the words that depend on the settings ---- */
 root.classList.toggle('ended', settings.ended);
-if (versionB) { if (versionB.line) $('line').textContent = versionB.line; if (versionB.button) $('open').textContent = versionB.button; }
+if (version.line) $('line').textContent = version.line; if (version.button) $('open').textContent = version.button;
 if (!settings.live) {
   const bar = $('banner');
   if (unconfirmed) bar.textContent = `Preview: the form is not connected. ${unconfirmed} ${unconfirmed === 1 ? 'line' : 'lines'} to confirm.`;
+  if (changes > 1) bar.textContent += ` Version ${variant} changes ${changes} things. Test one at a time.`;
   bar.hidden = false;
   // on a narrow phone it takes two lines, and everything below makes room for both
   new ResizeObserver(() => root.style.setProperty('--banner', bar.offsetHeight - parseFloat(getComputedStyle(bar).paddingTop) + 6 + 'px')).observe(bar);
@@ -54,11 +56,14 @@ $('fine').textContent = settings.licence;
   $('r-terms').textContent = settings.terms; $('r-ends').textContent = settings.endsLine;
   smallPrint();
   const facts = [proof(), proof()]; if (facts[0]) { $('later').before(facts[0]); $('claim2').before(facts[1]); }
+  // counted as seen once it is well on the screen, on the card, beside the window or on the form
+  const seen = new IntersectionObserver(all => { if (all.some(e => e.isIntersecting)) step('proof_seen'); }, { rootMargin: '0px 0px -60px 0px' });
+  for (const el of [...facts, $('f-proof')]) if (el) seen.observe(el);
 }
 
 /* ---- the parts ---- */
 const dockEl = $('dock'), reward = $('reward'), app = $('app'), scene = $('scene');
-const show = createShow({ canvas: $('view'), scene, root, reduced, debug: test });
+const show = createShow({ canvas: $('view'), scene, root, reduced, debug: test, plain });
 const lock = createLock($('rail'), $('fx'), reduced, settings.headStart, message.boxOpened);
 const dock = createDock(dockEl, { onFeature, onControl: (f, v) => hands.set(v) });
 const hands = createHands({ scene, show, onMove: (f, v) => { people.close(); dock.set(f, v); }, onDone, onTap: onFeature });
@@ -74,6 +79,7 @@ const form = createForm({
   extras: { get back() { return line((copy.people || {}).back) || 'Keep exploring the window'; }, list: () => [...$('cards').children].filter(b => !b.hidden && !(b.dataset.rick !== undefined ? !rick : b.dataset.more === 'install' ? !settings.installVideo : !settings.warranty)) },
   onExtra(card) { form.close(card.dataset.more ? { more: 1 } : null); card.click(); }
 });
+createGiftCode({ have: $('have'), box: $('gift-code'), announce(text) { announce(text); step('code_added'); } });
 const moved = new Set();      // every part that was moved all the way on this visit, also after the third key
 
 show.on('cue', ({ name, ...how }) => { audio.play(name, how); if (name === 'lock_snap' || name === 'seat') buzz(12); });
@@ -217,12 +223,12 @@ const hang = () => {      // just above the way to the form
 };
 function ask() {
   if (asking) return;
-  asking = true; dock.phase('ask'); $('ask').hidden = false; hang(); tag.drop(); audio.play('whoosh', { gain: .5 });
+  asking = true; dock.phase('ask'); $('ask').hidden = false; hang(); tag.drop(); audio.play('whoosh', { gain: .5 }); step('question_shown');
   if ([document.body, $('open')].includes(document.activeElement)) tag.title.focus({ preventScroll: true });   // read aloud, and the answers come next
 }
 function answered(id) {
   const here = $('ask').contains(document.activeElement);
-  audio.play('tap'); buzz(12); message.answer = id; untie(); same();
+  audio.play('tap'); buzz(12); message.answer = id; step('question_answered'); untie(); same();
   if (phase === 'ask') { settle(); fitScene(); } else if (phase === 'opening') panelUp();   // the window is still settling: the panel waits for it
   if (here) $('say').focus({ preventScroll: true });
 }
@@ -271,7 +277,7 @@ async function pay(f, at) {
   dock.tried(keys);
   let line = '';
   const free = () => !form.isOpen && !(rick && rick.on);
-  if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, promise); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
+  if (phase === 'last' || (phase === 'game' && free())) { line = dock.key(n, promise); if (message.said(promise).name) step('promise' + n); announce($('say').textContent.trim()); } else announce(`Key ${n} of 3`);
   if (n > 2) {
     // time to read the last promise before the lights go down. A tap goes on at once
     if (phase === 'last') await Promise.race([wait(line ? reading(line) : 450), new Promise(r => { goOn = r; })]);

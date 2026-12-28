@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // a promise that cannot hang the page
 const within = (promise, ms, fallback) => Promise.race([Promise.resolve(promise).catch(() => fallback), sleep(ms).then(() => fallback)]);
 
-export function createShow({ canvas, scene, root, reduced, debug }) {
+export function createShow({ canvas, scene, root, reduced, debug, plain }) {
   const heard = {};
   const on = (name, fn) => { (heard[name] = heard[name] || []).push(fn); };
   const say = (name, detail = {}) => (heard[name] || []).forEach(fn => fn(detail));
@@ -52,6 +52,7 @@ export function createShow({ canvas, scene, root, reduced, debug }) {
 
   async function make() {
     const options = { canvas, reducedMotion: reduced(), quality: 'auto', debug };
+    if (plain) return pictures();      // the link asked for no 3D
     try { return await (await import('./stage/index.js')).createStage(options); } catch (e) { say('no3d', { reason: String(e && e.message || e) }); }
     return pictures();
   }

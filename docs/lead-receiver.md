@@ -20,7 +20,8 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "name": "Sample Person",
   "phone": "5555550123",
   "bestTime": "Morning",
-  "code": "TEST",
+  "code": "K7M2QX",
+  "test": false,
   "submittedAt": "2030-01-15T14:03:22.418Z",
   "concern": "drafts",
   "featuresTried": ["seal", "lock", "grid"],
@@ -33,7 +34,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "variant": "a",
   "drop": "spring1",
   "visit": "0b9f7c1e-8f0e-4a53-9d53-5a3f1f6f2c11",
-  "pageVersion": "2.4",
+  "pageVersion": "2.5",
   "secondsOnPage": 96,
   "consentText": "The exact sentence that was above the button.",
   "offer": "Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it.",
@@ -43,7 +44,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
   "suspect": [],
   "brief": [
     "Would fix first: drafts and cold rooms. Tried on the window: Seal, Lock, Grid. Looked at Rick's story and the warranty.",
-    "Call: morning. From: Postcard, mailing spring1, card TEST. They were told: \"We'll call you in the morning.\"",
+    "Call: morning. From: Postcard, mailing spring1, card K7M2QX. They were told: \"We'll call you in the morning.\"",
     "Offer: Regular price $2,800. Gift price $1,400 a window, or $15.90 a month. Good for 30 days after you claim it. Price for our 7900 double-hung window. Minimum of four windows. Honor it through February 14, 2030.",
     "Open with: \"You said drafts come first. Which room is the coldest?\""
   ]
@@ -56,15 +57,16 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
 | `phone` | 10 digits, no country code | No |
 | `bestTime` | `Morning`, `Afternoon` or `Evening` | Yes |
 | `code` | The household code on the card, never looked up by the page. **Only letters, digits, `_`, `.` and `-` come through, and 64 of them at most.** Everything else is left out, so choose codes that need nothing else before the cards are printed | Yes |
+| `test` | `true` when the card's code is `TEST`, in any case. **Nobody should be called, and it should not be counted.** Everything else works as usual, so the whole way can be tried on the live page | No |
 | `submittedAt` | When the button was tapped, by the clock of the customer's phone, in UTC | No |
 | `concern` | `drafts`, `noise`, `looks`, `clean`, `old`, `fogged` or `looking` | Yes |
 | `featuresTried` | Parts of the window moved all the way: `open`, `tilt`, `lock`, `glass`, `seal`, `grid` | Yes, `[]` |
 | `promisesSeen` | The promises that were on the screen: `comfort`, `beauty`, `peace` | Yes, `[]` |
 | `rickPlayed`, `rickFinished`, `installOpened`, `warrantyOpened` | `true` or `false`, for this visit. `rickFinished` means the part they started came to its end, which can be the 30 to 40 seconds that go with their answer | No |
 | `channel` | `mail`, `email`, `id` (Informed Delivery), `ref` (shared by a neighbor) or `direct` | No |
-| `variant` | The version of the card, `a` or `b` | No |
+| `variant` | The version of the page that came with the card: `a`, or a name from `versions` in `js/config.js` | No |
 | `drop` | The mailing the card belongs to | Yes |
-| `visit` | A random number for this visit. It matches the step counts of the same visit | No |
+| `visit` | A random number for this visit. It matches the step counts of the same visit, which are in [`docs/measurement.md`](measurement.md) | No |
 | `pageVersion` | The version of the page that sent it | No |
 | `secondsOnPage` | From arriving to sending | No |
 | `consentText` | **The exact consent sentence that was on the screen.** Keep it with the lead | No |
@@ -73,7 +75,7 @@ Put the address of the receiver in `leadEndpoint` in `js/config.js`.
 | `honorThrough` | The last day to honor the offer, when it is good for a number of days after somebody claims it (`offerDays` in `js/config.js`). The page itself shows no date | When the offer has one last day for everybody |
 | `callPromise` | **What the page told them about the call**, by the hour and the time they picked | Yes |
 | `suspect` | Reasons this may be a robot: `hidden field`, `too fast`. Empty for nearly everyone | Yes, `[]` |
-| `brief` | Three or four plain lines for the caller | No |
+| `brief` | Three or four plain lines for the caller. A test has one more, at the top, that says so | No |
 
 Accept fields that are not in this list and store them. New ones may be added, and none of these will change its meaning.
 
@@ -141,7 +143,7 @@ Keep `consentText`, `submittedAt` and `phone` together for as long as counsel sa
 
 1. Set `leadEndpoint` to the test address, with the other four go-live settings filled in, on a copy of the page.
 2. Open the link with `?c=TEST` on the end and send a request with your own number.
-3. Check that it is stored, that the alert came, and how long both took.
+3. Check that it arrives with `test` as `true`, that it is stored, that the alert came, and how long both took.
 4. Switch the receiver off and send again. The page must say it could not confirm the request.
 
 `docs/sample-receiver/receiver.mjs` is a small example that follows this page. **It is for reference only**: it stores nothing safely, alerts nobody, and is not meant for real customers.

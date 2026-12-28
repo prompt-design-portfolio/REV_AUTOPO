@@ -7,7 +7,7 @@ import { brief, lead } from '../tc-309937929a42/js/lead.js';
 import { createReceiver } from '../docs/sample-receiver/receiver.mjs';
 
 const seen = { concern: 'drafts', concernLabel: 'Drafts and cold rooms', tried: ['seal', 'lock', 'grid'], promises: ['comfort', 'peace', 'beauty'], visit: 'v-1', seconds: 96, rick: true, rickEnd: true, whole: false, film: false, warranty: true };
-const input = { typed: { name: 'Sample Person', phone: '4105550123', bestTime: 'Morning', suspect: [] }, seen, link: { code: 'TEST', channel: 'mail', drop: 'spring1', variant: 'a' }, shown: { version: '2.3', consent: 'Consent words.', offer: 'Half price per window. Offer ends January 31, 2090.', terms: 'Terms.', opener: 'You said drafts come first. Which room is the coldest?' }, now: new Date('2030-01-15T14:03:22.418Z') };
+const input = { typed: { name: 'Sample Person', phone: '4105550123', bestTime: 'Morning', suspect: [] }, seen, link: { code: 'TEST', channel: 'mail', drop: 'spring1', variant: 'a', test: false }, shown: { version: '2.3', consent: 'Consent words.', offer: 'Half price per window. Offer ends January 31, 2090.', terms: 'Terms.', opener: 'You said drafts come first. Which room is the coldest?' }, now: new Date('2030-01-15T14:03:22.418Z') };
 
 test('everything the plan asks for is sent, under the same names as in docs/lead-receiver.md', () => {
   const sent = lead(input), doc = fs.readFileSync(new URL('../docs/lead-receiver.md', import.meta.url), 'utf8'), example = JSON.parse(/```json\n([\s\S]*?)```/.exec(doc)[1]);
@@ -25,6 +25,7 @@ test('the brief is three or four plain lines, and ends with the opener', () => {
   assert.deepEqual(bare, ['Did not say what they would fix first. Went straight to the form.', 'Call: no preferred time. From: Opened the link directly.', 'Offer: X.']);
   assert.equal(brief({ concernLabel: 'Just looking', unsure: true, tried: ['open'], channel: 'ref', offer: 'X.' })[0], 'Just looking, in their own words. Tried on the window: Open.');
   for (const l of lead(input).brief) assert.ok(l.split(' ').length <= 30, l);
+  const trial = lead({ ...input, link: { ...input.link, test: true } }); assert.equal(trial.test, true); assert.equal(trial.brief[0], 'THIS IS A TEST. Nobody needs a call.'); assert.equal(trial.brief.length, 5);
 });
 
 test('the sample receiver keeps to the page about it', async t => {

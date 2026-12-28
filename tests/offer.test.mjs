@@ -1,6 +1,7 @@
 // Stage 2: the offer card, end dates by mail drop, proof, the people behind it, Rick's chapters, the warranty page and the form's trust lines.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { visit, openBox, answer, earn, say, shows, keys, inHand, load, read, finish, LIVE } from './site.mjs';
 test.after(finish);
 
@@ -50,7 +51,19 @@ test('proof', { concurrency: 4 }, async t => {
       await page.click('#later'); assert.equal(await shows(page, '#dock > .proof'), true);
       await page.click('.cards [data-more=warranty]'); await page.waitForSelector('#more:visible'); assert.equal(await shows(page, '#more .foot .proof'), true); await page.click('#more .shut'); await page.waitForTimeout(400);
       await page.click('#claim2'); assert.equal(await page.locator('#form .proof').count(), 1);
-      assert.deepEqual(await page.$$eval('#form .quote', q => q.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Second made-up review. Test B., Sampletown, MD. From Sample Site', 'First made-up review. Test A., Sampletown, MD. From Sample Site'], 'the one that fits the answer first, and none without a source'); await close();
+      assert.deepEqual(await page.$$eval('#form .quote', q => q.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['Test B., Sampletown, MD From Sample Site Second made-up review.', 'Test A., Sampletown, MD From Sample Site First made-up review.'], 'the one that fits the answer first, and none without a source'); await close();
+    }),
+    run('the reviews from Google: their own photos, stars read aloud, and the one that fits the answer first', t, async () => {
+      assert.equal(copy.proof.quotes.length, 3);
+      for (const q of copy.proof.quotes) { assert.match(q.name, /^[A-Z][a-z]+ [A-Z]\.$/, 'a first name and one letter'); assert.equal(q.source, 'Google'); assert.doesNotMatch(q.text, /for life|lifetime/i, 'nothing that the warranty does not say'); assert.ok(fs.statSync(new URL('../tc-309937929a42/' + plain(q.photo), import.meta.url)).size < 40000); assert.ok(q.sees && q.stars === 5); }
+      for (const q of copy.proof.quotes) {
+        const { page, trouble, close } = await visit(all); await openBox(page); await answer(page, q.about); await page.click('#shortcut'); await page.waitForTimeout(400); await page.$eval('#f-proof', e => e.scrollIntoView()); await page.waitForFunction(() => document.querySelector('.quote img').naturalWidth > 0);
+        const first = await page.$eval('.quote', f => ({ name: f.querySelector('.who').textContent, photo: f.querySelector('img').getAttribute('src'), sees: f.querySelector('img').alt, stars: f.querySelector('.stars').getAttribute('aria-label'), text: f.querySelector('blockquote').textContent }));
+        assert.deepEqual(first, { name: q.name, photo: plain(q.photo), sees: q.sees, stars: '5 out of 5 stars', text: q.text }); assert.equal(await page.locator('.quote').count(), 3); assert.deepEqual(trouble, []); await close();
+      }
+    }),
+    run('a photo waits for the customer to say yes, and the review does not', t, async () => {
+      const { page, close } = await visit({ ...all, copy: { proof: copy.proof } }); await openBox(page); await page.click('#shortcut'); assert.equal(await page.locator('.quote').count(), 3); assert.equal(await page.locator('.quote img').count(), 0); await close();
     }),
     run('empty settings show nothing at all', t, async () => {
       const { page, close } = await visit({ ...all, copy: { proof: { reviews: '', rating: '', site: '', points: [], quotes: [] }, trust: {}, card: {} } }); await unlock(page);
