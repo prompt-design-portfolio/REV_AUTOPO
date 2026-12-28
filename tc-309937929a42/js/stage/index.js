@@ -183,7 +183,7 @@ export async function createStage({ canvas, reducedMotion = false, quality = 'au
     if (!win.ready) await loadWindow(); const p = win.paint, now = reducedMotion || active !== 'color' || T.v.flip < .6; p.uPaintWas.value.copy(p.uPaint.value); p.uPaint.value.set(hex); T.clear(['coat', 'coatGlow']);
     if (now) { T.set({ coat: 1, coatGlow: 0 }); invalidate(); return; }
     T.set({ coat: 0, coatGlow: 1 }); T.to('coat', 1, { dur: .95, curve: ease.inOut2 }).to('coatGlow', 0, { at: .75, dur: .2 }); cue('grid', { rate: .9 }); invalidate();
-    await new Promise(done => T.call(.95, () => { cue('grid', { rate: 1.12 }); done(); }, true));
+    await new Promise(done => T.call(.95, () => { cue('grid', { rate: 1.12 }); shineOver(); done(); }, true));
   }
   // the bars of the grid, in a pattern and a style of their choice (grids.js). A band of light brings them, and takes the last ones away
   async function grid(pattern = '', style = '') {

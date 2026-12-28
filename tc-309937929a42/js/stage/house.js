@@ -43,8 +43,8 @@ export function makeOutlook() {
         vec2 k = (a + vec2(.42, .13)) / vec2(1.05, .52), uv = vec2(.5, .57) + k / (1.0 + abs(k) * vec2(2.05, 2.2)) * vec2(.60, .42) + vAt * vec2(.40, .62);      // the second part keeps a whole tree or car in view when a part is close
         uv.y *= .8; float top = max(0.0, uv.y - .86); uv.y += top / (1.0 + top / .13) - top;      // the pictures are 1024 by 640; never past their upper edge
         // the room is close behind the glass: it fills the window from every distance, and slides a little as they walk by
-        if (!inside) uv = vec2(.5, .5) + vec2(-vAt.x * .56, vAt.y * .76) + clamp((a + vec2(-.36, .10)) * vec2(.30, .30), -.09, .09);
-        vec3 col = inside ? mix(texture2D(uFrom, uv).rgb, texture2D(uOut, uv).rgb, uMix) : texture2D(uIn, uv).rgb * vec3(.94, .86, .78);
+        if (!inside) uv = vec2(.5, .5) + vec2(-vAt.x * .60, vAt.y * .78) + clamp((a + vec2(-.36, .10)) * vec2(.30, .30), -.09, .09);
+        vec3 col = inside ? mix(texture2D(uFrom, uv).rgb, texture2D(uOut, uv).rgb, uMix) : texture2D(uIn, uv).rgb * vec3(1.02, .90, .76);
         if (inside && uSnow > 0.0) col = mix(col, vec3(1.0), clamp(flakes(a) * uSnow, 0.0, .95));
         col = mix(col, col * vec3(.10, .17, .34) + vec3(0.0, .012, .035), uDim);
         gl_FragColor = vec4(col, uShow);
@@ -101,7 +101,7 @@ export function makeHouse() {
         .replace('#include <color_fragment>', `#include <color_fragment>\n${body} {
           // darker where the boards round the window stand on the wall, and most of all under the sill
           vec2 off = max(abs(vO.xy - vec2(0.0, .6265)) - vec2(.478, .6785), 0.0); float by = length(off), under = smoothstep(.0, .02, -vO.y - .03) * smoothstep(.56, .48, abs(vO.x));
-          diffuseColor.rgb *= (1.0 - .46 * exp(-by / .012) - .20 * exp(-by / .075)) * (1.0 - .22 * under * exp((vO.y + .05) / .07)) * leafShade(vO.xy);
+          diffuseColor.rgb *= (1.0 - .46 * exp(-by / .016) - .22 * exp(-by / .075)) * (1.0 - .22 * under * exp((vO.y + .05) / .07)) * leafShade(vO.xy);
           float far = length((vO.xy - vec2(0.0, .62)) * vec2(1.0, .72)); diffuseColor.a *= 1.0 - smoothstep(uGrown * 3.6 - .5, uGrown * 3.6, far); if (diffuseColor.a < .004) discard; diffuseColor.rgb *= 1.0 - .30 * smoothstep(.55, 2.3, far); }`);
       if (bump) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = raised(-vViewPosition, normal, brickH);');
     };
@@ -120,7 +120,7 @@ export function makeHouse() {
     `float brickH = 0.0;
      vec3 raised(vec3 p, vec3 n, float h){ vec3 sx = dFdx(p), sy = dFdy(p), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(det) * n - g); }`));
   // the boards round the window and the sill: one mesh, every edge slightly rounded so that it catches the light
-  const boardsRound = planks([[.8 + TRIM * 2, TRIM + .006, .05, 0, 1.224 + TRIM / 2, -.084], [TRIM, 1.224, .046, -.4 - TRIM / 2, .612, -.083], [TRIM, 1.224, .046, .4 + TRIM / 2, .612, -.083], [.8 + TRIM * 2 + .05, .052, .085, 0, -.026, -.1]]);
+  const boardsRound = planks([[.013, 1.33, .030, -.4845, .6265, -.0895], [.013, 1.33, .030, .4845, .6265, -.0895], [.8 + TRIM * 2, TRIM + .006, .05, 0, 1.224 + TRIM / 2, -.084], [TRIM, 1.224, .046, -.4 - TRIM / 2, .612, -.083], [TRIM, 1.224, .046, .4 + TRIM / 2, .612, -.083], [.8 + TRIM * 2 + .05, .052, .085, 0, -.026, -.1]]);
   const trimMat = new MeshStandardMaterial({ color: c('#f3f2ee'), roughness: .46, transparent: true });
   trimMat.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position;');

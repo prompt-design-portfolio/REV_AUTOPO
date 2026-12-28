@@ -299,12 +299,13 @@ function paintable(m, u) {
     before.call(m, sh, r); Object.assign(sh.uniforms, u, { uOwn: own });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rest; varying vec4 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = rest;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vRest; uniform vec3 uPaint; uniform vec3 uPaintWas; uniform vec3 uOwn; uniform float uSweep; uniform float uSweepGlow; float sweepD = 9.0; float outsideK = 0.0;`)
+      varying vec4 vRest; uniform vec3 uPaint; uniform vec3 uPaintWas; uniform vec3 uOwn; uniform float uSweep; uniform float uSweepGlow; float sweepD = 9.0; float outsideK = 0.0; float darkK = 0.0;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         outsideK = 1.0 - smoothstep(-.0006, .0006, vRest.z - vRest.w); sweepD = vRest.y * .6 - vRest.x * .8 - uSweep;
         vec3 lightK = diffuseColor.rgb / uOwn; float coated = 1.0 - smoothstep(-.006, .006, sweepD);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPaintWas, uPaint, coated) * lightK, outsideK);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.95, 1.0, .86) * uSweepGlow * outsideK * (exp(-sweepD * sweepD / .0016) * .9 + exp(-sweepD * sweepD / .016) * .16);');
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uPaintWas, uPaint, coated) * lightK, outsideK);
+        darkK = outsideK * (1.0 - smoothstep(.10, .30, dot(mix(uPaintWas, uPaint, coated), vec3(.3, .6, .1))));`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\n// a dark color shows its own tone where the frame turns: without it bronze, brown and black look alike\ntotalEmissiveRadiance += (uPaint * 2.2 + .012) * darkK * smoothstep(.10, .55, length(fwidth(normal)));\ntotalEmissiveRadiance += vec3(.95, 1.0, .86) * uSweepGlow * outsideK * (exp(-sweepD * sweepD / .0016) * .9 + exp(-sweepD * sweepD / .016) * .16);');
   };
   return m;
 }
