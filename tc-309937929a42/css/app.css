@@ -157,6 +157,7 @@ html:not(.live) #home,.pictures:not(.homes) #home{display:none}      /* the hous
 #price{transition:opacity .3s,scale .45s var(--ease),translate .45s var(--ease)}@media (min-width:640px),(max-height:699px){.outside #price{--k:.72;--dx:14px;--dy:8px;scale:var(--k);translate:var(--dx) var(--dy)}}      /* seen from the yard, the window is the thing to look at */
 @media (max-width:639px) and (min-height:700px){#price.less{right:calc(var(--sr) + 14px);top:calc(var(--st) + var(--banner) + 74px)}.less .p-tag{padding:24px 10px 9px;border-radius:10px}.less .p-tag .eyelet{top:7px;scale:.8}.less .p-tag span{font-size:12px}.less .p-tag b{display:inline;font-size:18px}.less .p-tag .p-each{display:inline}}      /* on a phone, once it has been read */
 /* on the house the price tag is drawn up on its cord, so that the house stands in the middle. It comes down again at the window */
+.no-tag #price{opacity:0;visibility:hidden}
 .at-home.at-home #price{translate:0 calc(-100% - 160px);opacity:0;visibility:hidden;transition:translate .45s var(--ease),opacity .3s .1s,visibility 0s .45s}
 #price .cord{bottom:calc(100% - 24px);width:34px;margin-left:-17px;height:100vh}
 .p-tag{position:relative;overflow:hidden;white-space:nowrap;padding:33px 14px 12px;border-radius:12px;color:var(--navy);text-align:center;background:linear-gradient(180deg,var(--green) 6px,transparent 6px,transparent calc(100% - 6px),var(--green) calc(100% - 6px)),linear-gradient(168deg,#fff 30%,#f4f7f0);box-shadow:0 2px 0 #b9c7ab,0 10px 22px rgba(0,16,42,.36)}

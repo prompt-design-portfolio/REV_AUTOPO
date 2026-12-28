@@ -94,7 +94,7 @@ show.on('tap', ({ mode, feature }) => { if (mode === 'window' && feature) (featu
 show.on('label', d => labels.take(d));
 show.on('no3d', () => step('no_3d'));
 // See it on a home. The key for the color is theirs without it. The button comes once the window is there, and until then this does nothing
-let home = { lay: space => space, show() {}, light() {}, out: false, room: () => 0 }, homely = null;
+let home = { lay: space => space, show() {}, light() {}, out: false, room: () => [0, 0] }, homely = null;
 const makeHome = () => homely ||= import('./onhome.js').then(m => { home = m.createHome({ after: scene, back: line((copy.people || {}).back) || 'Keep exploring the window', onChange() { same(); nextHouse(); },
   onSee() { same(); audio.play('whoosh', { gain: .35 }); buzz(12); asked = performance.now(); if (longer) longer(LOOK); show.see(true); }, onBack() { same(); audio.play('tap'); asked = -LOOK; if (longer) longer(); show.see(false); } }) || home; refit(); }).catch(() => {});
 const refit = () => { if (hands.part === 'color' && !form.isOpen && ['game', 'last', 'explore', 'ended', 'done'].includes(phase)) fitScene(); };
@@ -147,8 +147,8 @@ const GIVES = ['less-names', 'less-air', 'less-ways', 'less-proof', 'less-price'
 function fitPanel() {
   dockEl.classList.remove(...GIVES, 'rolls'); if (!['game', 'explore', 'done', 'ended'].includes(phase) || !dockEl.offsetHeight) return;
   const beside = wide(), roof = $('top').getBoundingClientRect().bottom, sky = $('banner').hidden ? 0 : $('banner').offsetHeight, price = $('offer');
-  const need = home.room(street ? 0 : (hangs() || { bottom: roof }).bottom - roof);      // See it on a home fits below the price tag
-  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); return dockEl.getBoundingClientRect().top + first.offsetTop - roof >= Math.max(ROOM, need); };
+  const [need, keys] = home.room(street ? 0 : (hangs() || { bottom: roof }).bottom - roof);      // See it on a home fits below the price tag
+  const fits = () => { if (beside) return dockEl.offsetHeight <= innerHeight - sky; const first = price.offsetParent && getComputedStyle(price).visibility !== 'hidden' ? price : dockEl.querySelector('.surface'); const high = dockEl.getBoundingClientRect().top - roof; return high >= keys && high + first.offsetTop >= Math.max(ROOM, need); };
   // names that would run into each other go back to their usual size, also when there is room enough
   const across = [...dockEl.querySelectorAll('.dabs span,.tile span')].filter(e => e.offsetParent && e.offsetHeight).map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
   if (across.some((r, i) => i && Math.abs(r.top - across[i - 1].top) < 4 && r.left < across[i - 1].right + 2)) dockEl.classList.add('less-names');
@@ -158,7 +158,7 @@ function fitPanel() {
 function fitScene() {
   if (phase === 'gift') { show.setInsets(giftSpace()); return; }
   home.show(hands.part === 'color' && ['game', 'last', 'explore', 'ended', 'done'].includes(phase));
-  fitPanel(); let space = windowSpace(); space = home.lay(space);
+  fitPanel(); let space = windowSpace(); space = home.lay(space); root.classList.toggle('no-tag', !!space.over);      // very large text on a low screen: the button goes first
   if (phase === 'unlocking' || phase === 'reward') space.left = space.right = 0;   // no panel now: the window, the lock and the card share the middle
   show.setInsets(space);
   const box = dockEl.getBoundingClientRect(), edge = dockEl.querySelector('.surface').getBoundingClientRect().top;

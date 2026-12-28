@@ -11,6 +11,7 @@ test.after(finish);
 const copy = (await load('js/copy.js')).default, all = { words: 'approved', calm: true }, HOMES = Object.keys(copy.color.houses);
 const run = (name, t, body) => t.test(name, body), seen = page => page.getAttribute('#scene', 'aria-label'), pick = (page, id) => page.click(`.dabs label:has([value=${id}])`);
 const outside = page => page.waitForFunction(() => /two-story house/.test(document.querySelector('#scene').getAttribute('aria-label')), null, { timeout: 15000 }), inside = page => page.waitForFunction(() => !/two-story house/.test(document.querySelector('#scene').getAttribute('aria-label')), null, { timeout: 8000 });
+const larger = (page, size) => page.evaluate(size => { let s = document.querySelector('#larger'); if (!s) { s = document.createElement('style'); s.id = 'larger'; document.head.append(s); } s.textContent = `html,body{-webkit-text-size-adjust:${size}%!important;text-size-adjust:${size}%!important}`; dispatchEvent(new Event('resize')); }, size);
 const see = page => page.click('.h-main'), files = page => page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name).filter(n => /img\/home\/|\/homes?\.js/.test(n)).map(n => n.split('/').pop()));
 const unlocked = `if (!localStorage.getItem('tc-gift2')) localStorage.setItem('tc-gift2', JSON.stringify({ opened: true, keys: ['open', 'tilt', 'lock'], promises: ['comfort', 'peace'], unlocked: true }))`;
 
@@ -135,7 +136,6 @@ test('on the page', { concurrency: 4 }, async t => {
 
 test('the button in other hands', { concurrency: 4 }, async t => {
   PHONES.narrow ||= { ...PHONES.usual, viewport: { width: 360, height: 640 } }; const settle = page => page.waitForTimeout(1100), aria = seen, shown = page => page.locator('#home button:visible').count();
-  const larger = (page, size) => page.evaluate(size => { let s = document.querySelector('#larger'); if (!s) { s = document.createElement('style'); s.id = 'larger'; document.head.append(s); } s.textContent = `html,body{-webkit-text-size-adjust:${size}%!important;text-size-adjust:${size}%!important}`; dispatchEvent(new Event('resize')); }, size);
   const twice = async (page, where) => { const r = await page.locator(where).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await page.touchscreen.tap(x, y); await page.waitForTimeout(140); await page.touchscreen.tap(x, y); };
   await Promise.all([
     ...['small', 'narrow', 'usual', 'sideways'].map(phone => run(`a double tap counts once: ${phone}`, t, async () => {
@@ -150,7 +150,7 @@ test('the button in other hands', { concurrency: 4 }, async t => {
     ...[[LIVE, 'live'], [{}, 'preview']].map(([settings, name]) => run(`the smallest phone with large text still shows a house: ${name}`, t, async () => {
       const pictures = read('js/stage/pictures.js').replace('setInsets(i) {', 'setInsets(i) { window.free = JSON.parse(JSON.stringify(i));'), { page, close } = await visit({ ...all, phone: 'small', settings: { ...settings, price: { regular: '2800', yours: '1400' } }, link: '?plain=1', files: { 'js/stage/pictures.js': pictures } }); await openBox(page); await answer(page, 'looks'); await pick(page, 'black'); await page.waitForTimeout(500); await see(page); await outside(page);
       for (const size of [100, 130, 150]) {
-        await larger(page, size); await page.waitForTimeout(500); const [wide, words] = await page.evaluate(() => { const f = window.free, right = innerWidth - f.right, t = f.tag, tall = innerHeight - f.bottom - f.top; return [Math.max(tall - (t.bottom - f.top) > 90 ? right - f.left : 0, Math.min(right, t.left) - f.left), document.querySelector('.h-main').innerText.trim()]; });
+        await larger(page, size); await page.waitForTimeout(500); const [wide, words] = await page.evaluate(() => { const f = window.free; return [Math.min(innerWidth - f.right - f.left, (innerHeight - f.bottom - f.top) * 1.55), document.querySelector('.h-main').innerText.trim()]; });
         assert.ok(wide > 90, `${size}%: ${Math.round(wide)} px for the house`); if (size === 100) assert.equal(words, copy.color.house);
       } await close();
     })),
@@ -252,6 +252,16 @@ test('large text: the button stays, in one piece, and lies on nothing', { concur
       assert.deepEqual(await bad(), [], `${size}%`); await see(page); await outside(page); await page.waitForTimeout(400); assert.deepEqual(await bad(), [], `${size}%, on the house`); await page.click('.h-back'); await inside(page); await page.waitForTimeout(300);
     }
     assert.deepEqual(trouble, []); await close();
+  })));
+});
+
+test('a button is never on the price tag, the keys or the logo, and always on one line: many phones, usual and very large text', { concurrency: 2 }, async t => {
+  await Promise.all([['live', LIVE], ['preview', {}]].map(([name, settings]) => run(name, t, async () => {
+    const { page, trouble, close } = await visit({ words: 'real', phone: 'usual', link: '?plain=1', calm: true, settings }), out = []; await openBox(page); await answer(page, 'looks'); await page.waitForTimeout(3200);
+    const all = async at => { for (const size of [100, 150]) { await larger(page, size); for (const width of [320, 390, 443]) for (const height of [553, 664, 771, 844]) {
+      await page.setViewportSize({ width, height }); await page.waitForTimeout(110); const bad = await page.evaluate(() => { const box = q => { const e = document.querySelector(q); return e && e.offsetParent && e.checkVisibility({ visibilityProperty: true }) ? e.getBoundingClientRect() : null; }, r = [], all = [...document.querySelectorAll('#home button:not([hidden])')]; if (!all.length) r.push('no button');
+        for (const b of all) { const a = b.getBoundingClientRect(); if (a.height > 47) r.push('two lines'); if (a.left < 0 || a.right > innerWidth || a.top < 0) r.push('off the screen'); for (const q of ['.p-tag', '#rail', '#pill', '#top img']) { const o = box(q); if (o && a.left < o.right - 1 && a.right > o.left + 1 && a.top < o.bottom - 1 && a.bottom > o.top + 1) r.push('on ' + q); } } return r.join(', '); }); if (bad) out.push(`${at}, ${size}%, ${width} x ${height}: ${bad}`); } } await larger(page, 100); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200); };
+    await all('at first'); await pick(page, 'black'); await page.waitForTimeout(600); await all('after a pick'); await see(page); await outside(page); await page.waitForTimeout(500); await all('on the house'); assert.deepEqual(out, []); assert.deepEqual(trouble, []); await close();
   })));
 });
 

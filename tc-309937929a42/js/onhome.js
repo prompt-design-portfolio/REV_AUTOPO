@@ -15,8 +15,8 @@ export function createHome({ after, back, onSee, onBack, onChange }) {
   main.addEventListener('click', () => (out ? onChange() : onSee())); quiet.addEventListener('click', () => { onBack(); main.focus({ preventScroll: true }); });
   write();
   return {
-    // how high the free space has to be, so that there is room for the button and for the window beside or above it
-    room(tag) { return shown ? one() + GAP * 2 + Math.max(84, (tag || 0) + 4) : 0; },
+    // how much height is needed above the panel for the button and the window, and above the keys for the button and the price tag
+    room(tag) { return shown ? [one() + GAP * 2 + 84, tag ? tag + one() + GAP * 2 + 4 : 0] : [0, 0]; },
     show(yes) { if (!yes) broken = false; shown = yes && !broken; box.hidden = !shown; if (!yes) box.classList.remove('lit'); },
     // the house did not come: no button until the colors are taken up again. Says whether the finger or the keyboard was on it
     gone() { const on = box.contains(document.activeElement); broken = true; box.hidden = true; return on; },
@@ -39,8 +39,8 @@ export function createHome({ after, back, onSee, onBack, onChange }) {
       }
       const wide = bar.offsetWidth, tall = bar.offsetHeight, top = floor - tall - GAP / 2;
       if (tag && tag.width && top < tag.bottom + 4 && (left + right + wide) / 2 > tag.left - GAP && tag.left - GAP - left >= wide) right = tag.left - GAP;      // beside the price tag, where it hangs that low
-      put(left, top, right - left); const less = { ...space, bottom: space.bottom + tall + GAP * 1.5 };
-      if (out || !tag || !tag.width) return less;      // the window stands in the middle too, and moves aside only as far as the price tag comes over it
+      put(left, top, right - left); const over = !!tag && !!tag.width && top < tag.bottom && (left + right + wide) / 2 > tag.left && (left + right - wide) / 2 < tag.right, less = { ...space, over, bottom: space.bottom + tall + GAP * 1.5 };      // over: there is no room for the price tag
+      if (out || over || !tag || !tag.width) return less;      // the window stands in the middle too, and moves aside only as far as the price tag comes over it
       const w = innerWidth - space.left - space.right, half = Math.min(w / 2, (innerHeight - less.bottom - space.top) * .25 + GAP), aside = space.left + w / 2 + half - tag.left; return aside > 0 && w / 2 - aside >= half ? { ...less, right: space.right + aside * 2 } : less;
     }
   };
