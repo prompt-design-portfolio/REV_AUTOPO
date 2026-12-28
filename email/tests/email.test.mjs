@@ -41,7 +41,7 @@ test('approved words are intact and in both emails', () => {
 test('every placeholder is present, and no unknown one', () => {
   for (const f of mails) {
     const used = new Set([...final[f].matchAll(/\{\{(.*?)\}\}/g)].map(m => m[1]));
-    const wanted = PLACEHOLDERS.filter(p => p !== 'IMAGE_ADDRESS' || f.endsWith('.html'));
+    const wanted = PLACEHOLDERS.filter(p => (p !== 'IMAGE_ADDRESS' || f.endsWith('.html')) && (p !== 'OFFER_ENDS' || /OFFER_ENDS/.test(JSON.stringify(copy))));      // a last day only when the wording has one
     assert.deepEqual([...used].sort(), wanted.sort(), f);
   }
 });

@@ -66,7 +66,7 @@ or `no` if there is no privacy policy to link to.
 | `{{CODE}}` | The gift code for that email. Different for each person |
 | `{{DROP}}` | A short name for this mailing, such as `drop1`. Letters, numbers and dashes only |
 | `{{IMAGE_ADDRESS}}` | The address of the folder with the pictures, without a `/` at the end |
-| `{{OFFER_ENDS}}` | The one real last day of the offer, written out, such as `January 31, 2030`. The same day as on the page and the card |
+| `{{OFFER_ENDS}}` | Not used now: the offer is good for 30 days after somebody claims it, without a date. If it ever gets one last day, this stands for that day, written out, such as `January 31, 2030`. The same day as on the page and the card |
 | `{{UNSUBSCRIBE_LINK}}` | Your platform's unsubscribe link |
 | `{{POSTAL_ADDRESS}}` | The company's postal address. US law requires it |
 | `{{PRIVACY_LINK}}` | The address of the privacy policy |
